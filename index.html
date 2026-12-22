@@ -11,7 +11,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="AGC-APYAT">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<script src="https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.13/dist/face-api.js"></script>
+<script src="vendor/face-api.js"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>
 :root{--bg:#eef1f6;--sf:#fff;--tx:#141922;--mu:#667085;--ln:#dde2ea;--c1:#0e9f8e;--c2:#e08a0b;--c3:#5b63e6;--rd:#ef3e55;--nav:#fff;--on:#fff}
@@ -98,6 +98,56 @@ body[data-sec="home"] main h1,body[data-sec="home"] main .sub{text-shadow:0 1px 
 body[data-sec="notes"] .card,body[data-sec="pad"] .card{-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
 body[data-sec="notes"] input,body[data-sec="pad"] input,body[data-sec="pad"] textarea{-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
 .act{color:var(--c1);font-weight:700}
+/* ---------- office layer ---------- */
+.gr{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px}
+.hc{position:relative;border:0;border-radius:22px;padding:14px;color:#fff;display:flex;flex-direction:column;align-items:flex-start;gap:6px;min-height:138px;cursor:pointer;font:inherit;text-align:start;overflow:hidden;box-shadow:0 8px 22px rgba(0,0,0,.25);animation:rise .55s cubic-bezier(.2,.8,.2,1) both;transition:transform .15s,box-shadow .15s}
+.hc::before{content:"";position:absolute;inset-inline-end:-30px;top:-30px;width:110px;height:110px;border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,.28),transparent 68%);animation:glow 5s ease-in-out infinite}
+.hc:active{transform:scale(.96)}.hc:hover{box-shadow:0 12px 28px rgba(0,0,0,.32)}
+.hc .ic{width:56px;height:56px;border-radius:17px;background:rgba(255,255,255,.2);display:grid;place-items:center;backdrop-filter:blur(4px)}
+.hc b{font-size:17px;line-height:1.2}.hc small{opacity:.88;font-size:12px;line-height:1.35}
+.hc .md{position:absolute;top:10px;inset-inline-start:10px;font-size:11px;background:rgba(0,0,0,.3);padding:2px 9px;border-radius:99px}
+.hc.c1{background:linear-gradient(135deg,var(--c1),#075e55)}.hc.c2{background:linear-gradient(135deg,var(--c2),#a8470a)}.hc.c3{background:linear-gradient(135deg,var(--c3),#343aa6)}.hc.c4{background:linear-gradient(135deg,#d6336c,#7f1d44)}
+svg.ai{width:34px;height:34px;fill:none;stroke:#fff;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;overflow:visible}
+.ai *{transform-box:fill-box;transform-origin:center}
+.a-co .w1,.a-co .w2,.a-co .w3,.a-co .w4,.a-co .w5,.a-co .w6{animation:blink 2.6s ease-in-out infinite}
+.a-co .w2{animation-delay:.4s}.a-co .w3{animation-delay:.8s}.a-co .w4{animation-delay:1.2s}.a-co .w5{animation-delay:1.6s}.a-co .w6{animation-delay:2s}
+.a-em .g1{animation:bob 2.2s ease-in-out infinite}.a-em .g2{animation:bob 2.2s ease-in-out .5s infinite}
+.a-mt .dot{fill:#fff;animation:pulse 1.6s ease-in-out infinite}
+.a-ceo .cr{animation:bob 2.4s ease-in-out infinite}.a-ceo .sp{animation:twinkle 1.8s ease-in-out infinite}
+.a-sheet .cl{fill:#fff;stroke:none;animation:blink 2.4s ease-in-out infinite}
+.a-po .st{animation:pop 2.6s ease-in-out infinite}
+.a-pay .c1{animation:bob 1.6s ease-in-out infinite}.a-pay .c2{animation:bob 1.6s ease-in-out .25s infinite}
+.a-close .ck{stroke-dasharray:34;stroke-dashoffset:34;animation:draw 2.6s ease-in-out infinite}
+.a-reg .pl{animation:spin 4s ease-in-out infinite}
+.a-abs .xx{animation:shake 2.4s ease-in-out infinite}
+.a-late .mh{transform-origin:24px 24px;transform-box:view-box;animation:spin 5s linear infinite}
+.a-cam .lens{animation:pulse 2s ease-in-out infinite}
+@keyframes rise{from{opacity:0;transform:translateY(16px) scale(.96)}to{opacity:1;transform:none}}
+@keyframes glow{0%,100%{opacity:.7;transform:scale(1)}50%{opacity:1;transform:scale(1.18)}}
+@keyframes blink{0%,100%{opacity:.25}50%{opacity:1}}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
+@keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.35)}}
+@keyframes twinkle{0%,100%{opacity:.2;transform:scale(.7) rotate(0)}50%{opacity:1;transform:scale(1.1) rotate(45deg)}}
+@keyframes pop{0%,55%,100%{transform:scale(1)}65%{transform:scale(1.28)}80%{transform:scale(.94)}}
+@keyframes draw{0%{stroke-dashoffset:34}45%,100%{stroke-dashoffset:0}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes shake{0%,60%,100%{transform:rotate(0)}68%{transform:rotate(-12deg)}76%{transform:rotate(12deg)}84%{transform:rotate(-8deg)}92%{transform:rotate(6deg)}}
+@media (prefers-reduced-motion:reduce){.hc,.hc::before,.ai *{animation:none!important}}
+#pg{position:fixed;inset:0;background:var(--bg);color:var(--tx);z-index:5;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top,0)}
+.pgh{display:flex;align-items:center;gap:10px;padding:10px 12px;border-bottom:1px solid var(--ln);background:var(--sf)}.pgh b{flex:1;font-size:17px}.pgh .btn{padding:8px 14px}
+#pgc{flex:1;overflow:auto;padding:16px 14px calc(30px + env(safe-area-inset-bottom,0px));max-width:640px;width:100%;margin:0 auto}
+.chip{display:inline-block;color:#fff;border-radius:99px;padding:2px 10px;font-size:12px;margin-inline-start:6px}
+.rowb{display:block;width:100%;text-align:start;font:inherit;color:inherit;cursor:pointer}
+.dh{margin:16px 0 8px;font-size:15px;color:var(--mu)}
+.seg{overflow-x:auto}.seg button{white-space:nowrap}
+.chp button.on{background:var(--c3);color:var(--on);border-color:var(--c3)}
+.pin{width:78px;margin:0;padding:6px;text-align:center}
+td.n{min-width:110px}
+body.nc [data-t="cam"]{display:none}
+body.rp .cam video{transform:none}body.rp .cam::after{display:none}
+#slots{display:flex;gap:8px;justify-content:center;margin:12px 0;flex-wrap:wrap}
+#slots span{border:2px solid var(--ln);border-radius:14px;padding:6px 12px;font-size:13px;text-align:center}#slots span.ok{border-color:var(--c1);color:var(--c1);font-weight:700}
+.shg{display:grid;grid-template-columns:1fr 1fr;gap:8px}.shg img{width:100%;border-radius:12px}
 </style>
 </head>
 <body class="w">
@@ -118,28 +168,29 @@ body[data-sec="notes"] input,body[data-sec="pad"] input,body[data-sec="pad"] tex
 <section id="home" class="on">
 <h1 data-i="nhome"></h1><p class="sub" id="today"></p>
 <div class="card" id="pb" hidden><b id="pbt"></b><div class="acts" style="margin-top:10px"><button class="btn" data-a="xlprev" data-i="xlnow"></button><button class="btn g" data-a="xldone" data-i="xldn"></button></div></div>
-<button class="big b1" data-a="reg"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="10" cy="8" r="4"/><path d="M2 21c0-4 3.5-6 8-6M18 14v6M15 17h6"/></svg><span><span data-i="reg1"></span><small data-i="reg2"></small></span></button>
-<button class="big b2" data-a="close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="4" y="5" width="16" height="16" rx="3"/><path d="M8 3v4M16 3v4M8 14l3 3 5-6"/></svg><span><span data-i="cl1"></span><small data-i="cl2"></small></span></button>
-<button class="big b3" data-a="sheet" data-m="cur"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M9 4v16"/></svg><span><span data-i="sh1"></span><small data-i="sh2"></small></span></button>
+<div id="hm"></div>
 </section>
 <section id="notes">
 <h1 data-i="nnotes"></h1><p class="sub" data-i="nsub"></p>
-<input id="nq" data-p="nq" autocomplete="off">
-<div class="seg"><button class="on" data-s="late" data-i="sl"></button><button data-s="abs" data-i="sa"></button><button data-s="iss" id="sgi" data-i="si"></button></div>
+<select id="nco" hidden style="margin:0 0 10px"></select><input id="nq" data-p="nq" autocomplete="off">
+<div class="seg"><button class="on" data-s="late" data-i="sl"></button><button data-s="abs" data-i="sa"></button><button data-s="iss" id="sgi" data-i="si"></button><button data-s="po" id="sgp">أوامر الشراء</button><button data-s="off" id="sgo" data-i="sof"></button></div>
 <div id="nl"></div>
 </section>
 <section id="cam">
 <h1 data-i="cam">الكاميرا</h1><p class="sub" data-i="camsub"></p>
 <div class="cam"><video id="vid" autoplay playsinline muted></video></div>
+<div id="slots" hidden></div>
 <button class="shut" id="shot" aria-label="check in"></button>
 <p class="st act" id="act"></p>
+<p class="st" id="qs" style="cursor:pointer"></p>
 <p class="st" id="cs"></p>
 <p class="st" id="dbg" style="font-size:12px;opacity:.7"></p>
 </section>
 <section id="pad">
-<h1 data-i="npad"></h1><p class="lock" data-i="padsub"></p>
-<input id="pq" data-p="pqph" autocomplete="off">
-<div class="card" id="padw"><label data-i="padday"></label><input type="date" id="pd"><textarea id="pt" rows="3" data-p="ptph"></textarea><button class="btn" id="ps" data-i="psv"></button></div>
+<h1>النوتة</h1><p class="lock">أرسل ملاحظة لموظف أو أكثر أو للجميع، والمستلم يرد بـ «تم» أو «متابعة»</p>
+<div class="card" id="padw"><label>إلى</label><div class="chp" id="prc"></div><textarea id="pt" rows="3" placeholder="اكتب الملاحظة"></textarea><div class="acts"><button class="btn g" data-a="pdraft">حفظ كمسودة</button><button class="btn" data-a="psend">إرسال</button></div></div>
+<div class="seg" id="pseg"><button class="on" data-ps="in">الواردة</button><button data-ps="out">المرسلة</button><button data-ps="dr">المسودات</button><button data-ps="all" id="psall" hidden>الكل</button></div>
+<input id="pq" placeholder="ابحث" autocomplete="off">
 <div id="pl"></div>
 </section>
 <section id="set">
@@ -161,7 +212,7 @@ body[data-sec="notes"] input,body[data-sec="pad"] input,body[data-sec="pad"] tex
 
 <div id="sv" hidden>
 <div class="svb">
-<button class="btn g" data-a="sclose" data-i="cls"></button>
+<button class="btn g" data-a="sclose" data-i="cls"></button><b id="svt" style="flex:1"></b>
 <input type="month" id="mp">
 <button class="btn g" data-a="imp" id="bimp" data-i="impx"></button>
 <button class="btn g" data-a="xl" data-i="expx"></button>
@@ -179,21 +230,20 @@ body[data-sec="notes"] input,body[data-sec="pad"] input,body[data-sec="pad"] tex
 </div>
 
 <div class="ov" id="ov"><div class="sheet" id="sh"></div></div>
+<div id="pg" hidden><div class="pgh"><button class="btn g" data-a="pgb">رجوع ›</button><b id="pgt"></b></div><div id="pgc"></div></div>
 <div id="toast"></div>
 <nav id="nv" hidden>
 <button id="bh" data-t="home"><svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg><span data-i="nhome"></span></button>
 <button id="bn" data-t="notes"><svg viewBox="0 0 24 24"><path d="M4 4h16v12H10l-5 4v-4H4z"/><path d="M8 9h8M8 12h5"/></svg><span data-i="nnotes"></span><i class="bd" id="nb" hidden></i></button>
 <button data-t="cam" aria-label="camera"><span class="cm"><svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></span></button>
-<button id="bp" data-t="pad"><svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h7M9 17h5"/></svg><span data-i="npad"></span></button>
+<button id="bp" data-t="pad"><svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h7M9 17h5"/></svg><span data-i="npad"></span><i class="bd" id="pdb" hidden></i></button>
 <button data-t="set"><svg viewBox="0 0 24 24"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg><span data-i="nset"></span></button>
 </nav>
 
 <script type="module">
-import{initializeApp}from"https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
-import{getAuth,onAuthStateChanged,signInWithEmailAndPassword,createUserWithEmailAndPassword,signOut,updatePassword}from"https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
-import{getFirestore,doc,getDoc,setDoc,getDocs,collection,query,where,documentId,writeBatch,deleteDoc,serverTimestamp,addDoc,deleteField}from"https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+import{initializeApp,getAuth,onAuthStateChanged,signInWithEmailAndPassword,createUserWithEmailAndPassword,signOut,updatePassword,getFirestore,doc,getDoc,setDoc,getDocs,collection,query,where,documentId,writeBatch,deleteDoc,serverTimestamp,addDoc,deleteField,Timestamp}from"./vendor/firebase.js";
 const cfg={apiKey:"AIzaSyDFtNddi41dTONZEGkQ3vay_Cw99L0C9Cw",authDomain:"attendance-3130a.firebaseapp.com",projectId:"attendance-3130a",storageBucket:"attendance-3130a.firebasestorage.app",messagingSenderId:"891129022782",appId:"1:891129022782:web:3adafee5113e99adc7046f"};
-const ADMIN="qOKkgoPUvUhTW9oFGPTWpfWGj7B2",LAT=26.243417,LNG=49.994978,RADIUS=2000,SHIFT_H=12,EARLY_TOL=10;
+const ADMIN="qOKkgoPUvUhTW9oFGPTWpfWGj7B2",LAT=26.243417,LNG=49.994978,RADIUS=2000,SHIFT_H=12,EARLY_TOL=10,OFFMIN=30;
 const SUPPORT_WA="966508184638";
 const app=initializeApp(cfg),auth=getAuth(app),db=getFirestore(app);
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
@@ -201,14 +251,25 @@ const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&g
 const pad=n=>String(n).padStart(2,"0"),ym=(d=new Date())=>d.getFullYear()+"-"+pad(d.getMonth()+1);
 const todayIso=()=>{const d=new Date();return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())};
 const mail=v=>{v=v.trim().toLowerCase();return v.includes("@")?v:v+"@attendance.app"};
-let me=null,isAdmin=false,isMgr=false,creating=false,suppress=false,photo="",desc=null,stream=null,regOld=null;
-const MU="https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.13/model/",THRESH=0.5;let mods=null;
+let role="",emp=null,COS=[],EMPS=[],curCo="apyat";let me=null,isAdmin=false,isMgr=false,creating=false,suppress=false,photo="",desc=null,stream=null,regOld=null;
+const MU=new URL("vendor/model/",location.href).href,THRESH=0.5;let mods=null;
 const load=()=>mods||(mods=Promise.all([faceapi.nets.tinyFaceDetector.loadFromUri(MU),faceapi.nets.faceLandmark68TinyNet.loadFromUri(MU),faceapi.nets.faceRecognitionNet.loadFromUri(MU)]).catch(e=>{mods=null;throw e}));
 async function getDesc(src){await load();const r=await faceapi.detectSingleFace(src,new faceapi.TinyFaceDetectorOptions({inputSize:416,scoreThreshold:.5})).withFaceLandmarks(true).withFaceDescriptor();return r?Array.from(r.descriptor,x=>+x.toFixed(4)):null}
 const dst=(a,b)=>Math.sqrt(a.reduce((s,x,i)=>s+(x-b[i])**2,0));
 let did="";try{did=localStorage.getItem("did")||"";if(!did){did=crypto.randomUUID();localStorage.setItem("did",did)}}catch(e){did="x"+Math.random().toString(36).slice(2)}
 const wid=()=>auth.currentUser.email.split("@")[0];
-async function bind(){const r=doc(db,"devices",wid()),s=await getDoc(r);if(!s.exists()){await setDoc(r,{did,t:serverTimestamp()});return true}return s.data().did===did}
+/* ---------- offline helpers ---------- */
+const isNetErr=e=>!!e&&(e.code==="unavailable"||e.code==="deadline-exceeded"||e.code==="net-off"||e.code==="net-timeout"||e.code==="auth/network-request-failed"||/offline|network|timeout|failed to fetch/i.test(String(e.message||"")));
+const net=(f,ms)=>{if(typeof navigator!=="undefined"&&navigator.onLine===false)return Promise.reject({code:"net-off"});let h;const t=new Promise((_,j)=>{h=setTimeout(()=>j({code:"net-timeout"}),ms||7000)});return Promise.race([Promise.resolve().then(f),t]).finally(()=>clearTimeout(h))};
+const lsg=(k,d)=>{try{const v=localStorage.getItem(k);return v===null?d:JSON.parse(v)}catch(e){return d}};
+const lss=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}};
+const tms=v=>v&&v.toMillis?v.toMillis():(v&&v.toDate?v.toDate().getTime():(typeof v==="number"?v:null));
+const PK=id=>"prof:"+id,BDK=id=>"bound:"+id;
+/* one device per worker: online it is checked against the server; offline the local "bound" mark is trusted (the rules re-check it when the punch is uploaded) */
+async function bind(){const id=wid(),r=doc(db,"devices",id);let s;
+try{s=await net(()=>getDoc(r),7000)}catch(e){if(isNetErr(e)&&lsg(BDK(id),"")===did)return true;throw e}
+if(!s.exists()){await net(()=>setDoc(r,{did,t:serverTimestamp()}),9000);lss(BDK(id),did);return true}
+const ok=s.data().did===did;if(ok)lss(BDK(id),did);else{try{localStorage.removeItem(BDK(id))}catch(e){}}return ok}
 function toast(m,ms){const t=$("#toast");t.textContent=m;t.classList.add("on");clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove("on"),ms||2600)}
 function lib(src,g){return window[g]?Promise.resolve():new Promise((ok,no)=>{const s=document.createElement("script");s.src=src;s.onload=ok;s.onerror=()=>no(new Error("lib"));document.head.appendChild(s)})}
 const SJS="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js",EXJS="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js";
@@ -426,7 +487,20 @@ outdone:["تم تسجيل انصرافك ✓ مدة العمل {d}", "Check-out 
 outearly:["تم تسجيل انصرافك ✓ مدة العمل {d}، مبكر {n} دقيقة", "Check-out recorded ✓ Worked {d}, left {n} min early", "روانگی درج ہو گئی ✓ کام کا دورانیہ {d}، {n} منٹ جلدی", "প্রস্থান নথিভুক্ত হয়েছে ✓ কাজের সময় {d}, {n} মিনিট আগে", "प्रस्थान दर्ज हो गया ✓ काम की अवधि {d}, {n} मिनट पहले", "प्रस्थान दर्ता भयो ✓ कामको अवधि {d}, {n} मिनेट चाँडै", "Уход отмечен ✓ Отработано {d}, ушли на {n} мин раньше"],
 alrout:["سجّلت حضورك وانصرافك اليوم ✓", "You have checked in and out today ✓", "آج آپ کی حاضری اور روانگی درج ہو چکی ہے ✓", "আজ আপনার হাজিরা ও প্রস্থান নথিভুক্ত হয়েছে ✓", "आज आपकी हाज़िरी और प्रस्थान दर्ज हो चुके हैं ✓", "आज तपाईंको हाजिरी र प्रस्थान दर्ता भइसकेको छ ✓", "Сегодня приход и уход уже отмечены ✓"],
 outsoon:["لا يمكن تسجيل الانصراف الآن، مرّ أقل من ساعة على حضورك", "Cannot check out yet, less than an hour since you checked in", "ابھی روانگی درج نہیں ہو سکتی، حاضری کو ایک گھنٹے سے کم ہوا ہے", "এখন প্রস্থান নথিভুক্ত করা যাবে না, হাজিরার পর এক ঘণ্টাও হয়নি", "अभी प्रस्थान दर्ज नहीं हो सकता, हाज़िरी को एक घंटे से कम हुआ है", "अहिले प्रस्थान दर्ता गर्न सकिँदैन, हाजिरी लगाएको एक घण्टा पनि भएको छैन", "Пока нельзя отметить уход: с прихода прошло меньше часа"],
-admn:["حساب الأدمن لا يسجّل حضوراً", "The admin account does not check in", "ایڈمن اکاؤنٹ حاضری نہیں لگاتا", "অ্যাডমিন অ্যাকাউন্ট হাজিরা দেয় না", "एडमिन खाता हाज़िरी नहीं लगाता", "एडमिन खाताले हाजिरी लगाउँदैन", "Аккаунт админа не отмечается"]};
+admn:["حساب الأدمن لا يسجّل حضوراً", "The admin account does not check in", "ایڈمن اکاؤنٹ حاضری نہیں لگاتا", "অ্যাডমিন অ্যাকাউন্ট হাজিরা দেয় না", "एडमिन खाता हाज़िरी नहीं लगाता", "एडमिन खाताले हाजिरी लगाउँदैन", "Аккаунт админа не отмечается"],
+queued:["تم حفظ بصمتك على الجهاز ⏳ وستُرفع تلقائياً عند توفر الإنترنت", "Saved on this phone ⏳ it will upload automatically when the internet is back", "آپ کی حاضری فون میں محفوظ ہو گئی ⏳ انٹرنیٹ آتے ہی خود بخود اپلوڈ ہو جائے گی", "আপনার হাজিরা ফোনে সংরক্ষিত হয়েছে ⏳ ইন্টারনেট এলে নিজে থেকেই আপলোড হবে", "आपकी हाज़िरी फ़ोन में सहेज ली गई ⏳ इंटरनेट आते ही अपने-आप अपलोड हो जाएगी", "तपाईंको हाजिरी फोनमा सुरक्षित भयो ⏳ इन्टरनेट आएपछि आफैं अपलोड हुनेछ", "Отметка сохранена на телефоне ⏳ она загрузится автоматически, когда появится интернет"],
+pend:["بصمات محفوظة بانتظار الرفع: {n} ⏳ افتح التطبيق مع الإنترنت", "Punches waiting to upload: {n} ⏳ open the app with internet", "اپلوڈ کے منتظر اندراجات: {n} ⏳ انٹرنیٹ کے ساتھ ایپ کھولیں", "আপলোডের অপেক্ষায় হাজিরা: {n} ⏳ ইন্টারনেট চালু রেখে অ্যাপ খুলুন", "अपलोड के इंतज़ार में हाज़िरी: {n} ⏳ इंटरनेट के साथ ऐप खोलें", "अपलोड पर्खिरहेका हाजिरी: {n} ⏳ इन्टरनेटसहित एप खोल्नुहोस्", "Отметок ждут загрузки: {n} ⏳ откройте приложение с интернетом"],
+offl:["لا يوجد إنترنت: يمكنك البصم وستُرفع بصمتك لاحقاً", "No internet: you can still check in, it will upload later", "انٹرنیٹ نہیں ہے: آپ پھر بھی حاضری لگا سکتے ہیں، بعد میں اپلوڈ ہو جائے گی", "ইন্টারনেট নেই: আপনি হাজিরা দিতে পারেন, পরে আপলোড হবে", "इंटरनेट नहीं है: आप हाज़िरी लगा सकते हैं, बाद में अपलोड हो जाएगी", "इन्टरनेट छैन: तपाईं हाजिरी गर्न सक्नुहुन्छ, पछि अपलोड हुनेछ", "Нет интернета: вы можете отметиться, отметка загрузится позже"],
+synced:["تم رفع البصمات المحفوظة ✓", "Saved punches uploaded ✓", "محفوظ شدہ اندراجات اپلوڈ ہو گئے ✓", "সংরক্ষিত হাজিরা আপলোড হয়েছে ✓", "सहेजी गई हाज़िरी अपलोड हो गई ✓", "सुरक्षित गरिएका हाजिरी अपलोड भए ✓", "Сохранённые отметки загружены ✓"],
+badn:["تعذر رفع {n} بصمة (انتهت مهلة 48 ساعة أو رُفضت). راجع الإدارة. اضغط هنا للإخفاء", "{n} punch(es) could not be uploaded (48-hour limit passed or rejected). Contact management. Tap to dismiss", "{n} اندراج اپلوڈ نہ ہو سکا (48 گھنٹے کی مہلت ختم یا مسترد)۔ انتظامیہ سے رابطہ کریں۔ ہٹانے کے لیے دبائیں", "{n}টি হাজিরা আপলোড করা যায়নি (৪৮ ঘণ্টার সময় শেষ বা প্রত্যাখ্যাত)। ম্যানেজমেন্টের সাথে যোগাযোগ করুন। সরাতে চাপুন", "{n} हाज़िरी अपलोड नहीं हो सकी (48 घंटे की सीमा खत्म या अस्वीकृत)। प्रबंधन से संपर्क करें। हटाने के लिए दबाएं", "{n} हाजिरी अपलोड हुन सकेन (४८ घण्टाको सीमा सकियो वा अस्वीकृत)। व्यवस्थापनसँग सम्पर्क गर्नुहोस्। हटाउन थिच्नुहोस्", "Не удалось загрузить отметок: {n} (прошло 48 часов или отклонено). Обратитесь к администрации. Нажмите, чтобы скрыть"],
+qfull:["مساحة التخزين على الجهاز ممتلئة، تعذر حفظ البصمة", "Phone storage is full, the punch could not be saved", "فون کی اسٹوریج بھر گئی ہے، اندراج محفوظ نہ ہو سکا", "ফোনের স্টোরেজ ভরে গেছে, হাজিরা সংরক্ষণ করা যায়নি", "फ़ोन की स्टोरेज भर गई है, हाज़िरी सहेजी नहीं जा सकी", "फोनको भण्डारण भरिएको छ, हाजिरी सुरक्षित गर्न सकिएन", "Память телефона заполнена, отметку не удалось сохранить"],
+neednet:["أول مرة على هذا الجهاز تحتاج إنترنت لربطه، اتصل بالإنترنت ثم أعد المحاولة", "The first time on this phone needs internet to link it. Connect and try again", "اس فون پر پہلی بار منسلک کرنے کے لیے انٹرنیٹ چاہیے۔ انٹرنیٹ سے جڑ کر دوبارہ کوشش کریں", "এই ফোনে প্রথমবার যুক্ত করতে ইন্টারনেট লাগবে। ইন্টারনেটে যুক্ত হয়ে আবার চেষ্টা করুন", "इस फ़ोन को पहली बार जोड़ने के लिए इंटरनेट चाहिए। इंटरनेट से जुड़कर फिर कोशिश करें", "यो फोन पहिलो पटक जोड्न इन्टरनेट चाहिन्छ। इन्टरनेट जोडेर फेरि प्रयास गर्नुहोस्", "Для первой привязки этого телефона нужен интернет. Подключитесь и повторите"],
+sof:["متأخرة الرفع", "Late upload", "دیر سے اپلوڈ", "দেরিতে আপলোড", "देर से अपलोड", "ढिलो अपलोड", "Поздняя загрузка"],
+offrow:["يوم {d} · {k} بساعة جهاز العامل {t} · رُفعت بعد {g}", "Day {d} · {k} at the worker's phone time {t} · uploaded {g} later", "دن {d} · {k} ورکر کے فون کے وقت {t} پر · {g} بعد اپلوڈ ہوا", "দিন {d} · {k} কর্মীর ফোনের সময় {t} · {g} পরে আপলোড হয়েছে", "दिन {d} · {k} कर्मचारी के फ़ोन के समय {t} · {g} बाद अपलोड हुआ", "दिन {d} · {k} कामदारको फोनको समय {t} · {g} पछि अपलोड भयो", "День {d} · {k} по времени телефона работника {t} · загружено через {g}"],
+kin:["حضور", "Check-in", "حاضری", "হাজিরা", "हाज़िरी", "हाजिरी", "Приход"],
+kout:["انصراف", "Check-out", "روانگی", "প্রস্থান", "निकास", "प्रस्थान", "Уход"],
+noff:["لا توجد بصمات رُفعت متأخرة هذا الشهر", "No late-uploaded punches this month", "اس ماہ کوئی دیر سے اپلوڈ شدہ اندراج نہیں", "এই মাসে দেরিতে আপলোড হওয়া হাজিরা নেই", "इस महीने कोई देर से अपलोड हाज़िरी नहीं", "यस महिना ढिलो अपलोड भएको हाजिरी छैन", "В этом месяце поздних загрузок нет"],
+pupl:["رُفعت للسيرفر بعد {g}", "Uploaded {g} later", "{g} بعد اپلوڈ ہوا", "{g} পরে আপলোড হয়েছে", "{g} बाद अपलोड हुआ", "{g} पछि अपलोड भयो", "Загружено через {g}"]};
 const LI={ar:0,en:1,ur:2,bn:3,hi:4,ne:5,ru:6};let lang="ar";try{const sv=localStorage.getItem("lang");if(LI[sv]!==undefined)lang=sv}catch(e){}
 const T=k=>{const a=S[k];return a?(a[LI[lang]]||a[0]):k};
 const TF=(k,o)=>T(k).replace(/\{(\w+)\}/g,(m,x)=>o&&o[x]!==undefined?o[x]:m);
@@ -449,33 +523,33 @@ $("#lk").onclick=e=>{e.preventDefault();creating=!creating;applyLang();$("#lm").
 $("#lb").onclick=async()=>{const id=$("#li").value,p=$("#lp").value;$("#lm").textContent="";if(!id.trim()||!p)return $("#lm").textContent=T("fill");
 if(!creating){try{await signInWithEmailAndPassword(auth,mail(id),p)}catch(e){$("#lm").textContent=fail(e)}return}
 suppress=true;
-try{const c=await createUserWithEmailAndPassword(auth,mail(id),p),w=await getDoc(doc(db,"workers",mail(id).split("@")[0]));
-if(!w.exists()){await c.user.delete();$("#lm").textContent=T("noid");return}
+try{const c=await createUserWithEmailAndPassword(auth,mail(id),p),w=await getDoc(doc(db,"workers",mail(id).split("@")[0]));let okid=w.exists();if(!okid){okid=(await getDoc(doc(db,"employees",mail(id).split("@")[0]))).exists()}
+if(!okid){await c.user.delete();$("#lm").textContent=T("noid");return}
 suppress=false;await handleUser(auth.currentUser)}catch(e){$("#lm").textContent=fail(e)}finally{suppress=false}};
-$("#out").onclick=()=>signOut(auth);
+$("#out").onclick=()=>{try{if(auth.currentUser&&!isAdmin){const i=wid();localStorage.removeItem(PK(i));localStorage.removeItem(BDK(i))}}catch(e){}signOut(auth)};
 $("#fk").onclick=e=>{e.preventDefault();$("#lm").textContent=T("fgm")};
 onAuthStateChanged(auth,u=>{if(!suppress)handleUser(u)});
-const whoTxt=()=>{const u=auth.currentUser;if(!u)return"";return isAdmin?T("radm"):(me?me.name+" · "+me.id+(isMgr?" · "+T("rmgr"):""):u.email.split("@")[0])};
+const whoTxt=()=>{const u=auth.currentUser;if(!u)return"";return role==="admin"?T("radm"):(me?me.name+" · "+me.id+(isEmp()?" · "+ROLES[role]:""):u.email.split("@")[0])};
 function relang(){try{$("#today").textContent=new Date().toLocaleDateString(loc(),{weekday:"long",day:"numeric",month:"long",year:"numeric"});
 if(auth.currentUser&&!$("#app").hidden)$("#who").textContent=whoTxt();
-if(nd)drawNotes();if(pads.length||$("#pad").classList.contains("on"))drawPad();
+if(nd)drawNotes();if($("#pad").classList.contains("on"))drawMsgs();
 const pb=$("#pb");if(!pb.hidden&&pb.dataset.m)$("#pbt").textContent=TF("notexp",{m:mname(pb.dataset.m)});
-if($("#cam").classList.contains("on")&&!isAdmin&&me)status()}catch(e){}}
+pendUI();if($("#cam").classList.contains("on")&&role==="worker"&&me)status()}catch(e){}}
 async function handleUser(u){
 if(!u){stopCam();me=null;$("#login").hidden=false;$("#app").hidden=true;$("#nv").hidden=true;$("#sv").hidden=true;return}
-const isA=u.uid===ADMIN;let m=null,gone=false;
-if(!isA){try{const s=await getDoc(doc(db,"workers",u.email.split("@")[0]));if(s.exists())m=s.data();else gone=true}catch(e){}}
+const isA=u.uid===ADMIN;let m=null,em=null,gone=false;
+if(!isA){const id=u.email.split("@")[0],ck=lsg(PK(id),null);try{const s=await net(()=>getDoc(doc(db,"workers",id)),ck?7000:90000);if(s.exists()){m=s.data();lss(PK(id),{id:m.id,name:m.name,shift:m.shift,role:m.role,desc:m.desc,company:m.company})}else{try{localStorage.removeItem(PK(id))}catch(e){}const es=await net(()=>getDoc(doc(db,"employees",id)),20000);if(es.exists())em=es.data();else gone=true}}catch(e){if(ck&&isNetErr(e))m=ck}}
 if(gone){await signOut(auth);$("#lm").textContent=T("rem");return}
-isAdmin=isA;me=m;isMgr=!!(m&&m.role==="manager");
-document.body.classList.toggle("w",!isAdmin);document.body.classList.toggle("m",isMgr);
+role=isA?"admin":em?em.role:"worker";emp=em;isAdmin=isA||role==="it";me=em||m;isMgr=false;
+document.body.classList.toggle("w",!staff());document.body.classList.toggle("nc",staff()&&role!=="rep");document.body.classList.toggle("rp",role==="rep");document.body.classList.remove("m");
 $("#login").hidden=true;$("#app").hidden=false;$("#nv").hidden=false;
 $("#who").textContent=whoTxt();
-go(isAdmin||isMgr?"home":"cam");if(isAdmin){loadNotes().catch(()=>{});checkPrev()}}
+go(staff()?"home":"cam");if(staff())officeBoot();else{pendUI();flush(true)}}
 
 /* ---------- tabs ---------- */
-function go(t){const ok={home:isAdmin||isMgr,notes:isAdmin||isMgr,pad:isAdmin||isMgr,cam:true,set:true};if(!ok[t])t="cam";
+function go(t){const ok={home:staff(),notes:staff(),pad:staff(),cam:role==="worker"||role==="rep",set:true};if(!ok[t])t=staff()?"home":"cam";
 document.body.dataset.sec=t;$$("nav [data-t]").forEach(b=>b.classList.toggle("on",b.dataset.t===t));$$("section").forEach(s=>s.classList.toggle("on",s.id===t));
-t==="cam"?startCam():stopCam();if(t==="cam")status();if(t==="notes")loadNotes();if(t==="pad")loadPad()}
+t==="cam"?startCam():stopCam();if(t==="cam"){role==="rep"?repCam():status()}if(t==="notes")loadNotes();if(t==="pad"){loadMsgs();drawPrc()}}
 $$("nav [data-t]").forEach(b=>b.onclick=()=>go(b.dataset.t));
 $$("#th button").forEach(b=>b.onclick=()=>{$$("#th button").forEach(x=>x.classList.toggle("on",x===b));b.dataset.t==="auto"?document.documentElement.removeAttribute("data-theme"):document.documentElement.dataset.theme=b.dataset.t});
 /* the date line and every other dynamic text are redrawn by relang() */
@@ -484,23 +558,58 @@ $$("#th button").forEach(b=>b.onclick=()=>{$$("#th button").forEach(x=>x.classLi
 let camP=null;
 function startCam(){load().catch(()=>{});if(camP)return camP;
 const p=(async()=>{try{if(stream&&stream.active&&$("#vid").srcObject===stream)return;stopCam();
-let st;try{st=await navigator.mediaDevices.getUserMedia({video:{facingMode:"user"}})}catch(e){if(e.name==="NotAllowedError"||e.name==="NotReadableError")throw e;st=await navigator.mediaDevices.getUserMedia({video:true})}
+let st;try{st=await navigator.mediaDevices.getUserMedia({video:{facingMode:role==="rep"?"environment":"user"}})}catch(e){if(e.name==="NotAllowedError"||e.name==="NotReadableError")throw e;st=await navigator.mediaDevices.getUserMedia({video:true})}
 stream=st;st.getVideoTracks()[0].onended=()=>{if(stream===st){stream=null;$("#cs").textContent=T("camend")}};
 const v=$("#vid");v.srcObject=st;v.play().catch(()=>{});$("#cs").textContent=""}
 catch(e){$("#cs").textContent=T("camerr")+" ("+(e.name||e.message)+")"}})();
 camP=p.finally(()=>{camP=null});return camP}
 function stopCam(){stream&&stream.getTracks().forEach(t=>t.stop());stream=null;const v=$("#vid");if(v)v.srcObject=null}
-const key=()=>"d"+new Date().getDate(),docId=()=>ym()+"_"+wid(),tsd=v=>v&&v.toDate?v.toDate():null,HM=m=>Math.floor(m/60)+":"+pad(m%60);
+const key=()=>"d"+new Date().getDate(),docId=()=>ym()+"_"+wid(),tsd=v=>{const x=tms(v);return x===null?null:new Date(x)},HM=m=>Math.floor(m/60)+":"+pad(m%60);
 const earlyMin=(sf,mo,dk,out)=>{const[Y,M]=mo.split("-").map(Number);return Math.max(0,Math.round((new Date(Y,M-1,+dk,sf==="Night"?18:6).getTime()+SHIFT_H*36e5-out)/6e4))};
+/* ---------- offline punches: saved on the phone first, uploaded when the internet is back ---------- */
+const QK=()=>"q:"+(auth.currentUser?wid():""),BK=()=>"qb:"+(auth.currentUser?wid():""),RK=mo=>"rec:"+(auth.currentUser?wid():"")+":"+mo;
+const qget=()=>lsg(QK(),[]),qset=a=>lss(QK(),a);
+function slim(d){const o={};for(const k in d){if(/^[dlv]\d+$/.test(k))o[k]=d[k];else if(/^[io]\d+$/.test(k)){const x=tms(d[k]);if(x!==null)o[k]=x}}return o}
+/* month record of this worker: server copy when reachable (and cached), otherwise the cached copy; pending punches are laid on top */
+async function getRec(mo){let d;
+try{const s=await net(()=>getDoc(doc(db,"att",mo+"_"+wid())),6000);d=s.exists()?s.data():{};lss(RK(mo),slim(d))}
+catch(e){if(!isNetErr(e))throw e;d=lsg(RK(mo),{})}
+const r={...d};for(const p of qget()){if(p.mo!==mo)continue;if(p.mode==="in"){r["d"+p.k]="11";r["i"+p.k]=p.ts;r["v"+p.k]=did}else r["o"+p.k]=p.ts}
+return r}
+function cacheApply(p){const c=lsg(RK(p.mo),{}),k=p.k;if(p.mode==="in"){c["d"+k]="11";c["i"+k]=p.ts;c["v"+k]=did;if(p.late>0)c["l"+k]=p.late}else c["o"+k]=p.ts;lss(RK(p.mo),c)}
+async function sendPunch(p){const rid=p.mo+"_"+wid(),k=p.k,t0=Timestamp.fromMillis(p.ts),wb=writeBatch(db),pr={img:p.img,t:serverTimestamp(),m:p.m,score:p.score,ts:t0};
+if(p.mode==="in"){const d={["d"+k]:"11",["v"+k]:did,["i"+k]:t0,["s"+k]:serverTimestamp()};if(p.late>0)d["l"+k]=p.late;
+wb.set(doc(db,"att",rid),d,{merge:true});wb.set(doc(db,"proofs",rid+"_"+k),pr)}
+else{wb.set(doc(db,"att",rid),{["o"+k]:t0,["u"+k]:serverTimestamp()},{merge:true});wb.set(doc(db,"proofs",rid+"_"+k+"_o"),pr)}
+await net(()=>wb.commit(),20000)}
+/* a rejected write may still have landed once before (connection lost after sending): then the stored phone time equals ours */
+async function landed(p){const s=await net(()=>getDoc(doc(db,"att",p.mo+"_"+wid())),8000);return s.exists()&&tms(s.data()[(p.mode==="in"?"i":"o")+p.k])===p.ts}
+let flushing=false;
+async function flush(quiet){const out={sent:0,bad:[]};if(flushing||isAdmin||!auth.currentUser)return out;flushing=true;
+try{for(;;){const p=qget()[0];if(!p)break;let ok=false;
+try{await sendPunch(p);ok=true}
+catch(e){if(isNetErr(e))break;
+try{ok=await landed(p)}catch(e2){break}
+if(!ok){out.bad.push({mo:p.mo,k:p.k,mode:p.mode,ts:p.ts,code:e.code,msg:e.message});const bl=lsg(BK(),[]);bl.push({mo:p.mo,k:p.k,mode:p.mode,ts:p.ts,code:e.code||""});lss(BK(),bl)}}
+qset(qget().filter(x=>x.ts!==p.ts));if(ok){cacheApply(p);out.sent++}}}
+finally{flushing=false}
+pendUI();if(quiet){if(out.sent)toast(T("synced"));if(out.bad.length)toast(TF("badn",{n:out.bad.length}),6000)}
+return out}
+function pendUI(){const el=$("#qs");if(!el)return;if(isAdmin||!auth.currentUser){el.textContent="";return}
+const n=qget().length,b=lsg(BK(),[]).length;el.textContent=b?TF("badn",{n:b}):n?TF("pend",{n}):(typeof navigator!=="undefined"&&navigator.onLine===false?T("offl"):"")}
+$("#qs").onclick=()=>{if(auth.currentUser&&lsg(BK(),[]).length){lss(BK(),[]);pendUI()}};
+window.addEventListener("online",()=>{pendUI();flush(true)});window.addEventListener("offline",pendUI);
+document.addEventListener("visibilitychange",()=>{if(!document.hidden){pendUI();flush(true)}});
+setInterval(()=>{if(auth.currentUser&&!isAdmin&&qget().length)flush(true)},45000);
 /* decides whether the next punch is a check-in or a check-out; a night worker leaves the morning after the check-in day */
-async function plan(){const n=new Date(),tk=String(n.getDate()),r=doc(db,"att",docId()),s=await getDoc(r),dt=s.exists()?s.data():{};
-if(dt["d"+tk]){if(dt["o"+tk])return{mode:"done"};return{mode:"out",r,tk,mo:ym(n),rec:dt}}
+async function plan(){const n=new Date(),tk=String(n.getDate()),mo=ym(n),dt=await getRec(mo),r=doc(db,"att",mo+"_"+wid()),dv=dt["d"+tk];
+if(dv&&dv!=="A"){if(dt["o"+tk])return{mode:"done"};return{mode:"out",r,tk,mo,rec:dt}}
 const y=new Date(n.getFullYear(),n.getMonth(),n.getDate()-1),yk=String(y.getDate()),ymo=ym(y);let yd=dt;
-if(ymo!==ym(n)){const ys=await getDoc(doc(db,"att",ymo+"_"+wid()));yd=ys.exists()?ys.data():{}}
+if(ymo!==mo)yd=await getRec(ymo);
 const yin=tsd(yd["i"+yk]);
 if(yd["d"+yk]==="11"&&!yd["o"+yk]&&(yin?n-yin<20*36e5:!!(me&&me.shift==="Night")))return{mode:"out",r:doc(db,"att",ymo+"_"+wid()),tk:yk,mo:ymo,rec:yd};
-return{mode:"in",r,tk,mo:ym(n),rec:dt}}
-async function status(){$("#cs").textContent="";$("#act").textContent="";if(isAdmin)return;try{const p=await plan();$("#act").textContent=p.mode==="out"?T("aout"):p.mode==="in"?T("ain"):"";if(p.mode==="done")$("#cs").textContent=T("alrout")}catch(e){}}
+return{mode:"in",r,tk,mo,rec:dt}}
+async function status(){pendUI();$("#cs").textContent="";$("#act").textContent="";if(role!=="worker")return;try{const p=await plan();$("#act").textContent=p.mode==="out"?T("aout"):p.mode==="in"?T("ain"):"";if(p.mode==="done")$("#cs").textContent=T("alrout")}catch(e){}}
 /* liveness: two opposite head turns, then a frontal frame is returned for matching */
 let lv=false;
 async function live(v){if(lv)return"…";lv=true;try{return await liveRun(v)}finally{lv=false}}
@@ -519,7 +628,7 @@ await new Promise(r=>setTimeout(r,60))}
 return T("timeout")}
 const dist=(a,b,c,d)=>{const r=x=>x*Math.PI/180,h=Math.sin(r(c-a)/2)**2+Math.cos(r(a))*Math.cos(r(c))*Math.sin(r(d-b)/2)**2;return 12742000*Math.asin(Math.sqrt(h))};
 $("#shot").onclick=()=>{
-if(isAdmin)return toast(T("admn"));
+if(role==="rep")return repShot();if(role!=="worker")return toast(T("admn"));
 $("#cs").textContent=T("locating");
 navigator.geolocation.getCurrentPosition(async p=>{
 const m=dist(p.coords.latitude,p.coords.longitude,LAT,LNG);
@@ -528,24 +637,23 @@ try{const pl=await plan();
 if(pl.mode==="done")return $("#cs").textContent=T("alrout");
 if(!me||!me.desc)return $("#cs").textContent=T("noface0");
 if(pl.mode==="out"){const ti=tsd(pl.rec["i"+pl.tk]);if(ti&&Date.now()-ti<36e5)return $("#cs").textContent=T("outsoon")}
-let bd;try{bd=await bind()}catch(e){return $("#cs").textContent=fail(e)}
+let bd;try{bd=await bind()}catch(e){return $("#cs").textContent=isNetErr(e)?T("neednet"):fail(e)}
 if(!bd)return $("#cs").textContent=T("dev");
 const v=$("#vid");if(!v.videoWidth)return $("#cs").textContent=T("camnr");
 const cv=await live(v);if(typeof cv==="string")return $("#cs").textContent=cv;
 const dd=await getDesc(cv);if(!dd)return $("#cs").textContent=T("noface");
 const sc=dst(dd,me.desc);if(sc>=THRESH)return $("#cs").textContent=T("nomatch");
-const n=new Date(),th=document.createElement("canvas");th.width=200;th.height=Math.round(cv.height*200/cv.width);th.getContext("2d").drawImage(cv,0,0,th.width,th.height);
-const pr={img:th.toDataURL("image/jpeg",.55),t:serverTimestamp(),m:Math.round(m),score:+sc.toFixed(3)},wb=writeBatch(db),k=pl.tk;
-if(pl.mode==="in"){
-const start=(me.shift==="Night"?18:6)*60,late=Math.max(0,n.getHours()*60+n.getMinutes()-start),d={["d"+k]:"11",["v"+k]:did,["i"+k]:serverTimestamp()};
-if(late>0)d["l"+k]=late;
-wb.set(pl.r,d,{merge:true});wb.set(doc(db,"proofs",pl.mo+"_"+wid()+"_"+k),pr);
-try{await wb.commit()}catch(e){return $("#cs").textContent=fail(e)}
-$("#cs").textContent=late>0?T("late").replace("{n}",late):T("done");$("#act").textContent=T("aout");return}
-const ti=tsd(pl.rec["i"+k]),wm=ti?Math.round((n-ti)/6e4):null,early=earlyMin(me.shift,pl.mo,k,n.getTime());
-wb.set(pl.r,{["o"+k]:serverTimestamp()},{merge:true});wb.set(doc(db,"proofs",pl.mo+"_"+wid()+"_"+k+"_o"),pr);
-try{await wb.commit()}catch(e){return $("#cs").textContent=fail(e)}
-const dtx=wm===null?"—":HM(wm);$("#cs").textContent=early>EARLY_TOL?TF("outearly",{d:dtx,n:early}):TF("outdone",{d:dtx});$("#act").textContent=""}catch(e){$("#cs").textContent=fail(e)}},
+const n=new Date(),ts=n.getTime(),th=document.createElement("canvas");th.width=200;th.height=Math.round(cv.height*200/cv.width);th.getContext("2d").drawImage(cv,0,0,th.width,th.height);
+const k=pl.tk,pu={mode:pl.mode,mo:pl.mo,k,ts,m:Math.round(m),score:+sc.toFixed(3),img:th.toDataURL("image/jpeg",.55)};
+let late=0;if(pl.mode==="in"){const start=(me.shift==="Night"?18:6)*60;late=Math.max(0,n.getHours()*60+n.getMinutes()-start);if(late>0)pu.late=late}
+const ti=pl.mode==="out"?tsd(pl.rec["i"+k]):null,wm=ti?Math.round((ts-ti)/6e4):null,early=pl.mode==="out"?earlyMin(me.shift,pl.mo,k,ts):0;
+/* the punch is saved on the phone first, then uploaded right away when there is internet */
+const q=qget();q.push(pu);if(!qset(q))return $("#cs").textContent=T("qfull");
+const fr=await flush();const bad=fr.bad.find(x=>x.ts===ts);if(bad)return $("#cs").textContent=fail({code:bad.code,message:bad.msg});
+$("#act").textContent=pl.mode==="in"?T("aout"):"";
+if(qget().some(x=>x.ts===ts)){$("#cs").textContent=T("queued");pendUI();return}
+if(pl.mode==="in"){$("#cs").textContent=late>0?T("late").replace("{n}",late):T("done");return}
+const dtx=wm===null?"—":HM(wm);$("#cs").textContent=early>EARLY_TOL?TF("outearly",{d:dtx,n:early}):TF("outdone",{d:dtx})}catch(e){$("#cs").textContent=fail(e)}},
 ()=>$("#cs").textContent=T("gps"),{enableHighAccuracy:true,timeout:15000})};
 
 /* ---------- settings ---------- */
@@ -556,7 +664,7 @@ $("#ac").innerHTML=COL.map(c=>'<button data-c="'+c+'" style="background:'+c+'" a
 $$("#ac button").forEach(b=>b.onclick=()=>accent(b.dataset.c));
 try{const sv=localStorage.getItem("ac");if(COL.includes(sv))accent(sv)}catch(e){}
 $("#pc").onclick=async()=>{const p=$("#np").value;if(p.length<6)return toast(T("e3"));try{await updatePassword(auth.currentUser,p);$("#np").value="";toast(T("pwok"))}catch(e){toast(e.code==="auth/requires-recent-login"?T("pwre"):fail(e))}};
-$("#rb").onclick=async()=>{const t=$("#rt").value.trim();if(!t)return toast(T("rep0"));try{await addDoc(collection(db,"issues"),{id:wid(),name:(me&&me.name)||wid(),text:t,t:serverTimestamp()});$("#rt").value="";toast(T("repok"))}catch(e){toast(fail(e))}};
+$("#rb").onclick=async()=>{const t=$("#rt").value.trim();if(!t)return toast(T("rep0"));try{await addDoc(collection(db,"issues"),{id:wid(),name:(me&&me.name)||wid(),text:t,co:(me&&me.company)||"apyat",t:serverTimestamp()});$("#rt").value="";toast(T("repok"))}catch(e){toast(fail(e))}};
 
 /* ---------- install as an app ---------- */
 let ip=null;window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();ip=e;$("#instrow").hidden=false});
@@ -583,15 +691,15 @@ desc=await getDesc(cv(640));if(!desc)return $("#rm").textContent=T("fnf");
 photo=cv(240).toDataURL("image/jpeg",.6);$("#rv").innerHTML='<img src="'+photo+'" alt="" style="width:120px;border-radius:14px;margin-bottom:12px">';toast(T("fok"))}catch(x){$("#rm").textContent=T("fmod")}}
 
 /* ---------- sheet (looks and behaves like the Excel file) ---------- */
-async function buildSheet(mo){const[w,a]=await Promise.all([getDocs(collection(db,"workers")),month(mo)]),[Y,M]=mo.split("-").map(Number),ws=w.docs.map(x=>x.data()).sort((p,q)=>(p.created||0)-(q.created||0)),have=new Set(ws.map(x=>x.id));
-Object.keys(a).forEach(k=>{const id=k.split("_")[1];if(!have.has(id)){have.add(id);ws.push({name:T("delw"),id,created:0,gone:1})}});
-return{ws,a,dm:new Date(Y,M,0).getDate(),mo}}
+async function buildSheet(mo){const[raw,a]=await Promise.all([role==="rep"?getDocs(query(collection(db,"workers"),where("company","==",curCo))):getDocs(collection(db,"workers")),month(mo)]),[Y,M]=mo.split("-").map(Number),all=new Set(raw.docs.map(x=>x.id)),ws=raw.docs.map(x=>x.data()).filter(x=>wco(x)===curCo).sort((p,q)=>(p.created||0)-(q.created||0)),have=new Set(ws.map(x=>x.id));
+if(role!=="rep")Object.keys(a).forEach(k=>{const id=k.split("_")[1];if(!have.has(id)&&!all.has(id)){have.add(id);ws.push({name:T("delw"),id,created:0,gone:1})}});
+return{ws,a,dm:new Date(Y,M,0).getDate(),mo,co:curCo,edit:perm(curCo,"sheet")==="edit"}}
 function gridHtml(d){const{ws,a,dm,mo}=d,[Y,M]=mo.split("-").map(Number),fri=k=>new Date(Y,M-1,k).getDay()===5,days=Array.from({length:dm},(_,i)=>i+1),n=ws.length;
 const W=[60,200,108,...days.map(()=>36),84,55,60,248,124,96,70];
 let h='<table id="gt" style="width:'+W.reduce((s,x)=>s+x,0)+'px"><colgroup>'+W.map(w=>'<col style="width:'+w+'px">').join("")+'</colgroup><thead><tr><th class="s1">ID</th><th class="s2">Name of employee</th><th class="s3" style="text-align:left">iD/PASSPORT</th>'+days.map(k=>'<th'+(fri(k)?' style="background:#FFC000"':"")+'>'+k+'</th>').join("")+'<th style="background:#FFC000">over time</th><th>Shift</th><th>AREA</th><th>Supervisor</th><th>TOTAL NUMBER</th><th>expiry date</th><th>IQAMA</th></tr></thead><tbody>';
-ws.forEach((x,i)=>{const r=a[mo+"_"+x.id]||{},at=c=>isAdmin?' data-a="pick" data-w="'+esc(x.id)+'" data-c="'+c+'"':"",st=iqS(x.iqama);
+ws.forEach((x,i)=>{const r=a[mo+"_"+x.id]||{},at=c=>d.edit?' data-a="pick" data-w="'+esc(x.id)+'" data-c="'+c+'"':"",st=iqS(x.iqama);
 h+='<tr><td class="s1" style="font-size:14px"'+at("sn")+'>'+esc(x.sn??(i+1))+'</td><td class="s2" style="background:'+esc(x.bc||"#9DC3E6")+'"'+at("name")+'>'+esc(x.name)+(x.role==="manager"?" ★":"")+'</td><td class="s3"'+at("id")+'>'+esc(x.id)+'</td>';
-days.forEach(k=>{const v=r["d"+k]??"",bg=CC[v]||(fri(k)?"#FFC000":"");h+='<td'+(bg?' style="background:'+bg+'"':"")+at("d"+k)+'>'+esc(v)+'</td>'});
+days.forEach(k=>{const v=r["d"+k]??"",bg=r["c"+k]||CC[v]||(fri(k)?"#FFC000":"");h+='<td'+(bg?' style="background:'+bg+'"':"")+at("d"+k)+'>'+esc(v)+'</td>'});
 h+='<td style="background:#FFFF00"'+at("ot")+'>'+esc(r.ot??0)+'</td><td'+at("shift")+'>'+esc(x.shift||"")+'</td><td'+at("area")+'>'+esc(x.area??"")+'</td><td style="text-align:left"'+at("sup")+'>'+esc(x.sup??"")+'</td><td style="background:'+esc(x.tc||"#A9D18E")+'"'+at("tot")+'>'+esc(x.tot??"")+'</td><td'+at("iqama")+'>'+esc(x.iqama||"")+'</td><td class="'+(st==="Valid"?"iv":"ie")+'">'+st+'</td></tr>'});
 const hrs=days.map(k=>ws.reduce((s,x)=>{const v=(a[mo+"_"+x.id]||{})["d"+k];return s+(isNum(v)?Number(v):0)},0));
 const row=(t,f)=>'<tr><td class="s1 nb"></td><td colspan="2" class="s2 sl">'+t+'</td>'+days.map((k,i)=>'<td class="sm">'+f(k,i)+'</td>').join("")+'<td colspan="7" class="nb"></td></tr>';
@@ -606,15 +714,16 @@ $("#mp").onchange=e=>{if(!e.target.value)return;vm=e.target.value;sel=null;$("#e
 function openEd(w,c){const x=sh.ws.find(z=>z.id===w);if(!x)return;sel={w,c};paintSel();
 const isDay=/^d\d+$/.test(c),r=sh.a[sh.mo+"_"+w]||{},HD={sn:"ID",name:"Name of employee",id:"iD/PASSPORT",ot:"over time",shift:"Shift",area:"AREA",sup:"Supervisor",tot:"TOTAL NUMBER",iqama:"expiry date"};
 let val="",type="text",chips=[],sw=null;
-if(isDay){val=r[c]||"";chips=CODES}else if(c==="ot"){val=r.ot??"";type="number"}else if(c==="iqama"){val=x.iqama||"";type="date"}else if(c==="shift"){val=x.shift||"";chips=["Day","Night"]}else{val=x[c]??"";if(c==="name")sw="bc";if(c==="tot")sw="tc"}
+if(isDay){val=r[c]||"";chips=CODES;sw="c"+c.slice(1)}else if(c==="ot"){val=r.ot??"";type="number"}else if(c==="iqama"){val=x.iqama||"";type="date"}else if(c==="shift"){val=x.shift||"";chips=["Day","Night"]}else{val=x[c]??"";if(c==="name")sw="bc";if(c==="tot")sw="tc"}
 $("#edl").textContent=x.name+" · "+(isDay?sh.mo+"-"+pad(c.slice(1)):HD[c]);
 const i=$("#edv");i.type=type;i.value=val;i.disabled=c==="id";i.setAttribute("list",isDay?"codes":"");
 $("#edc").innerHTML=chips.map(v=>'<button data-a="edc" data-v="'+v+'">'+v+'</button>').join("")+(isDay?'<button data-a="edc" data-v="">'+T("clr")+'</button>':"")+(sw?PAL.map(p=>'<button class="sw" data-a="edsw" data-k="'+sw+'" data-v="'+p+'" style="background:'+p+'" aria-label="'+p+'"></button>').join(""):"");
 $("#edp").hidden=!(isDay&&val==="11");$("#edb").hidden=false}
 async function putCell(w,c,raw){const x=sh.ws.find(z=>z.id===w);if(!x)return;let v=String(raw??"").trim();
 try{
-if(/^d\d+$/.test(c)){v=isNum(v)?v:v.toUpperCase();const o={[c]:v||deleteField()};if(v!=="11")o["l"+c.slice(1)]=deleteField();
-await setDoc(doc(db,"att",sh.mo+"_"+w),o,{merge:true});const k=sh.mo+"_"+w,r=sh.a[k]||(sh.a[k]={});if(v)r[c]=v;else delete r[c];if(v!=="11")delete r["l"+c.slice(1)]}
+if(/^d\d+$/.test(c)){v=isNum(v)?v:v.toUpperCase();const o={[c]:v||deleteField(),["c"+c.slice(1)]:deleteField()};if(v!=="11")o["l"+c.slice(1)]=deleteField();
+await setDoc(doc(db,"att",sh.mo+"_"+w),o,{merge:true});const k=sh.mo+"_"+w,r=sh.a[k]||(sh.a[k]={});if(v)r[c]=v;else delete r[c];if(v!=="11")delete r["l"+c.slice(1)];delete r["c"+c.slice(1)]}
+else if(/^c\d+$/.test(c)){await setDoc(doc(db,"att",sh.mo+"_"+w),{[c]:v||deleteField()},{merge:true});const k=sh.mo+"_"+w,r=sh.a[k]||(sh.a[k]={});if(v)r[c]=v;else delete r[c]}
 else if(c==="ot"){const n=v===""?null:Number(v);if(n!==null&&!isFinite(n))return toast(T("needn"));
 await setDoc(doc(db,"att",sh.mo+"_"+w),{ot:n===null?deleteField():n},{merge:true});const k=sh.mo+"_"+w,r=sh.a[k]||(sh.a[k]={});if(n===null)delete r.ot;else r.ot=n}
 else{if(c==="name"&&!v)return toast(T("needname"));
@@ -628,7 +737,7 @@ $("#edv").addEventListener("keydown",e=>{if(e.key==="Enter")A.edok()});
 /* ---------- Excel export (same look as the original sheet) and import ---------- */
 async function exportSheet(d){try{toast(T("prep"));await lib(EXJS,"ExcelJS");
 const{ws,a,dm,mo}=d,[Y,M]=mo.split("-").map(Number),n=ws.length,fri=k=>new Date(Y,M-1,k).getDay()===5;
-const wb=new ExcelJS.Workbook(),sx=wb.addWorksheet("APYAT"),thin={style:"thin",color:{argb:"FF000000"}},bd={top:thin,left:thin,bottom:thin,right:thin};
+const wb=new ExcelJS.Workbook(),sx=wb.addWorksheet((coOf(d.co||"apyat").sheet||"APYAT").slice(0,30)),thin={style:"thin",color:{argb:"FF000000"}},bd={top:thin,left:thin,bottom:thin,right:thin};
 const fl=h=>({type:"pattern",pattern:"solid",fgColor:{argb:"FF"+h.replace("#","").toUpperCase()}});
 const OT=4+dm,SH=5+dm,AR=6+dm,SU=7+dm,TO=8+dm,EX=9+dm,IQ=10+dm,NC=IQ,L=c=>sx.getColumn(c).letter;
 const widths=[7.8,27.7,14.7,...Array.from({length:dm},()=>4.6),11.2,7.1,7.8,34.6,16.9,13,9.3];widths.forEach((w,i)=>sx.getColumn(i+1).width=w);
@@ -640,7 +749,7 @@ ws.forEach((w,i)=>{const r=a[mo+"_"+w.id]||{},rn=i+2,st=iqS(w.iqama);
 const vals=[w.sn!==undefined&&w.sn!==""?num(w.sn):i+1,w.name||"",w.id,...Array.from({length:dm},(_,j)=>{const v=r["d"+(j+1)];return v===undefined?null:num(v)}),r.ot??0,w.shift||null,w.area===undefined?null:num(w.area),w.sup||null,w.tot===undefined?null:num(w.tot),w.iqama?new Date(Date.UTC(+w.iqama.slice(0,4),+w.iqama.slice(5,7)-1,+w.iqama.slice(8,10))):null,{formula:'IF('+L(EX)+rn+'="","ADD DATE",IF('+L(EX)+rn+'>TODAY(),"Valid","Expired"))',result:st}];
 const row=sx.addRow(vals);row.height=18;
 for(let c=1;c<=NC;c++){const x=row.getCell(c),k=c-3,v=(k>=1&&k<=dm)?r["d"+k]:undefined;let bg="FFFFFF";
-if(c===2)bg=(w.bc||"#9DC3E6");else if(c===OT)bg="#FFFF00";else if(c===TO)bg=(w.tc||"#A9D18E");else if(k>=1&&k<=dm)bg=CC[v]||(fri(k)?"#FFC000":"#FFFFFF");
+if(c===2)bg=(w.bc||"#9DC3E6");else if(c===OT)bg="#FFFF00";else if(c===TO)bg=(w.tc||"#A9D18E");else if(k>=1&&k<=dm)bg=r["c"+k]||CC[v]||(fri(k)?"#FFC000":"#FFFFFF");
 x.fill=fl(bg);x.border=bd;x.font={name:c===EX?"Arial Unicode MS":"Calibri",size:c===1?14:(c===EX?10:11),color:{argb:"FF000000"},bold:(k>=1&&k<=dm&&fri(k)&&!CC[v])};
 x.alignment={horizontal:(c===SH||c===SU||c===IQ)?(c===IQ?"center":"left"):"center",vertical:"middle"};if(c===EX)x.numFmt="yyyy\\-mm\\-dd;@"}});
 const r1=n+2;
@@ -667,7 +776,7 @@ let ic=free(/passport|هوية|id\s*\//);if(ic<0)ic=free(/^id$/);if(ic<0)return{
 const sc=hd[ic]==="id"?-1:free(/^id$/),nc=free(/name|الاسم/),otc=free(/over\s*time/),shc=free(/^shift$/),arc=free(/^area$/),suc=free(/supervisor/),toc=free(/total\s*number/),exc=free(/expiry/);
 const out=[],bad=[];
 const STOP=/^(actual working|total number of employees|number of absences)/,RES=new Set(["11","a","rep","off","hl","um","s3","sv","hm"]);let stop=false;
-rows.slice(hr+1).forEach(r=>{if(stop)return;if(STOP.test(nc>=0?nrm(r[nc]):"")||STOP.test(nrm(r[ic]))){stop=true;return}const id=nrm(r[ic]);if(!id||RES.has(id))return;if(/[\/_@\s]/.test(id)){bad.push(id);return}
+rows.slice(hr+1).forEach((r,ri0)=>{if(stop)return;if(STOP.test(nc>=0?nrm(r[nc]):"")||STOP.test(nrm(r[ic]))){stop=true;return}const id=nrm(r[ic]);if(!id||RES.has(id))return;if(/[\/_@\s]/.test(id)){bad.push(id);return}
 const w={},cell=c=>c>=0?r[c]:"",tx=c=>String(cell(c)??"").replace(/\u00a0/g," ").trim();
 if(sc>=0&&tx(sc)!=="")w.sn=tx(sc);if(nc>=0&&tx(nc)!=="")w.name=tx(nc);
 if(shc>=0){const s=tx(shc).toLowerCase();if(s==="day")w.shift="Day";else if(s==="night")w.shift="Night"}
@@ -675,11 +784,16 @@ if(arc>=0&&tx(arc)!=="")w.area=isNum(tx(arc))?Number(tx(arc)):tx(arc);if(suc>=0&
 if(toc>=0&&tx(toc)!=="")w.tot=isNum(tx(toc))?Number(tx(toc)):tx(toc);if(exc>=0){const d=toIso(cell(exc));if(d)w.iqama=d}
 const d={};let cells=0;for(const c in dc){let v=String(r[c]??"").trim();if(v==="")continue;if(!isNum(v))v=v.toUpperCase();d["d"+dc[c]]=v;cells++}
 const ot=otc>=0&&tx(otc)!==""&&isFinite(Number(tx(otc)))?Number(tx(otc)):null;
-out.push({id,w,d,ot,cells})});
-return{rows:out,bad}}
+out.push({id,w,d,ot,cells,ri:hr+1+ri0})});
+return{rows:out,bad,cols:{nc,toc,dc}}}
+/* the cell colours of the Excel file are copied too (name, TOTAL NUMBER and every day cell); SheetJS resolves theme colours */
+function xlColor(s){const c=s&&s.patternType==="solid"&&s.fgColor;return c&&c.rgb?"#"+String(c.rgb).slice(-6).toUpperCase():""}
+function readColors(ws,p){const rg=XLSX.utils.decode_range(ws["!ref"]),[Y,M]=sh.mo.split("-").map(Number),fri=k=>new Date(Y,M-1,k).getDay()===5,fill=(r,c)=>{if(c<0)return"";const x=ws[XLSX.utils.encode_cell({r:rg.s.r+r,c:rg.s.c+c})],v=x?xlColor(x.s):"";return v==="#FFFFFF"?"":v};
+p.rows.forEach(e=>{const bc=fill(e.ri,p.cols.nc),tc=fill(e.ri,p.cols.toc);if(bc)e.w.bc=bc;if(tc)e.w.tc=tc;for(const c in p.cols.dc){const n=p.cols.dc[c],col=fill(e.ri,+c),v=e.d["d"+n],def=CC[v]||(fri(n)?"#FFC000":"");if(col&&col!==def)e.d["c"+n]=col}})}
 async function readImport(f){if(!f)return;try{toast(T("rdfile"));await lib(SJS,"XLSX");
-const wb=XLSX.read(await f.arrayBuffer(),{type:"array"}),rows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,raw:true,defval:""}),p=parseImport(rows);
+const buf=await f.arrayBuffer(),wb=XLSX.read(buf,{type:"array",cellStyles:true,sheetStubs:true}),rows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,raw:true,defval:""}),p=parseImport(rows);
 if(p.err)return toast(p.err);
+readColors(wb.Sheets[wb.SheetNames[0]],p);
 const have=new Set(sh.ws.map(x=>x.id)),nw=p.rows.filter(x=>!have.has(x.id)).length,cells=p.rows.reduce((s,x)=>s+x.cells,0);
 imp={mo:sh.mo,rows:p.rows};
 show('<h2 style="margin-top:0">'+T("imptit")+' '+esc(mname(imp.mo))+'</h2><p>'+T("rows")+': <b>'+p.rows.length+'</b> · '+T("newws")+': <b>'+nw+'</b> · '+T("cellsl")+': <b>'+cells+'</b></p>'+(p.bad.length?'<p class="msg">'+T("impbad")+' ('+p.bad.length+'): '+esc(p.bad.slice(0,10).join(", "))+'</p>':"")+(nw?'<p class="lock">'+T("impn1")+'</p>':"")+'<p class="lock">'+T("impn2")+'</p><div class="acts"><button class="btn g" data-a="hide">'+T("cancel")+'</button><button class="btn" data-a="doimp">'+T("imptit")+'</button></div>')}catch(e){toast(T("rdfail"))}}
@@ -697,19 +811,19 @@ if(x){$("#rn").value=x.name||"";$("#ri").value=x.id||w;$("#ri").readOnly=true;$(
 $("#rp").onchange=e=>{const f=e.target.files[0];f&&createImageBitmap(f).then(useImg)}},
 async save(){const n=$("#rn").value.trim(),i=$("#ri").value.trim().toLowerCase();if(!n||!i)return $("#rm").textContent=T("nid");if(/[\/_@\s]/.test(i))return $("#rm").textContent=T("badid");
 try{const old=await getDoc(doc(db,"workers",i)),has=old.exists(),oldDesc=has&&old.data().desc;if(!desc&&!oldDesc)return $("#rm").textContent=T("needph");
-const d={name:n,id:i,shift:$("#rs").value,role:$("#rr").value};if($("#rd").value)d.iqama=$("#rd").value;if(desc){d.photo=photo;d.desc=desc}if(!has)d.created=Date.now();
+const d={name:n,id:i,shift:$("#rs").value,role:$("#rr").value};if($("#rd").value)d.iqama=$("#rd").value;if(desc){d.photo=photo;d.desc=desc}if(!has){d.created=Date.now();d.company=curCo}
 await setDoc(doc(db,"workers",i),d,{merge:true});hide();toast(T("wsaved"));await refresh()}catch(e){$("#rm").textContent=fail(e)}},
 async rcam(){try{stopRs();rs=await navigator.mediaDevices.getUserMedia({video:{facingMode:"user"}});$("#rm").textContent="";$("#rv").innerHTML='<video id="rvid" autoplay playsinline muted style="width:100%;border-radius:16px;transform:scaleX(-1)"></video><button class="btn" style="width:100%;margin:10px 0" data-a="rsnap">'+T("rsnap")+'</button>';$("#rvid").srcObject=rs}catch(e){$("#rm").textContent=T("allowcam")}},
 rsnap(){const v=$("#rvid");if(!v||!v.videoWidth)return;const c=document.createElement("canvas");c.width=v.videoWidth;c.height=v.videoHeight;c.getContext("2d").drawImage(v,0,0);stopRs();useImg(c)},
 rfile(){stopRs();$("#rp").click()},
 close(){show('<h2 style="margin-top:0">'+T("cl1")+'</h2><p>'+T("clp")+'</p><div class="acts"><button class="btn g" data-a="hide">'+T("cancel")+'</button><button class="btn" style="background:var(--c2)" data-a="doclose">'+T("cl1")+'</button></div>')},
 async doclose(){try{if(new Date().getDay()===5){hide();return toast(T("fri"))}
-const[w,a]=await Promise.all([getDocs(collection(db,"workers")),month()]),k=key(),b=writeBatch(db);let c=0;
-w.forEach(x=>{const id=ym()+"_"+x.id;if(!(a[id]&&a[id][k])){b.set(doc(db,"att",id),{[k]:"A"},{merge:true});c++}});
-await b.commit();hide();toast(c?TF("absn",{n:c}):T("noabs"));await refresh()}catch(e){hide();toast(fail(e))}},
-async sheet(b){try{if(b&&b.dataset&&b.dataset.m)vm=b.dataset.m==="cur"?ym():b.dataset.m;vm=vm||ym();sh=await buildSheet(vm);sel=null;$("#edb").hidden=true;$("#mp").value=vm;$("#bimp").hidden=!isAdmin;$("#breg").hidden=!isAdmin;$("#sv").hidden=false;renderGrid()}catch(e){toast(fail(e))}},
+const[w,a]=await Promise.all([getWorkers(curCo),month()]),k=key(),CH=(role==="admin"||role==="it")?400:6,todo=w.filter(x=>!(a[ym()+"_"+x.id]&&a[ym()+"_"+x.id][k])),c=todo.length;
+for(let i=0;i<todo.length;i+=CH){const b=writeBatch(db);todo.slice(i,i+CH).forEach(x=>b.set(doc(db,"att",ym()+"_"+x.id),{[k]:"A"},{merge:true}));await b.commit()}
+hide();toast(c?TF("absn",{n:c}):T("noabs"));await refresh()}catch(e){hide();toast(fail(e))}},
+async sheet(b){try{if(b&&b.dataset&&b.dataset.co)curCo=b.dataset.co;if(b&&b.dataset&&b.dataset.m)vm=b.dataset.m==="cur"?ym():b.dataset.m;vm=vm||ym();sh=await buildSheet(vm);sel=null;$("#edb").hidden=true;$("#mp").value=vm;$("#bimp").hidden=!sh.edit;$("#breg").hidden=perm(curCo,"reg")!=="edit";$("#svt").textContent=coOf(curCo).sheet||coOf(curCo).name;$("#sv").hidden=false;renderGrid()}catch(e){toast(fail(e))}},
 sclose(){$("#sv").hidden=true;sel=null;$("#edb").hidden=true},
-pick(b){if(isAdmin&&sh)openEd(b.dataset.w,b.dataset.c)},
+pick(b){if(sh&&sh.edit)openEd(b.dataset.w,b.dataset.c)},
 async edok(){if(!sel)return;if(sel.c==="id")return toast(T("noedid"));await putCell(sel.w,sel.c,$("#edv").value)},
 async edc(b){$("#edv").value=b.dataset.v;await A.edok()},
 async edsw(b){if(sel)await putCell(sel.w,b.dataset.k,b.dataset.v)},
@@ -717,9 +831,9 @@ edno(){sel=null;paintSel();$("#edb").hidden=true},
 edw(){if(sel)A.wk({dataset:{w:sel.w}})},
 edp(){if(sel)A.proof({dataset:{w:sel.w,d:sel.c.slice(1)}})},
 imp(){$("#xf").click()},
-async doimp(){try{const base=Date.now(),have=new Set(sh.ws.map(x=>x.id)),u=imp.rows;
-for(let i=0;i<u.length;i+=200){const b=writeBatch(db);u.slice(i,i+200).forEach((e,j)=>{const wo={...e.w};
-if(!have.has(e.id)){wo.id=e.id;wo.role="worker";wo.created=base+i+j;if(!wo.name)wo.name=e.id;if(!wo.shift)wo.shift="Day"}
+async doimp(){try{const base=Date.now(),have=new Set(sh.ws.map(x=>x.id)),u=imp.rows,CH=(role==="admin"||role==="it")?200:5;
+for(let i=0;i<u.length;i+=CH){const b=writeBatch(db);u.slice(i,i+CH).forEach((e,j)=>{const wo={...e.w};
+if(!have.has(e.id)){wo.id=e.id;wo.company=curCo;wo.role="worker";wo.created=base+i+j;if(!wo.name)wo.name=e.id;if(!wo.shift)wo.shift="Day"}
 if(Object.keys(wo).length)b.set(doc(db,"workers",e.id),wo,{merge:true});
 const ao={...e.d};if(e.ot!==null)ao.ot=e.ot;if(Object.keys(ao).length)b.set(doc(db,"att",imp.mo+"_"+e.id),ao,{merge:true})});await b.commit()}
 hide();toast(T("impdone"));await refresh()}catch(e){toast(fail(e))}},
@@ -728,11 +842,11 @@ async xlprev(){try{exportSheet(await buildSheet($("#pb").dataset.m))}catch(e){to
 xldone(){const mo=$("#pb").dataset.m;try{localStorage.setItem("exp-"+mo,"1")}catch(e){}$("#pb").hidden=true},
 async proof(b){try{const mo=sh?sh.mo:ym(),w=b.dataset.w,dk=b.dataset.d,base=mo+"_"+w+"_"+dk,[si,so]=await Promise.all([getDoc(doc(db,"proofs",base)),getDoc(doc(db,"proofs",base+"_o"))]);
 if(!si.exists()&&!so.exists())return toast(T("nopr"));
-const wo=sh&&sh.ws.find(z=>z.id===w),rec=(sh&&sh.a[mo+"_"+w])||{},ti=tsd(rec["i"+dk])||(si.exists()?tsd(si.data().t):null);
-const blk=(ttl,x)=>'<h3 style="margin:14px 0 8px">'+ttl+'</h3><img src="'+esc(x.img)+'" alt="" style="width:100%;max-width:300px;border-radius:16px"><p>'+T("ptime")+': '+esc(tsd(x.t)?tsd(x.t).toLocaleString(loc()):"")+'<br>'+T("pdist")+': '+esc(x.m)+' '+T("pm")+'<br>'+T("pscore")+': '+esc(x.score)+' '+T("plow")+'</p>';
+const wo=sh&&sh.ws.find(z=>z.id===w),rec=(sh&&sh.a[mo+"_"+w])||{},ti=tsd(rec["i"+dk])||(si.exists()?tsd(si.data().ts||si.data().t):null);
+const blk=(ttl,x)=>'<h3 style="margin:14px 0 8px">'+ttl+'</h3><img src="'+esc(x.img)+'" alt="" style="width:100%;max-width:300px;border-radius:16px"><p>'+T("ptime")+': '+esc(tsd(x.ts||x.t)?tsd(x.ts||x.t).toLocaleString(loc()):"")+(x.ts&&x.t&&tms(x.t)-tms(x.ts)>=OFFMIN*6e4?' · '+esc(TF("pupl",{g:fm(Math.round((tms(x.t)-tms(x.ts))/6e4))})):"")+'<br>'+T("pdist")+': '+esc(x.m)+' '+T("pm")+'<br>'+T("pscore")+': '+esc(x.score)+' '+T("plow")+'</p>';
 let h='<h2 style="margin-top:0">'+esc(TF("prt",{w,d:dk}))+'</h2>';
 if(si.exists())h+=blk(T("pin"),si.data());
-if(so.exists()){const ox=so.data(),to=tsd(ox.t);h+=blk(T("pout"),ox);
+if(so.exists()){const ox=so.data(),to=tsd(ox.ts||ox.t);h+=blk(T("pout"),ox);
 if(ti&&to){h+='<p><b>'+T("pwork")+': '+HM(Math.round((to-ti)/6e4))+'</b>';const er=earlyMin(wo&&wo.shift,mo,dk,to.getTime());if(er>EARLY_TOL)h+=' · '+T("pearly")+': '+er+' '+T("pmin");h+='</p>'}}
 show(h+'<button class="btn g" data-a="hide">'+T("back")+'</button>')}catch(e){toast(fail(e))}},
 async wk(b){try{const id=b.dataset.w,[w,d]=await Promise.all([getDoc(doc(db,"workers",id)),getDoc(doc(db,"devices",id))]);if(!w.exists())return toast(T("nwk"));const x=w.data(),mg=x.role==="manager",nt=x.shift==="Night";
@@ -741,52 +855,234 @@ async wsave(b){try{const d={role:$("#er").value,shift:$("#es").value};if($("#ed"
 delask(b){show('<h2 style="margin-top:0">'+esc(TF("delq",{w:b.dataset.w}))+'</h2><p>'+T("delp")+'</p><div class="acts"><button class="btn g" data-a="hide">'+T("cancel")+'</button><button class="btn" style="background:var(--rd)" data-a="del" data-w="'+esc(b.dataset.w)+'">'+T("yesdel")+'</button></div>')},
 async del(b){try{await deleteDoc(doc(db,"workers",b.dataset.w));try{await deleteDoc(doc(db,"devices",b.dataset.w))}catch(e){}hide();sel=null;$("#edb").hidden=true;toast(T("wdel"));await refresh()}catch(e){toast(fail(e))}},
 async unbind(b){try{await deleteDoc(doc(db,"devices",b.dataset.w));hide();toast(T("unbd"))}catch(e){toast(fail(e))}},
-/* notepad actions */
-pedit(b){const x=pads.find(z=>z.id===b.dataset.n);if(!x)return;show('<h2 style="margin-top:0">'+T("pedt")+'</h2><textarea id="pe" rows="4"></textarea><div class="acts"><button class="btn g" data-a="hide">'+T("cancel")+'</button><button class="btn" data-a="psave" data-n="'+esc(x.id)+'">'+T("save")+'</button></div>');$("#pe").value=x.text},
-async psave(b){const t=$("#pe").value.trim();if(!t)return toast(T("needt"));try{await setDoc(doc(db,"pad",b.dataset.n),{text:t,ed:true},{merge:true});hide();toast(T("pedd"));loadPad()}catch(e){toast(fail(e))}},
-pdel(b){show('<h2 style="margin-top:0">'+T("pdt")+'</h2><p>'+T("nou")+'</p><div class="acts"><button class="btn g" data-a="hide">'+T("cancel")+'</button><button class="btn" style="background:var(--rd)" data-a="pdoit" data-n="'+esc(b.dataset.n)+'">'+T("yesdel")+'</button></div>')},
-async pdoit(b){try{await deleteDoc(doc(db,"pad",b.dataset.n));hide();toast(T("pdd"));loadPad()}catch(e){toast(fail(e))}},
-async pst(b){try{await setDoc(doc(db,"pad",b.dataset.n),{status:b.dataset.s,by:(me&&me.name)||wid(),st:serverTimestamp()},{merge:true});toast(T("dn"));loadPad()}catch(e){toast(fail(e))}},
 hide};
 document.addEventListener("click",e=>{const b=e.target.closest("[data-a]");if(b&&A[b.dataset.a])A[b.dataset.a](b)});
 
 /* ---------- notes tab ---------- */
-let seg="late",nd=null;
+let seg="late",nd=null,ncoSel="";
 const tsec=x=>(x.t&&x.t.seconds)||0;
 const fm=m=>m>=60?Math.floor(m/60)+" "+T("hr")+(m%60?" "+(lang==="ar"?"و ":"")+m%60+" "+T("pmin"):""):m+" "+T("pmin");
 async function loadNotes(){const box=$("#nl");box.innerHTML='<p class="sub">'+T("ld")+'</p>';
-try{const[w,a,q]=await Promise.all([getDocs(collection(db,"workers")),month(),isAdmin?getDocs(collection(db,"issues")):Promise.resolve(null)]),nm={};w.forEach(x=>nm[x.id]=x.data().name);
-const late=[],abs=[],iss=q?q.docs.map(x=>x.data()).sort((p,r)=>tsec(r)-tsec(p)):[];
-for(const id in a){const wk=id.split("_")[1],d=a[id],aa=[];for(const k in d){if(k[0]==="l")late.push({w:wk,d:+k.slice(1),m:d[k]});else if(k[0]==="d"&&d[k]==="A")aa.push(+k.slice(1))}if(aa.length>2)abs.push({w:wk,days:aa.sort((x,y)=>x-y)})}
-late.sort((x,y)=>y.d-x.d);nd={late,abs,nm,iss};badge();drawNotes()}catch(e){box.innerHTML='<p class="msg">'+esc(fail(e))+'</p>'}}
+try{nd=await ndLoad();badge();drawNotes()}catch(e){box.innerHTML='<p class="msg">'+esc(fail(e))+'</p>'}}
 function badge(){let seen=0;try{seen=+localStorage.getItem("seen")||0}catch(e){}const n=nd.iss.filter(x=>tsec(x)>seen).length;$("#nb").hidden=!n;$("#nb").textContent=n}
 function markSeen(){const m=Math.max(0,...nd.iss.map(tsec));try{localStorage.setItem("seen",String(m))}catch(e){}badge()}
-function drawNotes(){if(!nd)return;const{late,abs,nm,iss}=nd,card=t=>'<div class="card">'+t+'</div>',n=i=>esc(nm[i]||i)+' <small>· '+esc(i)+'</small>',box=$("#nl"),q=($("#nq").value||"").trim().toLowerCase(),hit=w=>!q||String(w).toLowerCase().includes(q)||String(nm[w]||"").toLowerCase().includes(q);
-if(seg==="iss"){const L=iss.filter(x=>!q||String(x.name).toLowerCase().includes(q)||String(x.id).toLowerCase().includes(q)||String(x.text).toLowerCase().includes(q));
+function drawNotes(){if(!nd)return;const{late,abs,off,nm,wc,iss,po}=nd,card=t=>'<div class="card">'+t+'</div>',n=i=>esc(nm[i]||i)+' <small>· '+esc(i)+'</small>',box=$("#nl"),q=($("#nq").value||"").trim().toLowerCase(),inC=w=>!ncoSel||wc[w]===ncoSel,hit=w=>inC(w)&&(!q||String(w).toLowerCase().includes(q)||String(nm[w]||"").toLowerCase().includes(q));
+if(seg==="po"){const L=po.filter(x=>(!ncoSel||x.co===ncoSel)&&(!q||String(x.no||"").toLowerCase().includes(q)||String(x.desc||"").toLowerCase().includes(q)));box.innerHTML=Object.keys(STG).map(k=>{const g=L.filter(x=>(x.stage||"office")===k);return'<h3 class="dh">'+STG[k][0]+' ('+g.length+') · '+money(g.reduce((a2,x)=>a2+(+x.amount||0),0))+'</h3>'+g.map(x=>card("<b>"+esc(x.no||"—")+"</b> <small>· "+esc(coOf(x.co).name)+" · "+esc(x.date||"")+"</small><br>"+esc(x.desc||"")+"<br><b>"+money(x.amount)+"</b>")).join("")}).join("");return}
+if(seg==="iss"){const L=iss.filter(x=>(!ncoSel||x.co===ncoSel)&&(!q||String(x.name).toLowerCase().includes(q)||String(x.id).toLowerCase().includes(q)||String(x.text).toLowerCase().includes(q)));
 box.innerHTML=L.length?L.map(x=>card("<b>"+esc(x.name)+" <small>· "+esc(x.id)+"</small></b><br>"+esc(x.text)+'<br><small class="lock">'+esc(x.t&&x.t.toDate?x.t.toDate().toLocaleString(loc()):"")+"</small>")).join(""):'<div class="card empty">'+T("noiss")+'</div>';markSeen();return}
 if(seg==="late"){const L=late.filter(x=>hit(x.w));let sum="";
 if(q&&L.length){const g={},c={};L.forEach(x=>{g[x.w]=(g[x.w]||0)+x.m;c[x.w]=(c[x.w]||0)+1});sum=Object.entries(g).sort((x,y)=>y[1]-x[1]).map(([w,m])=>card("<b>"+n(w)+"</b><br>"+T("latetot")+": <b>"+fm(m)+"</b> ("+c[w]+" "+T("tms")+")")).join("")}
 box.innerHTML=sum+(L.length?L.map(x=>card("<b>"+n(x.w)+"</b><br>"+T("dayl")+" "+x.d+" · "+TF("lateby",{n:x.m}))).join(""):'<div class="card empty">'+T("nolate")+" ("+T(q?"forq":"thism")+")"+'.</div>');return}
+if(seg==="off"){const L=off.filter(x=>hit(x.w)).sort((x,y)=>y.at-x.at);box.innerHTML=L.length?L.map(x=>card("<b>"+n(x.w)+"</b><br>"+TF("offrow",{d:x.d,k:T(x.k),t:new Date(x.at).toLocaleTimeString(loc(),{hour:"2-digit",minute:"2-digit"}),g:fm(x.g)}))).join(""):'<div class="card empty">'+T("noff")+'</div>';return}
 const L=abs.filter(x=>hit(x.w));box.innerHTML=L.length?L.map(x=>card("<b>"+n(x.w)+"</b><br>"+TF("absd",{n:x.days.length,l:x.days.join(", ")}))).join(""):'<div class="card empty">'+T("noabs2")+" ("+T(q?"forq":"thism")+")"+'.</div>'}
 $$(".seg [data-s]").forEach(b=>b.onclick=()=>{$$(".seg button").forEach(x=>x.classList.toggle("on",x===b));seg=b.dataset.s;drawNotes()});
-$("#nq").oninput=drawNotes;
+$("#nq").oninput=drawNotes;$("#nco").onchange=e=>{ncoSel=e.target.value;drawNotes()};
 
-/* ---------- notepad ---------- */
-let pads=[];
 const ICO={e:'<svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13 7l4 4"/></svg>',d:'<svg viewBox="0 0 24 24"><path d="M5 7h14M9 7V4h6v3M7 7l1 13h8l1-13"/></svg>'};
-function padCard(x){const tm=tsd(x.t)?tsd(x.t).toLocaleTimeString(loc(),{hour:"2-digit",minute:"2-digit"}):"",stt=x.status==="done"?'<span class="st1">✓ '+T("dn")+'</span>':x.status==="follow"?'<span class="st2">⏳ '+T("fu")+'</span>':"",by=x.status&&x.by?' <small class="lock">· '+esc(x.by)+'</small>':"";
-let act="";if(isAdmin)act='<div class="pa"><button class="ib" data-a="pedit" data-n="'+esc(x.id)+'" aria-label="'+T("ed")+'">'+ICO.e+'</button><button class="ib" data-a="pdel" data-n="'+esc(x.id)+'" aria-label="'+T("dl")+'">'+ICO.d+'</button></div>';
-else if(isMgr)act='<div class="pa"><button class="btn g" data-a="pst" data-n="'+esc(x.id)+'" data-s="done">'+T("dn")+'</button><button class="btn g" data-a="pst" data-n="'+esc(x.id)+'" data-s="follow">'+T("fu")+'</button></div>';
-return '<div class="card"><small class="lock">'+esc(tm)+(x.ed?" · "+T("pedited"):"")+'</small> '+stt+by+'<div>'+esc(x.text)+'</div>'+act+'</div>'}
-const dayName=d=>{const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(d||"");if(!m)return d||"";return new Date(+m[1],+m[2]-1,+m[3]).toLocaleDateString(loc(),{weekday:"long",day:"numeric",month:"long",year:"numeric"})};
-function drawPad(){const l=$("#pl"),q=($("#pq").value||"").trim().toLowerCase(),a=pads.filter(x=>!q||String(x.text).toLowerCase().includes(q)||String(x.by||"").toLowerCase().includes(q)||String(x.day||"").includes(q));
-if(!a.length){l.innerHTML='<div class="card empty">'+T("noep")+'</div>';return}
-const g={};a.forEach(x=>{(g[x.day||""]=g[x.day||""]||[]).push(x)});
-l.innerHTML=Object.keys(g).sort().reverse().map(d=>'<h3 class="dh">'+esc(dayName(d))+'</h3>'+g[d].map(padCard).join("")).join("")}
-async function loadPad(){const l=$("#pl");
-try{const s=await getDocs(collection(db,"pad")),a=[];s.forEach(x=>a.push({id:x.id,...x.data()}));a.sort((p,q)=>tsec(p)-tsec(q));pads=a;drawPad()}catch(e){l.innerHTML='<p class="msg">'+esc(fail(e))+'</p>'}}
-$("#pd").value=todayIso();$("#pq").oninput=drawPad;
-$("#ps").onclick=async()=>{const t=$("#pt").value.trim();if(!t)return toast(T("needt2"));try{await addDoc(collection(db,"pad"),{day:$("#pd").value,text:t,t:serverTimestamp()});$("#pt").value="";toast(T("psaved"));loadPad()}catch(e){toast(fail(e))}};
+/* ================= OFFICE LAYER: roles, companies, PO, salary, employees, notepad, meetings, rep photos ================= */
+const ROLES={acc:"محاسب",rep:"مندوب",hr:"موارد بشرية",it:"IT",ceo:"مدير عام"};
+const isEmp=()=>!!ROLES[role],staff=()=>role==="admin"||isEmp();
+const mineCos=()=>(emp&&emp.companies)||[];
+const seeCos=()=>role==="rep"?COS.filter(c=>mineCos().includes(c.id)):COS;
+const myId=()=>role==="admin"?"admin":wid();
+const coOf=id=>COS.find(c=>c.id===id)||{id,name:id,sheet:id};
+const nameOf=id=>id==="admin"?"الأدمن":((EMPS.find(e=>e.id===id)||{}).name||id);
+const wco=x=>x.company||"apyat";
+const repsOf=c=>EMPS.filter(e=>e.role==="rep"&&(e.companies||[]).includes(c)).map(e=>e.name).join("، ")||"—";
+function perm(co,w){if(role==="admin"||role==="it")return"edit";if(role==="hr")return w==="sheet"||w==="reg"||w==="close"?"edit":"view";if(role==="acc")return w==="po"||w==="pay"?"edit":"view";if(role==="rep")return mineCos().includes(co)?"edit":"";if(role==="ceo")return"view";return""}
+const fdt=t=>{const d=tsd(t);return d?d.toLocaleString(loc(),{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}):""};
+const money=n=>(+n||0).toLocaleString("en-US",{maximumFractionDigits:2});
+const sv=(a,s)=>'<svg class="ai a-'+a+'" viewBox="0 0 48 48">'+s+'</svg>';
+const IC={
+co:sv("co",'<rect x="9" y="7" width="21" height="35" rx="2"/><path d="M30 19h8a2 2 0 0 1 2 2v21H30M5 42h38"/><path class="w1" d="M15 14h3"/><path class="w2" d="M22 14h3"/><path class="w3" d="M15 22h3"/><path class="w4" d="M22 22h3"/><path class="w5" d="M15 30h3"/><path class="w6" d="M22 30h3"/>'),
+em:sv("em",'<g class="g1"><circle cx="18" cy="15" r="6"/><path d="M6 40c0-7 5-12 12-12s12 5 12 12"/></g><g class="g2"><circle cx="34" cy="18" r="4.5"/><path d="M34 29c6 0 9 4 9 10"/></g>'),
+mt:sv("mt",'<rect x="6" y="9" width="36" height="33" rx="5"/><path d="M6 20h36M16 5v8M32 5v8"/><circle class="dot" cx="24" cy="31" r="3"/>'),
+ceo:sv("ceo",'<path class="cr" d="M7 36l-2-21 11 9 8-13 8 13 11-9-2 21z"/><path d="M9 42h30"/><path class="sp" d="M41 4v7M37.5 7.5h7"/>'),
+sheet:sv("sheet",'<rect x="6" y="8" width="36" height="32" rx="3"/><path d="M6 18h36M6 28h36M20 8v32"/><rect class="cl" x="21" y="19" width="20" height="8"/>'),
+po:sv("po",'<path d="M11 5h19l8 8v30H11z"/><path d="M30 5v8h8M16 21h14M16 28h9"/><circle class="st" cx="32" cy="36" r="6"/>'),
+pay:sv("pay",'<ellipse class="c1" cx="24" cy="13" rx="14" ry="6"/><path d="M10 13v10c0 3.3 6.3 6 14 6s14-2.7 14-6V13"/><path class="c2" d="M10 23v10c0 3.3 6.3 6 14 6s14-2.7 14-6V23"/>'),
+close:sv("close",'<rect x="6" y="9" width="36" height="33" rx="5"/><path d="M6 20h36M16 5v8M32 5v8"/><path class="ck" d="M16 31l6 6 11-12"/>'),
+reg:sv("reg",'<circle cx="20" cy="15" r="7"/><path d="M6 41c0-8 6-13 14-13s14 5 14 13"/><path class="pl" d="M38 17v12M32 23h12"/>'),
+abs:sv("abs",'<circle cx="20" cy="15" r="7"/><path d="M6 41c0-8 6-13 14-13s14 5 14 13"/><path class="xx" d="M33 15l10 10M43 15L33 25"/>'),
+late:sv("late",'<circle cx="24" cy="24" r="18"/><path d="M24 11v13"/><path class="mh" d="M24 24l9 5"/>')};
+/* ---------- data ---------- */
+async function loadOrg(){const s=await getDocs(collection(db,"companies"));COS=s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(a.order||0)-(b.order||0));
+if(!COS.length&&role==="admin"){const b=writeBatch(db);b.set(doc(db,"companies","apyat"),{name:"APYAT",sheet:"APYAT",order:1,created:Date.now()});b.set(doc(db,"companies","afac"),{name:"AFAC Food",sheet:"AFAC Food",order:2,created:Date.now()});await b.commit();
+COS=[{id:"apyat",name:"APYAT",sheet:"APYAT",order:1},{id:"afac",name:"AFAC Food",sheet:"AFAC Food",order:2}];
+const w=await getDocs(collection(db,"workers")),miss=w.docs.filter(x=>!x.data().company);for(let i=0;i<miss.length;i+=400){const bb=writeBatch(db);miss.slice(i,i+400).forEach(x=>bb.set(doc(db,"workers",x.id),{company:"apyat"},{merge:true}));await bb.commit()}}
+const e=await getDocs(collection(db,"employees"));EMPS=e.docs.map(d=>({id:d.id,...d.data()}));if($("#prc")&&auth.currentUser)drawPrc()}
+async function getWorkers(co){const s=role==="rep"?await getDocs(query(collection(db,"workers"),where("company","==",co))):await getDocs(collection(db,"workers"));
+return s.docs.map(x=>x.data()).filter(x=>wco(x)===co).sort((p,q)=>(p.created||0)-(q.created||0))}
+const q1=(col,f,v)=>getDocs(query(collection(db,col),where(f,"==",v)));
+/* ---------- pages ---------- */
+let pgs=[];
+async function pgGo(f){pgs.push(f);$("#pg").hidden=false;await pgDraw()}
+async function pgDraw(){const f=pgs[pgs.length-1];if(!f)return;const c=$("#pgc");c.innerHTML='<p class="sub">جاري التحميل...</p>';
+try{const r=await f();$("#pgt").textContent=r.t;c.innerHTML=r.h;if(r.after)r.after()}catch(e){c.innerHTML='<p class="msg">'+esc(fail(e))+'</p>'}}
+function pgReset(){pgs=[];$("#pg").hidden=true}
+const CLS=["c1","c3","c2","c4"];
+const card=(cls,i,a,ic,t,s,extra,attrs)=>'<button class="hc '+cls+'" style="animation-delay:'+i*65+'ms" data-a="'+a+'" '+(attrs||"")+'><span class="ic">'+ic+'</span><b>'+t+'</b><small>'+s+'</small>'+(extra||"")+'</button>';
+function renderHome(){const hm=$("#hm");if(!hm)return;
+const C=[["co","c1","الشركات","الشيت وأمر الشراء والرواتب لكل شركة",1],["em","c3","الموظفون","ملف كل موظف وإنجازاته ونوتاته",1],["mt","c2","الاجتماعات","طلب اجتماع وإشعارات الدعوات",1],["ceo","c4","المدير العام","ملخص الشركات والنوتات والصور",role==="admin"||role==="it"||role==="ceo"]];
+hm.innerHTML='<div class="gr">'+C.filter(c=>c[4]).map((c,i)=>card(c[1],i,"hc",IC[c[0]],c[2],c[3],c[0]==="mt"?'<i class="bd" id="mtb" hidden></i>':"",'data-k="'+c[0]+'"')).join("")+'</div>'}
+const coList=async()=>{const L=seeCos();return{t:"الشركات",h:'<div class="gr">'+L.map((c,i)=>card(CLS[i%4],i,"coopen",IC.co,esc(c.name),"المندوب: "+esc(repsOf(c.id)),"",'data-co="'+esc(c.id)+'"')).join("")+'</div>'+(L.length?"":'<div class="card empty">لا توجد شركات</div>')+((role==="admin"||role==="it")?'<button class="btn" data-a="coadd">+ إضافة شركة</button>':"")}};
+const BOX=[["sheet","الشيت","حضور الشهر نسخة الإكسل"],["po","أمر الشراء","الفواتير ومراحلها"],["pay","الرواتب","الأيام والأسعار والصافي"],["close","إغلاق اليوم","يكتب A لمن لم يبصم"],["reg","تسجيل عامل جديد","الاسم والـ ID والصورة"],["abs","الغيابات","من غاب أكثر من يومين"],["late","تأخير العمال","دقائق التأخير هذا الشهر"]];
+const coPage=co=>async()=>{const c=coOf(co),L=BOX.filter(b=>{const p=perm(co,b[0]);return p&&!((b[0]==="close"||b[0]==="reg")&&p!=="edit")});
+return{t:c.name,h:'<p class="sub">'+esc(c.sheet||c.name)+' · المندوب: '+esc(repsOf(co))+'</p><div class="gr">'+L.map((b,i)=>card(CLS[i%4],i,"cobox",IC[b[0]],b[1],b[2],'<span class="md">'+(perm(co,b[0])==="edit"&&b[0]!=="abs"&&b[0]!=="late"?"✎ تعديل":"👁 مشاهدة")+'</span>','data-k="'+b[0]+'" data-co="'+esc(co)+'"')).join("")+'</div>'+((role==="admin"||role==="it")?'<button class="btn g" data-a="coedit" data-co="'+esc(co)+'">تعديل اسم الشركة والشيت</button>':"")}};
+/* ---------- notes data (also used by the company boxes) ---------- */
+async function ndLoad(){const rep=role==="rep",cs=mineCos();
+const wsn=rep?await Promise.all(cs.map(c=>q1("workers","company",c))):[await getDocs(collection(db,"workers"))],nm={},wc={};
+wsn.forEach(s=>s.forEach(x=>{const d=x.data();nm[x.id]=d.name;wc[x.id]=wco(d)}));
+const a=await month(),late=[],abs=[],off=[];
+for(const id in a){const wk=id.split("_")[1];if(!(wk in wc))continue;const d=a[id],aa=[];for(const k in d){if(k[0]==="l")late.push({w:wk,d:+k.slice(1),m:d[k]});else if(k[0]==="d"&&d[k]==="A")aa.push(+k.slice(1));else if(/^[su]\d+$/.test(k)){const dn=k.slice(1),b0=tms(d[(k[0]==="s"?"i":"o")+dn]),b1=tms(d[k]);if(b0&&b1&&b1-b0>=OFFMIN*6e4)off.push({w:wk,d:+dn,k:k[0]==="s"?"kin":"kout",at:b0,g:Math.round((b1-b0)/6e4)})}}if(aa.length>2)abs.push({w:wk,days:aa.sort((x,y)=>x-y)})}
+late.sort((x,y)=>y.d-x.d);
+let iss=[];if(role==="admin"||role==="it")iss=(await getDocs(collection(db,"issues"))).docs.map(x=>x.data());else if(rep)iss=(await Promise.all(cs.map(c=>q1("issues","co",c)))).flatMap(s=>s.docs.map(x=>x.data()));
+iss.sort((p,r)=>tsec(r)-tsec(p));
+const po=rep?(await Promise.all(cs.map(c=>q1("pos","co",c)))).flatMap(s=>s.docs.map(x=>({id:x.id,...x.data()}))):(await getDocs(collection(db,"pos"))).docs.map(x=>({id:x.id,...x.data()}));
+return{late,abs,off,nm,wc,iss,po}}
+/* ---------- purchase orders ---------- */
+let poSeg="all",poL={};
+const STG={office:["تحت الموافقة من المكتب","#e08a0b"],company:["تحت المعالجة من الشركة","#5b63e6"],paid:["تم السداد","#0e9f8e"]};
+const poPage=co=>async()=>{const s=await q1("pos","co",co),L=s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>tsec(b)-tsec(a)),ed=perm(co,"po")==="edit";poL[co]=L;
+const cnt=k=>L.filter(x=>(x.stage||"office")===k).length,V=L.filter(x=>poSeg==="all"||(x.stage||"office")===poSeg),sg=[["all","الكل",L.length],...Object.keys(STG).map(k=>[k,STG[k][0],cnt(k)])];
+return{t:"أمر الشراء · "+coOf(co).name,h:'<div class="seg">'+sg.map(x=>'<button data-a="poseg" data-v="'+x[0]+'"'+(poSeg===x[0]?' class="on"':"")+'>'+x[1]+' ('+x[2]+')</button>').join("")+'</div>'+(ed?'<button class="btn" data-a="poedit" data-co="'+esc(co)+'">+ أمر شراء</button> ':"")+'<button class="btn g" data-a="poxl" data-co="'+esc(co)+'">تصدير Excel</button><div style="margin-top:12px">'+(V.length?V.map(x=>{const g=STG[x.stage||"office"];return'<div class="card"><b>'+esc(x.no||"—")+'</b> <small class="lock">'+esc(x.date||"")+'</small><div>'+esc(x.desc||"")+'</div><div><b>'+money(x.amount)+'</b><span class="chip" style="background:'+g[1]+'">'+g[0]+'</span></div>'+(ed?'<div class="pa">'+Object.keys(STG).filter(k=>k!==(x.stage||"office")).map(k=>'<button class="btn g" data-a="postage" data-id="'+x.id+'" data-v="'+k+'">'+STG[k][0]+'</button>').join("")+'<button class="ib" data-a="poedit" data-id="'+x.id+'" data-co="'+esc(co)+'" aria-label="تعديل">'+ICO.e+'</button><button class="ib" data-a="podel" data-id="'+x.id+'" aria-label="حذف">'+ICO.d+'</button></div>':"")+'</div>'}).join(""):'<div class="card empty">لا توجد أوامر شراء</div>')+'</div>'}};
+/* ---------- salary ---------- */
+let payMo=ym();
+async function payData(co){const[w,a,p]=await Promise.all([getWorkers(co),month(payMo),getDoc(doc(db,"pay",co+"_"+payMo))]),R=(p.exists()?p.data().rows:null)||{},[Y,M]=payMo.split("-").map(Number),dm=new Date(Y,M,0).getDate();
+return w.map(x=>{const r=a[payMo+"_"+x.id]||{},hrs=Array.from({length:dm},(_,i)=>r["d"+(i+1)]).reduce((s,v)=>s+(isNum(v)?+v:0),0),days=+(hrs/11).toFixed(2),ot=+r.ot||0,q=R[x.id]||{};return{x,days,ot,q,net:days*(+q.rate||0)+ot*(+q.otr||0)-(+q.ded||0)}})}
+const payPage=co=>async()=>{const ed=perm(co,"pay")==="edit",L=await payData(co),tot=L.reduce((s,r)=>s+r.net,0);
+const inp=(r,f)=>ed?'<input class="pin" inputmode="decimal" data-w="'+esc(r.x.id)+'" data-f="'+f+'" data-co="'+esc(co)+'" value="'+esc(r.q[f]??"")+'">':esc(r.q[f]??"");
+return{t:"الرواتب · "+coOf(co).name,h:'<input type="month" id="pmo" value="'+payMo+'" style="width:auto"> <button class="btn g" data-a="payxl" data-co="'+esc(co)+'">تصدير Excel</button><div class="tw"><table><thead><tr><th>العامل</th><th>الأيام</th><th>أوفر تايم (ساعة)</th><th>سعر اليوم</th><th>سعر ساعة الأوفر</th><th>خصم</th><th>الصافي</th></tr></thead><tbody>'+(L.length?L.map(r=>'<tr><td class="n">'+esc(r.x.name)+'<br><small>'+esc(r.x.id)+'</small></td><td>'+r.days+'</td><td>'+r.ot+'</td><td>'+inp(r,"rate")+'</td><td>'+inp(r,"otr")+'</td><td>'+inp(r,"ded")+'</td><td><b>'+money(r.net)+'</b></td></tr>').join("")+'<tr><td class="n"><b>الإجمالي</b></td><td colspan="5"></td><td><b>'+money(tot)+'</b></td></tr>':'<tr><td colspan="7">لا يوجد عمال</td></tr>')+'</tbody></table></div><p class="lock">الأيام = ساعات الشيت ÷ 11 · الصافي = الأيام × سعر اليوم + ساعات الأوفر × سعر الساعة − الخصم</p>'}};
+async function xlTable(name,head,rows,w){await lib(EXJS,"ExcelJS");const wb=new ExcelJS.Workbook(),s=wb.addWorksheet(name.slice(0,30)),b={style:"thin",color:{argb:"FF000000"}},bd={top:b,left:b,bottom:b,right:b};
+const hr=s.addRow(head);hr.eachCell(c=>{c.font={bold:true};c.fill={type:"pattern",pattern:"solid",fgColor:{argb:"FFC0C0C0"}};c.border=bd;c.alignment={horizontal:"center"}});
+rows.forEach(r=>{const x=s.addRow(r);x.eachCell(c=>{c.border=bd;c.alignment={horizontal:"center"}})});s.columns.forEach((c,i)=>c.width=(w||[])[i]||16);
+const buf=await wb.xlsx.writeBuffer(),u=URL.createObjectURL(new Blob([buf],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"})),el=document.createElement("a");el.href=u;el.download=name+".xlsx";document.body.appendChild(el);el.click();el.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);toast("تم تصدير الملف")}
+/* ---------- employees ---------- */
+const KINDS={done:"إنجاز",edit:"تعديل",meeting:"اجتماع",visit:"زيارة"};
+const emPage=async()=>{if(role!=="admin"&&role!=="ceo"&&role!=="it")return emFile(myId())();
+const g=Object.keys(ROLES).map(r=>({r,L:EMPS.filter(e=>e.role===r)})).filter(x=>x.L.length);
+return{t:"الموظفون",h:(role==="admin"?'<button class="btn" data-a="emadd">+ إضافة موظف</button>':"")+(g.length?g.map(x=>'<h3 class="dh">'+ROLES[x.r]+'</h3>'+x.L.map(e=>'<button class="card rowb" data-a="emopen" data-id="'+esc(e.id)+'"><b>'+esc(e.name)+'</b> <small>· '+esc(e.id)+(e.role==="rep"?" · "+(e.companies||[]).map(c=>esc(coOf(c).name)).join("، "):"")+'</small></button>').join("")).join(""):'<div class="card empty">لا يوجد موظفون بعد</div>')}};
+const emFile=id=>async()=>{const e=EMPS.find(z=>z.id===id)||(id==="admin"?{name:"الأدمن",role:"admin"}:{name:id,role:""}),own=id===myId(),seeN=own||role==="admin"||role==="ceo";
+const[ac,ms]=await Promise.all([q1("acc","by",id),seeN?q1("msgs","by",id):Promise.resolve({docs:[]})]),A1=ac.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>tsec(b)-tsec(a)),M1=ms.docs.map(d=>({id:d.id,...d.data()})).filter(x=>!x.draft).sort((a,b)=>tsec(b)-tsec(a));
+const canAdd=own&&isEmp(),canDel=x=>own||role==="admin"||role==="it";
+return{t:e.name+" · "+(ROLES[e.role]||"أدمن"),h:(canAdd?'<div class="card"><b>إضافة إنجاز</b><select id="ack">'+Object.keys(KINDS).map(k=>'<option value="'+k+'">'+KINDS[k]+'</option>').join("")+'</select><textarea id="act2" rows="3" placeholder="اكتب التفاصيل"></textarea><input type="file" id="acf" accept=".pdf,.xls,.xlsx,.doc,.docx,.csv,image/*"><p class="lock">الملف حتى 700KB</p><button class="btn" data-a="accsave">حفظ</button></div>':"")+
+'<h3 class="dh">الإنجازات والملفات ('+A1.length+')</h3>'+(A1.length?A1.map(x=>'<div class="card"><span class="chip" style="background:var(--c3)">'+(KINDS[x.kind]||"")+'</span> <small class="lock">'+esc(fdt(x.t))+'</small><div>'+esc(x.text||"")+'</div>'+(x.file?'<a href="'+esc(x.file.data)+'" download="'+esc(x.file.name)+'">📎 '+esc(x.file.name)+' ('+Math.round(x.file.size/1024)+'KB)</a>':"")+(canDel(x)?'<div class="pa"><button class="ib" data-a="accdel" data-id="'+x.id+'" aria-label="حذف">'+ICO.d+'</button></div>':"")+'</div>').join(""):'<div class="card empty">لا توجد إنجازات</div>')+
+(seeN?'<h3 class="dh">النوتات المرسلة ('+M1.length+')</h3>'+(M1.length?M1.map(x=>msgCard(x,true)).join(""):'<div class="card empty">لا توجد نوتات</div>'):"")}};
+/* ---------- notepad (messages) ---------- */
+let msgs=[],padTo=new Set(),pseg="in";
+const recName=to=>(to||[]).includes("*")?"الجميع":(to||[]).map(nameOf).join("، ");
+function msgCard(x,ro){const my=myId(),st=x.st||{},ks=Object.keys(st),mine=st[my]&&st[my].s,can=!ro&&!x.draft&&x.by!==my&&((x.to||[]).includes("*")||(x.to||[]).includes(my)||role==="ceo"||role==="admin");
+return'<div class="card"><b>'+esc(x.byName||x.by)+'</b> <small class="lock">→ '+esc(recName(x.draft?x.dto:x.to))+' · '+esc(fdt(x.t))+(x.draft?" · مسودة":"")+'</small><div>'+esc(x.text)+'</div>'+(ks.length?'<div>'+ks.map(k=>'<span class="'+(st[k].s==="done"?"st1":"st2")+'">'+(st[k].s==="done"?"✓ تم":"⏳ متابعة")+'</span> <small class="lock">'+esc(nameOf(k))+'</small>').join(" · ")+'</div>':"")+
+(can?'<div class="pa"><button class="btn'+(mine==="done"?"":" g")+'" data-a="mst" data-id="'+x.id+'" data-v="done">تم</button><button class="btn'+(mine==="follow"?"":" g")+'" data-a="mst" data-id="'+x.id+'" data-v="follow">متابعة</button></div>':"")+
+(!ro&&(x.by===my||role==="admin")?'<div class="pa">'+(x.draft?'<button class="btn" data-a="msend" data-id="'+x.id+'">إرسال المسودة</button>':"")+'<button class="ib" data-a="mdel" data-id="'+x.id+'" aria-label="حذف">'+ICO.d+'</button></div>':"")+'</div>'}
+async function loadMsgs(){const my=myId();let docs=[];
+if(role==="admin"||role==="ceo")docs=(await getDocs(collection(db,"msgs"))).docs;
+else{const r=await Promise.all([q1("msgs","by",my),getDocs(query(collection(db,"msgs"),where("to","array-contains",my))),getDocs(query(collection(db,"msgs"),where("to","array-contains","*")))]),seen={};r.forEach(s=>s.docs.forEach(d=>{if(!seen[d.id]){seen[d.id]=1;docs.push(d)}}))}
+msgs=docs.map(d=>({id:d.id,...d.data()})).filter(x=>!x.draft||x.by===my).sort((a,b)=>tsec(b)-tsec(a));padBadge();drawMsgs()}
+const isIn=x=>!x.draft&&x.by!==myId()&&((x.to||[]).includes("*")||(x.to||[]).includes(myId()));
+function padBadge(){let seen=0;try{seen=+localStorage.getItem("mseen:"+myId())||0}catch(e){}const n=msgs.filter(x=>isIn(x)&&tsec(x)>seen).length,b=$("#pdb");if(b){b.hidden=!n;b.textContent=n}}
+function drawPrc(){const ids=EMPS.filter(e=>e.id!==myId()).map(e=>[e.id,e.name]);if(role!=="admin")ids.unshift(["admin","الأدمن"]);
+$("#prc").innerHTML=[["*","الجميع"],["__ceo","المدير العام"],...ids].map(x=>'<button data-a="prt" data-v="'+esc(x[0])+'"'+((x[0]==="*"&&padTo.has("*"))||(x[0]!=="*"&&x[0]!=="__ceo"&&padTo.has(x[0]))?' class="on"':"")+'>'+esc(x[1])+'</button>').join("")}
+function drawMsgs(){const l=$("#pl");if(!l)return;const q=($("#pq").value||"").trim().toLowerCase(),my=myId();
+$("#psall").hidden=!(role==="admin"||role==="ceo");$$("#pseg [data-ps]").forEach(b=>b.classList.toggle("on",b.dataset.ps===pseg));
+let L=msgs.filter(x=>pseg==="in"?isIn(x):pseg==="out"?!x.draft&&x.by===my:pseg==="dr"?x.draft&&x.by===my:!x.draft);
+L=L.filter(x=>!q||String(x.text).toLowerCase().includes(q)||String(x.byName||"").toLowerCase().includes(q));
+l.innerHTML=L.length?L.map(x=>msgCard(x)).join(""):'<div class="card empty">لا توجد نوتات</div>'}
+$("#pq").oninput=drawMsgs;$$("#pseg [data-ps]").forEach(b=>b.onclick=()=>{pseg=b.dataset.ps;drawMsgs()});
+/* ---------- meetings ---------- */
+let mts=[],mtTo=new Set();
+const mtSeenKey=()=>"mts:"+myId();
+async function loadMts(){const my=myId();let docs=[];
+if(role==="admin"||role==="it"||role==="ceo")docs=(await getDocs(collection(db,"meets"))).docs;
+else{const r=await Promise.all([q1("meets","by",my),getDocs(query(collection(db,"meets"),where("to","array-contains",my)))]),seen={};r.forEach(s=>s.docs.forEach(d=>{if(!seen[d.id]){seen[d.id]=1;docs.push(d)}}))}
+mts=docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>String(b.when||"").localeCompare(String(a.when||"")));return mts}
+function mtBadge(){const seen=lsg(mtSeenKey(),[]),n=mts.filter(x=>(x.to||[]).includes(myId())&&!seen.includes(x.id)).length,b=$("#mtb");if(b){b.hidden=!n;b.textContent=n}}
+const mtPage=async()=>{await loadMts();const my=myId(),ppl=[...EMPS.filter(e=>e.id!==my).map(e=>[e.id,e.name]),...(role!=="admin"?[["admin","الأدمن"]]:[])];
+lss(mtSeenKey(),mts.map(x=>x.id));mtBadge();
+return{t:"الاجتماعات",h:'<div class="card"><b>طلب اجتماع</b><input id="mtt" placeholder="موضوع الاجتماع"><input id="mtw" type="datetime-local"><label>المشاركون</label><div class="chp" id="mtc">'+ppl.map(p=>'<button data-a="mtp" data-v="'+esc(p[0])+'">'+esc(p[1])+'</button>').join("")+'</div><button class="btn" style="margin-top:10px" data-a="mtsave">إرسال الدعوة</button></div>'+
+(mts.length?mts.map(x=>{const r=x.resp||{},mine=r[my],inv=(x.to||[]).includes(my);return'<div class="card"><b>'+esc(x.title)+'</b><div>'+esc((x.when||"").replace("T"," "))+'</div><small class="lock">من '+esc(x.byName||x.by)+' إلى '+esc(recName(x.to))+'</small><div>'+Object.keys(r).map(k=>'<span class="'+(r[k]==="yes"?"st1":"st2")+'">'+(r[k]==="yes"?"✓ سيحضر":"✗ اعتذر")+'</span> <small class="lock">'+esc(nameOf(k))+'</small>').join(" · ")+'</div>'+(inv?'<div class="pa"><button class="btn'+(mine==="yes"?"":" g")+'" data-a="mtr" data-id="'+x.id+'" data-v="yes">سأحضر</button><button class="btn'+(mine==="no"?"":" g")+'" data-a="mtr" data-id="'+x.id+'" data-v="no">اعتذار</button></div>':"")+((x.by===my||role==="admin")?'<div class="pa"><button class="ib" data-a="mtdel" data-id="'+x.id+'" aria-label="حذف">'+ICO.d+'</button></div>':"")+'</div>'}).join(""):'<div class="card empty">لا توجد اجتماعات</div>')}};
+/* ---------- representatives' photos (4 a day) ---------- */
+const SLOT_T=["9 ص","10 ص","1 م","2 م"];
+async function repSlots(){const day=todayIso(),id=wid(),r=await Promise.all([1,2,3,4].map(n=>getDoc(doc(db,"shots",day+"_"+id+"_"+n))));
+$("#slots").innerHTML=r.map((s,i)=>'<span class="'+(s.exists()?"ok":"")+'">'+(s.exists()?"✓ ":"")+SLOT_T[i]+'</span>').join("");return r.filter(s=>s.exists()).length}
+async function repCam(){document.body.classList.add("rp");const sub=$("#cam .sub");sub.removeAttribute("data-i");sub.textContent="صوّر زيارتك 4 مرات يومياً (9 ص، 10 ص، 1 م، 2 م) من أي مكان";$("#slots").hidden=false;$("#act").textContent="";$("#cs").textContent="";try{await repSlots()}catch(e){}}
+async function repShot(){const v=$("#vid");if(!v.videoWidth)return $("#cs").textContent=T("camnr");const day=todayIso(),id=wid();
+try{let slot=0;for(let n=1;n<=4&&!slot;n++){const s=await getDoc(doc(db,"shots",day+"_"+id+"_"+n));if(!s.exists())slot=n}
+if(!slot)return $("#cs").textContent="اكتملت صور اليوم (4 من 4) ✓";
+$("#cs").textContent=T("locating");
+const pos=await new Promise(ok=>navigator.geolocation.getCurrentPosition(p=>ok(p.coords),()=>ok(null),{enableHighAccuracy:true,timeout:8000}));
+const k=Math.min(1,480/v.videoWidth),c=document.createElement("canvas");c.width=Math.round(v.videoWidth*k);c.height=Math.round(v.videoHeight*k);c.getContext("2d").drawImage(v,0,0,c.width,c.height);
+const d={by:id,name:(me&&me.name)||id,img:c.toDataURL("image/jpeg",.6),t:serverTimestamp()};if(pos){d.lat=+pos.latitude.toFixed(6);d.lng=+pos.longitude.toFixed(6)}
+await setDoc(doc(db,"shots",day+"_"+id+"_"+slot),d);const n=await repSlots();$("#cs").textContent="تم إرسال الصورة "+slot+" ✓ ("+n+" من 4)"}catch(e){$("#cs").textContent=fail(e)}}
+const shotsPage=async()=>{const d=shotsDay,s=await getDocs(query(collection(db,"shots"),where(documentId(),">=",d+"_"),where(documentId(),"<",d+"~"))),L=s.docs.map(x=>({id:x.id,...x.data()})).sort((a,b)=>tsec(a)-tsec(b)),g={};L.forEach(x=>(g[x.by]=g[x.by]||[]).push(x));
+return{t:"صور المناديب",h:'<input type="date" id="shd" value="'+d+'" style="width:auto">'+(L.length?Object.keys(g).map(k=>'<h3 class="dh">'+esc(g[k][0].name||k)+' ('+g[k].length+' من 4)</h3><div class="shg">'+g[k].map(x=>'<div><img src="'+esc(x.img)+'" alt=""><small>'+esc(fdt(x.t))+'</small>'+(x.lat!==undefined?' <a href="https://www.google.com/maps?q='+x.lat+','+x.lng+'" target="_blank" rel="noopener">📍 الموقع</a>':' <small class="lock">بدون موقع</small>')+'</div>').join("")+'</div>').join(""):'<div class="card empty">لا توجد صور في هذا اليوم</div>')}};
+let shotsDay=todayIso();
+/* ---------- general manager summary ---------- */
+const ceoPage=async()=>{await loadMsgs();const my=myId(),toMe=msgs.filter(x=>!x.draft&&x.by!==my&&(x.to||[]).includes(my)).slice(0,6),ac=(await getDocs(collection(db,"acc"))).docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>tsec(b)-tsec(a)).slice(0,6);
+return{t:"المدير العام",h:'<div class="gr">'+card("c1",0,"coall",IC.co,"كل الشركات","الشيت وأمر الشراء والرواتب")+(role!=="it"?card("c4",1,"shots",IC.late,"صور المناديب","الوقت والمكان لكل صورة"):"")+'</div><h3 class="dh">نوتات موجهة لي ('+toMe.length+')</h3>'+(toMe.length?toMe.map(x=>msgCard(x)).join(""):'<div class="card empty">لا توجد</div>')+'<h3 class="dh">آخر الإنجازات والملفات</h3>'+(ac.length?ac.map(x=>'<div class="card"><b>'+esc(x.byName||x.by)+'</b> <span class="chip" style="background:var(--c3)">'+(KINDS[x.kind]||"")+'</span><div>'+esc(x.text||"")+'</div>'+(x.file?'<a href="'+esc(x.file.data)+'" download="'+esc(x.file.name)+'">📎 '+esc(x.file.name)+'</a>':"")+'</div>').join(""):'<div class="card empty">لا توجد</div>')}};
+/* ---------- boot ---------- */
+async function refreshBadges(){try{await Promise.all([loadMsgs(),role==="admin"||role==="it"||role==="ceo"||true?loadMts():0]);mtBadge()}catch(e){}}
+async function officeBoot(){try{await loadOrg()}catch(e){}
+renderHome();drawPrc();
+$("#sgi").hidden=!(role==="admin"||role==="it"||role==="rep");$("#sgo").hidden=!(role==="admin"||role==="it"||role==="ceo");
+const sc=$("#nco"),L=seeCos();sc.hidden=L.length<2;sc.innerHTML='<option value="">كل الشركات</option>'+L.map(c=>'<option value="'+esc(c.id)+'">'+esc(c.name)+'</option>').join("");
+loadNotes().catch(()=>{});refreshBadges();if(role==="admin")checkPrev()}
+/* ---------- actions ---------- */
+Object.assign(A,{
+hc(b){const k=b.dataset.k;pgs=[];pgGo(k==="co"?coList:k==="em"?emPage:k==="mt"?mtPage:ceoPage)},
+coopen(b){pgGo(coPage(b.dataset.co))},
+coall(){pgGo(coList)},
+shots(){shotsDay=todayIso();pgGo(shotsPage)},
+pgb(){pgs.pop();if(pgs.length)pgDraw();else $("#pg").hidden=true;if(!pgs.length)refreshBadges()},
+cobox(b){const co=b.dataset.co,k=b.dataset.k;curCo=co;if(k==="sheet")return A.sheet({dataset:{m:"cur",co}});if(k==="po")return pgGo(poPage(co));if(k==="pay")return pgGo(payPage(co));if(k==="close")return A.close();if(k==="reg")return A.reg();return coLists(co,k)},
+coadd(){show('<h2 style="margin-top:0">إضافة شركة</h2><label>اسم الشركة</label><input id="cn"><label>اسم الشيت</label><input id="cs2"><div class="acts"><button class="btn g" data-a="hide">إلغاء</button><button class="btn" data-a="cosave">حفظ</button></div>')},
+coedit(b){const c=coOf(b.dataset.co);show('<h2 style="margin-top:0">تعديل الشركة</h2><label>اسم الشركة</label><input id="cn"><label>اسم الشيت</label><input id="cs2"><div class="acts"><button class="btn g" data-a="hide">إلغاء</button><button class="btn" data-a="cosave" data-co="'+esc(c.id)+'">حفظ</button></div>');$("#cn").value=c.name||"";$("#cs2").value=c.sheet||""},
+async cosave(b){const n=$("#cn").value.trim(),s=$("#cs2").value.trim()||n,old=b.dataset.co,id=old||(n.toLowerCase().replace(/[^a-z0-9]+/g,"")||"co"+Date.now().toString(36));if(!n)return toast("اكتب اسم الشركة");
+try{await setDoc(doc(db,"companies",id),old?{name:n,sheet:s}:{name:n,sheet:s,order:COS.length+1,created:Date.now()},{merge:true});hide();await loadOrg();await pgDraw();toast("تم الحفظ")}catch(e){toast(fail(e))}},
+poseg(b){poSeg=b.dataset.v;pgDraw()},
+poedit(b){const co=b.dataset.co,x=b.dataset.id?(poL[co]||[]).find(z=>z.id===b.dataset.id):null;
+show('<h2 style="margin-top:0">'+(x?"تعديل أمر الشراء":"أمر شراء جديد")+'</h2><label>رقم أمر الشراء</label><input id="pon"><label>الوصف</label><input id="pod"><label>المبلغ</label><input id="poa" inputmode="decimal"><label>التاريخ</label><input id="pot" type="date"><label>المرحلة</label><select id="pos">'+Object.keys(STG).map(k=>'<option value="'+k+'">'+STG[k][0]+'</option>').join("")+'</select><div class="acts"><button class="btn g" data-a="hide">إلغاء</button><button class="btn" data-a="posave" data-co="'+esc(co)+'"'+(x?' data-id="'+x.id+'"':"")+'>حفظ</button></div>');
+if(x){$("#pon").value=x.no||"";$("#pod").value=x.desc||"";$("#poa").value=x.amount||"";$("#pot").value=x.date||"";$("#pos").value=x.stage||"office"}else $("#pot").value=todayIso()},
+async posave(b){const co=b.dataset.co,id=b.dataset.id,no=$("#pon").value.trim(),d={co,no,desc:$("#pod").value.trim(),amount:+$("#poa").value||0,date:$("#pot").value,stage:$("#pos").value,u:serverTimestamp()};if(!no)return toast("اكتب رقم أمر الشراء");
+try{if(id)await setDoc(doc(db,"pos",id),d,{merge:true});else await addDoc(collection(db,"pos"),{...d,by:myId(),t:serverTimestamp()});hide();await pgDraw();toast("تم الحفظ")}catch(e){toast(fail(e))}},
+async postage(b){try{await setDoc(doc(db,"pos",b.dataset.id),{stage:b.dataset.v,u:serverTimestamp()},{merge:true});await pgDraw()}catch(e){toast(fail(e))}},
+podel(b){show('<h2 style="margin-top:0">حذف أمر الشراء؟</h2><p>لا يمكن التراجع.</p><div class="acts"><button class="btn g" data-a="hide">إلغاء</button><button class="btn" style="background:var(--rd)" data-a="podo" data-id="'+esc(b.dataset.id)+'">نعم، احذف</button></div>')},
+async podo(b){try{await deleteDoc(doc(db,"pos",b.dataset.id));hide();await pgDraw();toast("تم الحذف")}catch(e){toast(fail(e))}},
+async poxl(b){const co=b.dataset.co,L=poL[co]||[];xlTable("PO-"+coOf(co).name,["PO","الوصف","المبلغ","التاريخ","المرحلة"],L.map(x=>[x.no||"",x.desc||"",+x.amount||0,x.date||"",STG[x.stage||"office"][0]]),[16,34,14,14,26]).catch(e=>toast(fail(e)))},
+async payxl(b){const co=b.dataset.co,L=await payData(co);xlTable("Salary-"+coOf(co).name+"-"+payMo,["الاسم","ID","الأيام","أوفر تايم","سعر اليوم","سعر الساعة","خصم","الصافي"],L.map(r=>[r.x.name,r.x.id,r.days,r.ot,+r.q.rate||0,+r.q.otr||0,+r.q.ded||0,+r.net.toFixed(2)]),[26,16,10,10,12,12,10,14]).catch(e=>toast(fail(e)))},
+emadd(){A.emform({dataset:{}})},
+emform(b){const id=b.dataset.id,x=id?EMPS.find(z=>z.id===id):null;
+show('<h2 style="margin-top:0">'+(x?"تعديل موظف":"إضافة موظف")+'</h2><label>الاسم</label><input id="enn"><label>رقم الـ ID</label><input id="eni" inputmode="numeric"><label>الوظيفة</label><select id="enr">'+Object.keys(ROLES).map(r=>'<option value="'+r+'">'+ROLES[r]+'</option>').join("")+'</select><div id="enc"><label>الشركات المسؤول عنها</label><div class="chp">'+COS.map(c=>'<button data-a="enco" data-v="'+esc(c.id)+'">'+esc(c.name)+'</button>').join("")+'</div></div><div class="acts"><button class="btn g" data-a="hide">إلغاء</button><button class="btn" data-a="emsave">حفظ</button></div>'+(x?'<div class="acts" style="margin-top:10px"><button class="btn" style="background:var(--rd)" data-a="emdel" data-id="'+esc(id)+'">حذف الموظف</button></div>':""));
+const sel=new Set(x?x.companies||[]:[]);window._enSel=sel;if(x){$("#enn").value=x.name;$("#eni").value=x.id;$("#eni").readOnly=true;$("#enr").value=x.role}
+const tg=()=>{$("#enc").hidden=$("#enr").value!=="rep";$$("#enc [data-v]").forEach(z=>z.classList.toggle("on",sel.has(z.dataset.v)))};window._enTg=tg;tg()},
+enco(b){const s=window._enSel,v=b.dataset.v;s.has(v)?s.delete(v):s.add(v);window._enTg()},
+emopen(b){pgGo(emFile(b.dataset.id))},
+async emsave(){const n=$("#enn").value.trim(),i=$("#eni").value.trim().toLowerCase(),r=$("#enr").value;if(!n||!i)return toast("الاسم والـ ID مطلوبان");if(/[\/_@\s]/.test(i))return toast("الـ ID لا يحتوي مسافات أو _ أو @");
+try{const w=await getDoc(doc(db,"workers",i)),ex=EMPS.find(z=>z.id===i);if(w.exists()&&!ex)return toast("هذا الـ ID مسجّل كعامل");
+await setDoc(doc(db,"employees",i),{id:i,name:n,role:r,companies:r==="rep"?[...window._enSel]:[],...(ex?{}:{created:Date.now()})},{merge:true});hide();await loadOrg();await pgDraw();toast("تم الحفظ")}catch(e){toast(fail(e))}},
+async emdel(b){try{await deleteDoc(doc(db,"employees",b.dataset.id));hide();await loadOrg();await pgDraw();toast("تم حذف الموظف")}catch(e){toast(fail(e))}},
+async accsave(){const t=$("#act2").value.trim(),f=$("#acf").files[0];if(!t&&!f)return toast("اكتب نصاً أو أرفق ملفاً");let file=null;
+if(f){if(f.size>700000)return toast("الملف أكبر من 700KB");file={name:f.name,type:f.type,size:f.size,data:await new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=no;r.readAsDataURL(f)})}}
+try{await addDoc(collection(db,"acc"),{by:myId(),byName:nameOf(myId()),role,kind:$("#ack").value,text:t,...(file?{file}:{}),t:serverTimestamp()});await pgDraw();toast("تم الحفظ")}catch(e){toast(fail(e))}},
+async accdel(b){try{await deleteDoc(doc(db,"acc",b.dataset.id));await pgDraw()}catch(e){toast(fail(e))}},
+prt(b){const v=b.dataset.v;if(v==="*"){padTo=padTo.has("*")?new Set():new Set(["*"])}else{padTo.delete("*");if(v==="__ceo"){const c=EMPS.filter(e=>e.role==="ceo").map(e=>e.id);const all=c.every(i=>padTo.has(i));c.forEach(i=>all?padTo.delete(i):padTo.add(i))}else padTo.has(v)?padTo.delete(v):padTo.add(v)}drawPrc()},
+async psend(){return A.pput(false)},
+async pdraft(){return A.pput(true)},
+async pput(dr){const t=$("#pt").value.trim();if(!t)return toast("اكتب الملاحظة أولاً");if(!padTo.size)return toast("اختر المستلمين أولاً");
+try{await addDoc(collection(db,"msgs"),{by:myId(),byName:nameOf(myId()),text:t,t:serverTimestamp(),...(dr?{to:[],dto:[...padTo],draft:true}:{to:[...padTo]})});$("#pt").value="";padTo=new Set();drawPrc();pseg=dr?"dr":"out";await loadMsgs();toast(dr?"تم حفظ المسودة":"تم الإرسال")}catch(e){toast(fail(e))}},
+async msend(b){try{await setDoc(doc(db,"msgs",b.dataset.id),{to:(msgs.find(x=>x.id===b.dataset.id)||{}).dto||[],dto:deleteField(),draft:deleteField(),t:serverTimestamp()},{merge:true});pseg="out";await loadMsgs();toast("تم الإرسال")}catch(e){toast(fail(e))}},
+async mst(b){try{await setDoc(doc(db,"msgs",b.dataset.id),{st:{[myId()]:{s:b.dataset.v,t:serverTimestamp()}}},{merge:true});await loadMsgs();if(pgs.length)pgDraw()}catch(e){toast(fail(e))}},
+async mdel(b){try{await deleteDoc(doc(db,"msgs",b.dataset.id));await loadMsgs();if(pgs.length)pgDraw()}catch(e){toast(fail(e))}},
+mtp(b){const v=b.dataset.v;mtTo.has(v)?mtTo.delete(v):mtTo.add(v);b.classList.toggle("on",mtTo.has(v))},
+async mtsave(){const t=$("#mtt").value.trim(),w=$("#mtw").value;if(!t||!w)return toast("اكتب الموضوع وحدد الوقت");if(!mtTo.size)return toast("اختر المشاركين");
+try{await addDoc(collection(db,"meets"),{by:myId(),byName:nameOf(myId()),to:[...mtTo],title:t,when:w,t:serverTimestamp()});mtTo=new Set();await pgDraw();toast("تم إرسال الدعوة")}catch(e){toast(fail(e))}},
+async mtr(b){try{await setDoc(doc(db,"meets",b.dataset.id),{resp:{[myId()]:b.dataset.v}},{merge:true});await pgDraw()}catch(e){toast(fail(e))}},
+async mtdel(b){try{await deleteDoc(doc(db,"meets",b.dataset.id));await pgDraw()}catch(e){toast(fail(e))}}});
+async function coLists(co,k){try{const d=await ndLoad(),nm=d.nm,mine=w=>d.wc[w]===co,n=i=>esc(nm[i]||i)+' <small>· '+esc(i)+'</small>',cd=t=>'<div class="card">'+t+'</div>';
+const L=k==="late"?d.late.filter(x=>mine(x.w)).map(x=>cd("<b>"+n(x.w)+"</b><br>يوم "+x.d+" · تأخر "+fm(x.m))):d.abs.filter(x=>mine(x.w)).map(x=>cd("<b>"+n(x.w)+"</b><br>غاب "+x.days.length+" أيام: "+x.days.join("، ")));
+show('<h2 style="margin-top:0">'+(k==="late"?"تأخير العمال":"الغيابات")+' · '+esc(coOf(co).name)+'</h2>'+(L.length?L.join(""):'<div class="card empty">لا يوجد</div>')+'<div class="acts"><button class="btn g" data-a="hide">إغلاق</button></div>')}catch(e){toast(fail(e))}}
+document.addEventListener("change",e=>{const t=e.target;if(t.id==="pmo"){payMo=t.value||payMo;pgDraw()}else if(t.id==="shd"){shotsDay=t.value||shotsDay;pgDraw()}else if(t.id==="enr"&&window._enTg)window._enTg();
+else if(t.classList&&t.classList.contains("pin")){const v=t.value.trim();setDoc(doc(db,"pay",t.dataset.co+"_"+payMo),{co:t.dataset.co,u:serverTimestamp(),rows:{[t.dataset.w]:{[t.dataset.f]:v===""?0:+v||0}}},{merge:true}).then(()=>pgDraw()).catch(x=>toast(fail(x)))}});
 applyLang();
 </script>
 <script>if("serviceWorker" in navigator)window.addEventListener("load",function(){navigator.serviceWorker.register("sw.js").catch(function(){})})</script>
