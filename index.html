@@ -193,6 +193,7 @@ body.rp .cam video{transform:none}body.rp .cam::after{display:none}
 <input id="pq" placeholder="ابحث" autocomplete="off">
 <div id="pl"></div>
 </section>
+<section id="cust"><div id="cul"></div></section>
 <section id="set">
 <h1 data-i="nset"></h1><p class="sub" id="who">&nbsp;</p>
 <div class="card">
@@ -216,6 +217,7 @@ body.rp .cam video{transform:none}body.rp .cam::after{display:none}
 <input type="month" id="mp">
 <button class="btn g" data-a="imp" id="bimp" data-i="impx"></button>
 <button class="btn g" data-a="xl" data-i="expx"></button>
+<button class="btn g" data-a="shdel" id="bdel" hidden>حذف الشيت</button>
 <button class="btn" data-a="reg" id="breg" data-i="addw"></button>
 <input type="file" id="xf" accept=".xlsx,.xls,.csv" hidden>
 </div>
@@ -237,6 +239,7 @@ body.rp .cam video{transform:none}body.rp .cam::after{display:none}
 <button id="bn" data-t="notes"><svg viewBox="0 0 24 24"><path d="M4 4h16v12H10l-5 4v-4H4z"/><path d="M8 9h8M8 12h5"/></svg><span data-i="nnotes"></span><i class="bd" id="nb" hidden></i></button>
 <button data-t="cam" aria-label="camera"><span class="cm"><svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></span></button>
 <button id="bp" data-t="pad"><svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h7M9 17h5"/></svg><span data-i="npad"></span><i class="bd" id="pdb" hidden></i></button>
+<button data-t="cust"><svg viewBox="0 0 24 24"><path d="M4 7h16v13H4zM9 7V4h6v3"/></svg><span>العهدة</span></button>
 <button data-t="set"><svg viewBox="0 0 24 24"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg><span data-i="nset"></span></button>
 </nav>
 
@@ -541,15 +544,24 @@ const isA=u.uid===ADMIN;let m=null,em=null,gone=false;
 if(!isA){const id=u.email.split("@")[0],ck=lsg(PK(id),null);try{const s=await net(()=>getDoc(doc(db,"workers",id)),ck?7000:90000);if(s.exists()){m=s.data();lss(PK(id),{id:m.id,name:m.name,shift:m.shift,role:m.role,desc:m.desc,company:m.company})}else{try{localStorage.removeItem(PK(id))}catch(e){}const es=await net(()=>getDoc(doc(db,"employees",id)),20000);if(es.exists())em=es.data();else gone=true}}catch(e){if(ck&&isNetErr(e))m=ck}}
 if(gone){await signOut(auth);$("#lm").textContent=T("rem");return}
 role=isA?"admin":em?em.role:"worker";emp=em;isAdmin=isA||role==="it";me=em||m;isMgr=false;
-document.body.classList.toggle("w",!staff());document.body.classList.toggle("nc",staff()&&role!=="rep");document.body.classList.toggle("rp",role==="rep");document.body.classList.remove("m");
+document.body.classList.toggle("w",!staff());document.body.classList.toggle("nc",role==="admin"||role==="ceo");document.body.classList.toggle("rp",role==="rep");document.body.classList.remove("m");
 $("#login").hidden=true;$("#app").hidden=false;$("#nv").hidden=false;
 $("#who").textContent=whoTxt();
 go(staff()?"home":"cam");if(staff())officeBoot();else{pendUI();flush(true)}}
 
 /* ---------- tabs ---------- */
-function go(t){const ok={home:staff(),notes:staff(),pad:staff(),cam:role==="worker"||role==="rep",set:true};if(!ok[t])t=staff()?"home":"cam";
+async function custDraw(){const box=$("#cul"),all=role==="admin"||role==="ceo",col=collection(db,"custody");
+try{const q=await getDocs(all?col:query(col,where("to","==",me.id))),L=q.docs.map(d=>({k:d.id,...d.data()})).sort((a,b)=>b.date.localeCompare(a.date));
+let f="";if(all){const[w,e]=await Promise.all([getDocs(collection(db,"workers")),getDocs(collection(db,"employees"))]),P=[...w.docs,...e.docs].map(d=>d.data());
+f='<div class="card"><label>المستلم</label><select id="cuto">'+P.map(p=>'<option value="'+esc(p.id)+'">'+esc(p.name)+' · '+esc(p.id)+'</option>').join("")+'</select><label>النوع</label><select id="cuty"><option>أموال</option><option>ملابس</option><option>أحذية</option><option>أخرى</option></select><label>الكمية أو المبلغ</label><input id="cuq" type="number" min="0"><label>ملاحظة</label><input id="cun"><button class="btn" id="cuadd">تسجيل العهدة</button></div>'}
+box.innerHTML='<h2>العهدة</h2>'+f+(L.map(x=>'<div class="card"><b>'+esc(x.item)+' · '+esc(x.qty)+'</b><br><small>'+(all?esc(x.name)+' · ':"")+esc(x.date)+(x.note?' · '+esc(x.note):"")+'</small>'+(all?'<br><button class="btn g" data-del="'+esc(x.k)+'">حذف</button>':"")+'</div>').join("")||'<div class="card empty">لا توجد عهدة مسجلة</div>');
+if(!all)return;
+$("#cuadd").onclick=async()=>{const sel=$("#cuto"),to=sel.value,qty=Number($("#cuq").value);if(!to||!(qty>0))return toast("اختر المستلم واكتب الكمية");
+try{await setDoc(doc(db,"custody",to+"_"+Date.now()),{to,name:sel.selectedOptions[0].textContent.split(" · ")[0],item:$("#cuty").value,qty,note:$("#cun").value.trim().slice(0,200),date:new Date().toISOString().slice(0,10)});custDraw()}catch(e){toast(fail(e))}};
+box.querySelectorAll("[data-del]").forEach(b=>b.onclick=async()=>{if(b.textContent==="حذف"){b.textContent="اضغط مرة أخرى للتأكيد";return}try{await deleteDoc(doc(db,"custody",b.dataset.del));custDraw()}catch(e){toast(fail(e))}})}catch(e){box.textContent=fail(e)}}
+function go(t){const ok={home:staff(),notes:staff(),pad:staff(),cam:role!=="admin"&&role!=="ceo",cust:true,set:true};if(!ok[t])t=staff()?"home":"cam";
 document.body.dataset.sec=t;$$("nav [data-t]").forEach(b=>b.classList.toggle("on",b.dataset.t===t));$$("section").forEach(s=>s.classList.toggle("on",s.id===t));
-t==="cam"?startCam():stopCam();if(t==="cam"){role==="rep"?repCam():status()}if(t==="notes")loadNotes();if(t==="pad"){loadMsgs();drawPrc()}}
+t==="cam"?startCam():stopCam();if(t==="cam"){const e=role!=="worker";if(e)epCam();else status();if(role==="rep")repCam();$("#shot").hidden=e&&role!=="rep"}if(t==="cust")custDraw();if(t==="notes")loadNotes();if(t==="pad"){loadMsgs();drawPrc()}}
 $$("nav [data-t]").forEach(b=>b.onclick=()=>go(b.dataset.t));
 $$("#th button").forEach(b=>b.onclick=()=>{$$("#th button").forEach(x=>x.classList.toggle("on",x===b));b.dataset.t==="auto"?document.documentElement.removeAttribute("data-theme"):document.documentElement.dataset.theme=b.dataset.t});
 /* the date line and every other dynamic text are redrawn by relang() */
@@ -627,12 +639,21 @@ else if(yaw>.38&&yaw<.62)return grab()}else dbg.textContent=T("noface")
 await new Promise(r=>setTimeout(r,60))}
 return T("timeout")}
 const dist=(a,b,c,d)=>{const r=x=>x*Math.PI/180,h=Math.sin(r(c-a)/2)**2+Math.cos(r(a))*Math.cos(r(c))*Math.sin(r(d-b)/2)**2;return 12742000*Math.asin(Math.sqrt(h))};
+async function siteOf(){const id=(me&&me.company)||"apyat",K="site_"+id;let c=null;try{const s=await net(()=>getDoc(doc(db,"companies",id)),6000);if(s.exists()){c=s.data();lss(K,{lat:c.lat,lng:c.lng,radius:c.radius})}}catch(e){}c=c||lsg(K,null)||{};return{lat:c.lat??LAT,lng:c.lng??LNG,radius:c.radius??RADIUS}}
+const epRef=()=>doc(db,"eatt",new Date(Date.now()+108e5).toISOString().slice(0,10)+"_"+me.id);
+async function epCam(){let b=$("#ep");if(!b){b=document.createElement("button");b.id="ep";b.className="btn";b.onclick=epPunch;$("#shot").after(b)}
+try{const s=await getDoc(epRef()),r=s.exists()?s.data():null;b.disabled=!!(r&&r.out);b.textContent=!r?"بصمة حضور (9 صباحاً)":r.out?"تم الحضور والانصراف اليوم":"بصمة انصراف (5 مساءً)"}catch(e){b.textContent="البصمة تحتاج إنترنت"}}
+async function epPunch(){const b=$("#ep"),say=t=>$("#cs").textContent=t,v=$("#vid");b.disabled=true;
+try{if(!v.videoWidth)return say(T("camnr"));const cv=await live(v);if(typeof cv==="string")return say(cv);const d=await getDesc(cv);if(!d)return say(T("noface"));
+const fr=doc(db,"faces",me.id),f=await getDoc(fr);if(!f.exists())await setDoc(fr,{desc:d,t:serverTimestamp()});else if(dst(d,f.data().desc)>=THRESH)return say(T("nomatch"));
+const th=document.createElement("canvas");th.width=200;th.height=Math.round(cv.height*200/cv.width);th.getContext("2d").drawImage(cv,0,0,th.width,th.height);const img=th.toDataURL("image/jpeg",.55),r=epRef(),o=await getDoc(r);
+if(!o.exists())await setDoc(r,{by:me.id,name:me.name,in:serverTimestamp(),inImg:img});else await setDoc(r,{out:serverTimestamp(),outImg:img},{merge:true});say("تم تسجيل البصمة")}catch(e){say(fail(e))}finally{b.disabled=false;epCam()}}
 $("#shot").onclick=()=>{
 if(role==="rep")return repShot();if(role!=="worker")return toast(T("admn"));
 $("#cs").textContent=T("locating");
 navigator.geolocation.getCurrentPosition(async p=>{
-const m=dist(p.coords.latitude,p.coords.longitude,LAT,LNG);
-if(m>RADIUS)return $("#cs").textContent=T("far")+" ("+(m/1000).toFixed(1)+" km)";
+const g=await siteOf(),m=dist(p.coords.latitude,p.coords.longitude,g.lat,g.lng);
+if(m>g.radius)return $("#cs").textContent=T("far")+" ("+(m/1000).toFixed(1)+" km)";
 try{const pl=await plan();
 if(pl.mode==="done")return $("#cs").textContent=T("alrout");
 if(!me||!me.desc)return $("#cs").textContent=T("noface0");
@@ -757,9 +778,10 @@ x.alignment={horizontal:(c===SH||c===SU||c===IQ)?(c===IQ?"center":"left"):"cente
 const r1=n+2;
 const lab=(r,t)=>{sx.mergeCells("B"+r+":C"+r);const x=sx.getCell("B"+r);x.value=t;x.fill=fl("F8CBAD");x.font={name:"Calibri",size:11,color:{argb:"FF000000"}};x.alignment={horizontal:"center"};x.border=bd;sx.getCell("C"+r).border=bd;sx.getRow(r).height=15.6};
 lab(r1,"Actual working hours");lab(r1+1,"Actual working days");lab(r1+2,"Total number of employees");lab(r1+3,"Number of absences");
-for(let k=1;k<=dm;k++){const c=3+k,Lk=L(c),hrs=ws.reduce((s,w)=>{const v=(a[mo+"_"+w.id]||{})["d"+k];return s+(isNum(v)?Number(v):0)},0),emp=fri(k)?0:n;
+for(let k=1;k<=dm;k++){const c=3+k,Lk=L(c),hrs=ws.reduce((s,w)=>{const v=(a[mo+"_"+w.id]||{})["d"+k];return s+(isNum(v)?Number(v):0)},0),emp=(sh&&sh.mo===mo&&sh.tot||{})[k]??(fri(k)?0:n);
 const set=(r,val)=>{const x=sx.getCell(Lk+r);x.value=val;x.fill=fl("DDEBF7");x.border=bd;x.alignment={horizontal:"center"};x.font={name:"Calibri",size:11,color:{argb:"FF000000"}}};
 set(r1,{formula:"SUBTOTAL(109,"+Lk+"2:"+Lk+(n+1)+")",result:hrs});set(r1+1,{formula:Lk+r1+"/11",result:hrs/11});set(r1+2,emp);set(r1+3,{formula:Lk+(r1+2)+"-"+Lk+(r1+1),result:emp-hrs/11})}
+{const O=L(4+dm);[r1,r1+1,r1+3].forEach((r,i)=>{const f=i?"SUM(D"+r+":"+L(3+dm)+r+")":"SUBTOTAL(109,"+O+"2:"+O+(n+1)+")";const x=sx.getCell(O+r);x.value={formula:f};x.border=bd})}
 LEG.forEach((l,i)=>{const r=r1+5+i;[["A",l[0],null],["B",l[1],null],["C",isNum(l[2])?Number(l[2]):l[2],l[3]]].forEach(([c,v,bg])=>{const x=sx.getCell(c+r);x.value=v;x.border=bd;x.alignment={horizontal:"center"};x.font={name:"Calibri",size:11,color:{argb:"FF000000"}};if(bg)x.fill=fl(bg)})});
 sx.addConditionalFormatting({ref:L(IQ)+"2:"+L(IQ)+(n+1),rules:[
 {type:"containsText",operator:"containsText",text:"E",priority:1,style:{fill:{type:"pattern",pattern:"solid",bgColor:{argb:"FFFFC7CE"}},font:{color:{argb:"FF9C0006"}}}},
@@ -824,7 +846,7 @@ async doclose(){try{if(new Date().getDay()===5){hide();return toast(T("fri"))}
 const[w,a]=await Promise.all([getWorkers(curCo),month()]),k=key(),CH=(role==="admin"||role==="it")?400:6,todo=w.filter(x=>!(a[ym()+"_"+x.id]&&a[ym()+"_"+x.id][k])),c=todo.length;
 for(let i=0;i<todo.length;i+=CH){const b=writeBatch(db);todo.slice(i,i+CH).forEach(x=>b.set(doc(db,"att",ym()+"_"+x.id),{[k]:"A"},{merge:true}));await b.commit()}
 hide();toast(c?TF("absn",{n:c}):T("noabs"));await refresh()}catch(e){hide();toast(fail(e))}},
-async sheet(b){try{if(b&&b.dataset&&b.dataset.co)curCo=b.dataset.co;if(b&&b.dataset&&b.dataset.m)vm=b.dataset.m==="cur"?ym():b.dataset.m;vm=vm||ym();sh=await buildSheet(vm);sel=null;$("#edb").hidden=true;$("#mp").value=vm;$("#bimp").hidden=!sh.edit;$("#breg").hidden=perm(curCo,"reg")!=="edit";$("#svt").textContent=coOf(curCo).sheet||coOf(curCo).name;$("#sv").hidden=false;renderGrid()}catch(e){toast(fail(e))}},
+async sheet(b){try{if(b&&b.dataset&&b.dataset.co)curCo=b.dataset.co;if(b&&b.dataset&&b.dataset.m)vm=b.dataset.m==="cur"?ym():b.dataset.m;vm=vm||ym();sh=await buildSheet(vm);sel=null;$("#edb").hidden=true;$("#mp").value=vm;$("#bimp").hidden=!sh.edit;$("#bdel").hidden=!(sh.edit&&["admin","it","rep"].includes(role));$("#bdel").textContent="حذف الشيت";$("#breg").hidden=perm(curCo,"reg")!=="edit";$("#svt").textContent=coOf(curCo).sheet||coOf(curCo).name;$("#sv").hidden=false;renderGrid()}catch(e){toast(fail(e))}},
 sclose(){$("#sv").hidden=true;sel=null;$("#edb").hidden=true},
 pick(b){if(sh&&sh.edit)openEd(b.dataset.w,b.dataset.c)},
 async edok(){if(!sel)return;if(sel.c==="id")return toast(T("noedid"));await putCell(sel.w,sel.c,$("#edv").value)},
@@ -834,6 +856,8 @@ edno(){sel=null;paintSel();$("#edb").hidden=true},
 edw(){if(sel)A.wk({dataset:{w:sel.w}})},
 edp(){if(sel)A.proof({dataset:{w:sel.w,d:sel.c.slice(1)}})},
 imp(){$("#xf").click()},
+async shdel(b){if(b.textContent==="حذف الشيت"){b.textContent="تأكيد حذف شيت "+sh.mo+"؟";return}
+try{for(const w of sh.ws)if(sh.a[sh.mo+"_"+w.id])await deleteDoc(doc(db,"att",sh.mo+"_"+w.id));const r=doc(db,"companies",curCo);if((await getDoc(r)).exists())await setDoc(r,{tot:{[sh.mo]:{}}},{merge:true});b.textContent="حذف الشيت";await refresh();toast("تم حذف الشيت")}catch(e){toast(fail(e))}},
 async doimp(){try{try{const r=doc(db,"companies",curCo);if((await getDoc(r)).exists())await setDoc(r,{tot:{[imp.mo]:imp.tot}},{merge:true})}catch(e){}
 const base=Date.now(),have=new Set(sh.ws.map(x=>x.id)),u=imp.rows,CH=(role==="admin"||role==="it")?200:5;
 for(let i=0;i<u.length;i+=CH){const b=writeBatch(db);u.slice(i,i+CH).forEach((e,j)=>{const wo={...e.w};
@@ -949,14 +973,15 @@ let poSeg="all",poL={};
 const STG={office:["تحت الموافقة من المكتب","#e08a0b"],company:["تحت المعالجة من الشركة","#5b63e6"],paid:["تم السداد","#0e9f8e"]};
 const poPage=co=>async()=>{const s=await q1("pos","co",co),L=s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>tsec(b)-tsec(a)),ed=perm(co,"po")==="edit";poL[co]=L;
 const cnt=k=>L.filter(x=>(x.stage||"office")===k).length,V=L.filter(x=>poSeg==="all"||(x.stage||"office")===poSeg),sg=[["all","الكل",L.length],...Object.keys(STG).map(k=>[k,STG[k][0],cnt(k)])];
-return{t:"أمر الشراء · "+coOf(co).name,h:'<div class="seg">'+sg.map(x=>'<button data-a="poseg" data-v="'+x[0]+'"'+(poSeg===x[0]?' class="on"':"")+'>'+x[1]+' ('+x[2]+')</button>').join("")+'</div>'+(ed?'<button class="btn" data-a="poedit" data-co="'+esc(co)+'">+ أمر شراء</button> ':"")+'<button class="btn g" data-a="poxl" data-co="'+esc(co)+'">تصدير Excel</button><div style="margin-top:12px">'+(V.length?V.map(x=>{const g=STG[x.stage||"office"];return'<div class="card"><b>'+esc(x.no||"—")+'</b> <small class="lock">'+esc(x.date||"")+'</small><div>'+esc(x.desc||"")+'</div><div><b>'+money(x.amount)+'</b><span class="chip" style="background:'+g[1]+'">'+g[0]+'</span></div>'+(ed?'<div class="pa">'+Object.keys(STG).filter(k=>k!==(x.stage||"office")).map(k=>'<button class="btn g" data-a="postage" data-id="'+x.id+'" data-v="'+k+'">'+STG[k][0]+'</button>').join("")+'<button class="ib" data-a="poedit" data-id="'+x.id+'" data-co="'+esc(co)+'" aria-label="تعديل">'+ICO.e+'</button><button class="ib" data-a="podel" data-id="'+x.id+'" aria-label="حذف">'+ICO.d+'</button></div>':"")+'</div>'}).join(""):'<div class="card empty">لا توجد أوامر شراء</div>')+'</div>'}};
+return{t:"أمر الشراء · "+coOf(co).name,h:'<div class="seg">'+sg.map(x=>'<button data-a="poseg" data-v="'+x[0]+'"'+(poSeg===x[0]?' class="on"':"")+'>'+x[1]+' ('+x[2]+')</button>').join("")+'</div>'+(ed?'<button class="btn" data-a="poedit" data-co="'+esc(co)+'">+ أمر شراء</button> ':"")+'<input type="month" id="imo" value="'+ym()+'" style="width:auto"> <button class="btn g" data-a="popdf" data-co="'+esc(co)+'">فاتورة الشهر PDF</button><div style="margin-top:12px">'+(V.length?V.map(x=>{const g=STG[x.stage||"office"];return'<div class="card"><b>'+esc(x.no||"—")+'</b> <small class="lock">'+esc(x.date||"")+'</small><div>'+esc(x.desc||"")+'</div><div><b>'+money(x.amount)+'</b><span class="chip" style="background:'+g[1]+'">'+g[0]+'</span></div>'+(ed?'<div class="pa">'+Object.keys(STG).filter(k=>k!==(x.stage||"office")).map(k=>'<button class="btn g" data-a="postage" data-id="'+x.id+'" data-v="'+k+'">'+STG[k][0]+'</button>').join("")+'<button class="ib" data-a="poedit" data-id="'+x.id+'" data-co="'+esc(co)+'" aria-label="تعديل">'+ICO.e+'</button><button class="ib" data-a="podel" data-id="'+x.id+'" aria-label="حذف">'+ICO.d+'</button></div>':"")+'</div>'}).join(""):'<div class="card empty">لا توجد أوامر شراء</div>')+'</div>'}};
 /* ---------- salary ---------- */
 let payMo=ym();
 async function payData(co){const[w,a,p]=await Promise.all([getWorkers(co),month(payMo),getDoc(doc(db,"pay",co+"_"+payMo))]),R=(p.exists()?p.data().rows:null)||{},[Y,M]=payMo.split("-").map(Number),dm=new Date(Y,M,0).getDate();
-return w.map(x=>{const r=a[payMo+"_"+x.id]||{},hrs=Array.from({length:dm},(_,i)=>r["d"+(i+1)]).reduce((s,v)=>s+(isNum(v)?+v:0),0),days=+(hrs/11).toFixed(2),ot=+r.ot||0,q=R[x.id]||{};return{x,days,ot,q,net:days*(+q.rate||0)+ot*(+q.otr||0)-(+q.ded||0)}})}
-const payPage=co=>async()=>{const ed=perm(co,"pay")==="edit",L=await payData(co),tot=L.reduce((s,r)=>s+r.net,0);
-const inp=(r,f)=>ed?'<input class="pin" inputmode="decimal" data-w="'+esc(r.x.id)+'" data-f="'+f+'" data-co="'+esc(co)+'" value="'+esc(r.q[f]??"")+'">':esc(r.q[f]??"");
-return{t:"الرواتب · "+coOf(co).name,h:'<input type="month" id="pmo" value="'+payMo+'" style="width:auto"> <button class="btn g" data-a="payxl" data-co="'+esc(co)+'">تصدير Excel</button><div class="tw"><table><thead><tr><th>العامل</th><th>الأيام</th><th>أوفر تايم (ساعة)</th><th>سعر اليوم</th><th>سعر ساعة الأوفر</th><th>خصم</th><th>الصافي</th></tr></thead><tbody>'+(L.length?L.map(r=>'<tr><td class="n">'+esc(r.x.name)+'<br><small>'+esc(r.x.id)+'</small></td><td>'+r.days+'</td><td>'+r.ot+'</td><td>'+inp(r,"rate")+'</td><td>'+inp(r,"otr")+'</td><td>'+inp(r,"ded")+'</td><td><b>'+money(r.net)+'</b></td></tr>').join("")+'<tr><td class="n"><b>الإجمالي</b></td><td colspan="5"></td><td><b>'+money(tot)+'</b></td></tr>':'<tr><td colspan="7">لا يوجد عمال</td></tr>')+'</tbody></table></div><p class="lock">الأيام = ساعات الشيت ÷ 11 · الصافي = الأيام × سعر اليوم + ساعات الأوفر × سعر الساعة − الخصم</p>'}};
+return w.map(x=>{const r=a[payMo+"_"+x.id]||{},q=R[x.id]||{},days=Array.from({length:dm},(_,i)=>r["d"+(i+1)]).filter(v=>isNum(v)&&+v>0).length,sal=+x.salary||0,rate=sal/dm,ot=+(q.ot??r.ot)||0,otp=ot*(rate/11)*1.5,ded=+q.ded||0;return{x,q,sal,dm,days,rate,ot,otp,ded,net:days*rate+otp-ded}})}
+const payPage=co=>async()=>{const ed=role==="acc",L=await payData(co),tot=L.reduce((s,r)=>s+r.net,0);
+const inp=(r,f,v)=>ed?'<input class="pin" inputmode="decimal" data-w="'+esc(r.x.id)+'" data-f="'+f+'" data-co="'+esc(co)+'" value="'+v+'">':v;
+const hd=["الاسم","ID","الراتب الشهري","أيام الشهر","أيام العمل","سعر اليوم","ساعات أوفر تايم","إجمالي الأوفر تايم","الخصومات","إجمالي الراتب"];
+return{t:"الرواتب · "+coOf(co).name,h:'<input type="month" id="pmo" value="'+payMo+'" style="width:auto"> <button class="btn g" data-a="payxl" data-co="'+esc(co)+'">تصدير Excel</button><div class="tw"><table><thead><tr>'+hd.map(t=>'<th>'+t+'</th>').join("")+'</tr></thead><tbody>'+L.map(r=>'<tr><td class="n">'+esc(r.x.name)+'</td><td>'+esc(r.x.id)+'</td><td>'+money(r.sal)+'</td><td>'+r.dm+'</td><td>'+r.days+'</td><td>'+money(r.rate)+'</td><td>'+inp(r,"ot",r.ot)+'</td><td>'+money(r.otp)+'</td><td>'+inp(r,"ded",r.ded)+'</td><td><b>'+money(r.net)+'</b></td></tr>').join("")+'<tr><td class="n"><b>الإجمالي</b></td><td colspan="8"></td><td><b>'+money(tot)+'</b></td></tr></tbody></table></div><p class="lock">سعر اليوم = الراتب ÷ أيام الشهر · الأوفر تايم = الساعات × (سعر اليوم ÷ 11) × 1.5 · الإجمالي = أيام العمل × سعر اليوم + الأوفر − الخصومات. التعديل للمحاسب فقط.</p>'}};
 async function xlTable(name,head,rows,w){await lib(EXJS,"ExcelJS");const wb=new ExcelJS.Workbook(),s=wb.addWorksheet(name.slice(0,30)),b={style:"thin",color:{argb:"FF000000"}},bd={top:b,left:b,bottom:b,right:b};
 const hr=s.addRow(head);hr.eachCell(c=>{c.font={bold:true};c.fill={type:"pattern",pattern:"solid",fgColor:{argb:"FFC0C0C0"}};c.border=bd;c.alignment={horizontal:"center"}});
 rows.forEach(r=>{const x=s.addRow(r);x.eachCell(c=>{c.border=bd;c.alignment={horizontal:"center"}})});s.columns.forEach((c,i)=>c.width=(w||[])[i]||16);
@@ -965,7 +990,7 @@ const buf=await wb.xlsx.writeBuffer(),u=URL.createObjectURL(new Blob([buf],{type
 const KINDS={done:"إنجاز",edit:"تعديل",meeting:"اجتماع",visit:"زيارة"};
 const emPage=async()=>{if(role!=="admin"&&role!=="ceo"&&role!=="it")return emFile(myId())();
 const g=Object.keys(ROLES).map(r=>({r,L:EMPS.filter(e=>e.role===r)})).filter(x=>x.L.length);
-return{t:"الموظفون",h:(role==="admin"?'<button class="btn" data-a="emadd">+ إضافة موظف</button>':"")+(g.length?g.map(x=>'<h3 class="dh">'+ROLES[x.r]+'</h3>'+x.L.map(e=>'<button class="card rowb" data-a="emopen" data-id="'+esc(e.id)+'"><b>'+esc(e.name)+'</b> <small>· '+esc(e.id)+(e.role==="rep"?" · "+(e.companies||[]).map(c=>esc(coOf(c).name)).join("، "):"")+'</small></button>'+(role==="admin"&&e.role!=="ceo"?'<button class="btn g" data-a="emform" data-id="'+esc(e.id)+'">تعديل الوظيفة / حذف '+esc(e.name)+'</button>':"")).join("")).join(""):'<div class="card empty">لا يوجد موظفون بعد</div>')}};
+return{t:"الموظفون",h:(role==="admin"?'<button class="btn" data-a="emadd">+ إضافة موظف</button>':"")+('<button class="btn g" data-a="eplog">حضور الموظفين اليوم</button>'+(g.length?g.map(x=>'<h3 class="dh">'+ROLES[x.r]+'</h3>'+x.L.map(e=>'<button class="card rowb" data-a="emopen" data-id="'+esc(e.id)+'"><b>'+esc(e.name)+'</b> <small>· '+esc(e.id)+(e.role==="rep"?" · "+(e.companies||[]).map(c=>esc(coOf(c).name)).join("، "):"")+'</small></button>'+(role==="admin"&&e.role!=="ceo"?'<button class="btn g" data-a="emform" data-id="'+esc(e.id)+'">تعديل الوظيفة / حذف '+esc(e.name)+'</button>':"")).join("")).join(""):'<div class="card empty">لا يوجد موظفون بعد</div>'))}};
 const emFile=id=>async()=>{const e=EMPS.find(z=>z.id===id)||(id==="admin"?{name:"الأدمن",role:"admin"}:{name:id,role:""}),own=id===myId(),seeN=own||role==="admin"||role==="ceo";
 const[ac,ms]=await Promise.all([q1("acc","by",id),seeN?q1("msgs","by",id):Promise.resolve({docs:[]})]),A1=ac.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>tsec(b)-tsec(a)),M1=ms.docs.map(d=>({id:d.id,...d.data()})).filter(x=>!x.draft).sort((a,b)=>tsec(b)-tsec(a));
 const canAdd=own&&isEmp(),canDel=x=>own||role==="admin"||role==="it";
@@ -1039,10 +1064,12 @@ coall(){pgGo(coList)},
 shots(){shotsDay=todayIso();pgGo(shotsPage)},
 pgb(){pgs.pop();if(pgs.length)pgDraw();else $("#pg").hidden=true;if(!pgs.length)refreshBadges()},
 cobox(b){const co=b.dataset.co,k=b.dataset.k;curCo=co;if(k==="sheet")return A.sheet({dataset:{m:"cur",co}});if(k==="po")return pgGo(poPage(co));if(k==="pay")return pgGo(payPage(co));if(k==="close")return A.close();if(k==="reg")return A.reg();return coLists(co,k)},
-coadd(){show('<h2 style="margin-top:0">إضافة شركة</h2><label>اسم الشركة</label><input id="cn"><label>اسم الشيت</label><input id="cs2"><div class="acts"><button class="btn g" data-a="hide">إلغاء</button><button class="btn" data-a="cosave">حفظ</button></div>')},
-coedit(b){const c=coOf(b.dataset.co);show('<h2 style="margin-top:0">تعديل الشركة</h2><label>اسم الشركة</label><input id="cn"><label>اسم الشيت</label><input id="cs2"><div class="acts"><button class="btn g" data-a="hide">إلغاء</button><button class="btn" data-a="cosave" data-co="'+esc(c.id)+'">حفظ</button></div>');$("#cn").value=c.name||"";$("#cs2").value=c.sheet||""},
+coadd(){show('<h2 style="margin-top:0">إضافة شركة</h2><label>اسم الشركة</label><input id="cn"><label>اسم الشيت</label><input id="cs2"><label>سعر اليوم (ريال)</label><input id="cpr" type="number" min="0"><label>خط العرض</label><input id="cla" inputmode="decimal"><label>خط الطول</label><input id="cln" inputmode="decimal"><label>النطاق (متر)</label><input id="crd" type="number" min="20"><div class="acts"><button class="btn g" data-a="cohere">استخدم موقعي الحالي</button></div><div class="acts"><button class="btn g" data-a="hide">إلغاء</button><button class="btn" data-a="cosave">حفظ</button></div>')},
+coedit(b){const c=coOf(b.dataset.co);show('<h2 style="margin-top:0">تعديل الشركة</h2><label>اسم الشركة</label><input id="cn"><label>اسم الشيت</label><input id="cs2"><label>سعر اليوم (ريال)</label><input id="cpr" type="number" min="0"><label>خط العرض</label><input id="cla" inputmode="decimal"><label>خط الطول</label><input id="cln" inputmode="decimal"><label>النطاق (متر)</label><input id="crd" type="number" min="20"><div class="acts"><button class="btn g" data-a="cohere">استخدم موقعي الحالي</button></div><div class="acts"><button class="btn g" data-a="hide">إلغاء</button><button class="btn" data-a="cosave" data-co="'+esc(c.id)+'">حفظ</button></div>');$("#cn").value=c.name||"";$("#cs2").value=c.sheet||"";$("#cpr").value=c.price??"";$("#cla").value=c.lat??"";$("#cln").value=c.lng??"";$("#crd").value=c.radius??""},
+cohere(){navigator.geolocation.getCurrentPosition(p=>{$("#cla").value=p.coords.latitude.toFixed(6);$("#cln").value=p.coords.longitude.toFixed(6)},()=>toast("تعذر تحديد الموقع"),{enableHighAccuracy:true})},
 async cosave(b){const n=$("#cn").value.trim(),s=$("#cs2").value.trim()||n,old=b.dataset.co,id=old||(n.toLowerCase().replace(/[^a-z0-9]+/g,"")||"co"+Date.now().toString(36));if(!n)return toast("اكتب اسم الشركة");
-try{await setDoc(doc(db,"companies",id),old?{name:n,sheet:s}:{name:n,sheet:s,order:COS.length+1,created:Date.now()},{merge:true});hide();await loadOrg();await pgDraw();toast("تم الحفظ")}catch(e){toast(fail(e))}},
+const ex={};for(const[k,i]of[["price","#cpr"],["lat","#cla"],["lng","#cln"],["radius","#crd"]]){const v=$(i).value.trim();if(v!==""){if(!isFinite(Number(v)))return toast("اكتب أرقاماً صحيحة");ex[k]=Number(v)}}
+try{await setDoc(doc(db,"companies",id),old?{name:n,sheet:s}:{name:n,sheet:s,order:COS.length+1,created:Date.now()},{merge:true});await setDoc(doc(db,"companies",id),ex,{merge:true});hide();await loadOrg();await pgDraw();toast("تم الحفظ")}catch(e){toast(fail(e))}},
 poseg(b){poSeg=b.dataset.v;pgDraw()},
 poedit(b){const co=b.dataset.co,x=b.dataset.id?(poL[co]||[]).find(z=>z.id===b.dataset.id):null;
 show('<h2 style="margin-top:0">'+(x?"تعديل أمر الشراء":"أمر شراء جديد")+'</h2><label>رقم أمر الشراء</label><input id="pon"><label>الوصف</label><input id="pod"><label>المبلغ</label><input id="poa" inputmode="decimal"><label>التاريخ</label><input id="pot" type="date"><label>المرحلة</label><select id="pos">'+Object.keys(STG).map(k=>'<option value="'+k+'">'+STG[k][0]+'</option>').join("")+'</select><div class="acts"><button class="btn g" data-a="hide">إلغاء</button><button class="btn" data-a="posave" data-co="'+esc(co)+'"'+(x?' data-id="'+x.id+'"':"")+'>حفظ</button></div>');
@@ -1052,8 +1079,19 @@ try{if(id)await setDoc(doc(db,"pos",id),d,{merge:true});else await addDoc(collec
 async postage(b){try{await setDoc(doc(db,"pos",b.dataset.id),{stage:b.dataset.v,u:serverTimestamp()},{merge:true});await pgDraw()}catch(e){toast(fail(e))}},
 podel(b){show('<h2 style="margin-top:0">حذف أمر الشراء؟</h2><p>لا يمكن التراجع.</p><div class="acts"><button class="btn g" data-a="hide">إلغاء</button><button class="btn" style="background:var(--rd)" data-a="podo" data-id="'+esc(b.dataset.id)+'">نعم، احذف</button></div>')},
 async podo(b){try{await deleteDoc(doc(db,"pos",b.dataset.id));hide();await pgDraw();toast("تم الحذف")}catch(e){toast(fail(e))}},
-async poxl(b){const co=b.dataset.co,L=poL[co]||[];xlTable("PO-"+coOf(co).name,["PO","الوصف","المبلغ","التاريخ","المرحلة"],L.map(x=>[x.no||"",x.desc||"",+x.amount||0,x.date||"",STG[x.stage||"office"][0]]),[16,34,14,14,26]).catch(e=>toast(fail(e)))},
-async payxl(b){const co=b.dataset.co,L=await payData(co);xlTable("Salary-"+coOf(co).name+"-"+payMo,["الاسم","ID","الأيام","أوفر تايم","سعر اليوم","سعر الساعة","خصم","الصافي"],L.map(r=>[r.x.name,r.x.id,r.days,r.ot,+r.q.rate||0,+r.q.otr||0,+r.q.ded||0,+r.net.toFixed(2)]),[26,16,10,10,12,12,10,14]).catch(e=>toast(fail(e)))},
+async popdf(b){try{const co=b.dataset.co,c=coOf(co),mo=$("#imo").value||ym(),price=+c.price||0;if(!price)return toast("أدخل سعر اليوم في بيانات الشركة أولاً");
+const[w,a]=await Promise.all([getWorkers(co),month(mo)]),L=w.map(x=>{const r=a[mo+"_"+x.id]||{};return[x.name,Array.from({length:31},(_,i)=>r["d"+(i+1)]).filter(v=>isNum(v)&&+v>0).length]}).filter(x=>x[1]),days=L.reduce((t,x)=>t+x[1],0);
+if(!days)return toast("لا توجد أيام عمل في هذا الشهر");
+await lib("https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js","jspdf");
+const pdf=new window.jspdf.jsPDF({unit:"px",format:[1240,1754],hotfixes:["px_scaling"]}),P=35;
+for(let p=0;p*P<L.length;p++){const cv=document.createElement("canvas");cv.width=1240;cv.height=1754;const g=cv.getContext("2d");g.fillStyle="#fff";g.fillRect(0,0,1240,1754);g.fillStyle="#000";g.direction="rtl";g.textAlign="right";
+const line=(y,n,d,v)=>{g.fillText(n,1160,y);g.fillText(d,500,y);g.fillText(v,280,y);g.fillRect(80,y+12,1080,1)};
+g.font="bold 36px sans-serif";g.fillText("AGC · أمر الشراء الشهري",1160,90);g.font="26px sans-serif";g.fillText(c.name+" · "+mo+" · سعر اليوم "+money(price),1160,140);line(210,"العامل","الأيام","المبلغ (ريال)");
+let y=250;for(const[n,d]of L.slice(p*P,(p+1)*P)){line(y,n,String(d),money(d*price));y+=40}
+if((p+1)*P>=L.length){g.font="bold 30px sans-serif";line(y+20,"الإجمالي",String(days),money(days*price))}
+if(p)pdf.addPage([1240,1754]);pdf.addImage(cv.toDataURL("image/jpeg",.92),"JPEG",0,0,1240,1754)}
+pdf.save("PO-"+c.name+"-"+mo+".pdf")}catch(e){toast(fail(e))}},
+async payxl(b){const co=b.dataset.co,L=await payData(co);xlTable("Salary-"+coOf(co).name+"-"+payMo,["الاسم","ID","الراتب الشهري","أيام الشهر","أيام العمل","سعر اليوم","ساعات أوفر تايم","إجمالي الأوفر تايم","الخصومات","إجمالي الراتب"],L.map((r,i)=>{const n=i+2;return[r.x.name,r.x.id,r.sal,r.dm,r.days,{formula:"C"+n+"/D"+n,result:r.rate},r.ot,{formula:"G"+n+"*F"+n+"/11*1.5",result:r.otp},r.ded,{formula:"E"+n+"*F"+n+"+H"+n+"-I"+n,result:r.net}]}),[26,16,14,11,11,12,14,16,12,14]).catch(e=>toast(fail(e)))},
 emadd(){A.emform({dataset:{}})},
 emform(b){const id=b.dataset.id,x=id?EMPS.find(z=>z.id===id):null;
 show('<h2 style="margin-top:0">'+(x?"تعديل موظف":"إضافة موظف")+'</h2><label>الاسم</label><input id="enn"><label>رقم الـ ID</label><input id="eni" inputmode="numeric"><label>الوظيفة</label><select id="enr">'+Object.keys(ROLES).filter(r=>!x||r!=="ceo"||x.role==="ceo").map(r=>'<option value="'+r+'">'+ROLES[r]+'</option>').join("")+'</select><div id="enc"><label>الشركات المسؤول عنها</label><div class="chp">'+COS.map(c=>'<button data-a="enco" data-v="'+esc(c.id)+'">'+esc(c.name)+'</button>').join("")+'</div></div><div class="acts"><button class="btn g" data-a="hide">إلغاء</button><button class="btn" data-a="emsave">حفظ</button></div>'+(x?'<div class="acts" style="margin-top:10px"><button class="btn" style="background:var(--rd)" data-a="emdel" data-id="'+esc(id)+'">حذف الموظف</button></div>':""));
@@ -1064,7 +1102,9 @@ emopen(b){pgGo(emFile(b.dataset.id))},
 async emsave(){const n=$("#enn").value.trim(),i=$("#eni").value.trim().toLowerCase(),r=$("#enr").value;if(!n||!i)return toast("الاسم والـ ID مطلوبان");if(/[\/_@\s]/.test(i))return toast("الـ ID لا يحتوي مسافات أو _ أو @");
 try{const w=await getDoc(doc(db,"workers",i)),ex=EMPS.find(z=>z.id===i);if(w.exists()&&!ex)return toast("هذا الـ ID مسجّل كعامل");
 await setDoc(doc(db,"employees",i),{id:i,name:n,role:r,companies:r==="rep"?[...window._enSel]:[],...(ex?{}:{created:Date.now()})},{merge:true});hide();await loadOrg();await pgDraw();toast("تم الحفظ")}catch(e){toast(fail(e))}},
-async emdel(b){try{await deleteDoc(doc(db,"employees",b.dataset.id));hide();await loadOrg();await pgDraw();toast("تم حذف الموظف")}catch(e){toast(fail(e))}},
+async eplog(){try{const d=new Date(Date.now()+108e5).toISOString().slice(0,10),q=await getDocs(query(collection(db,"eatt"),where(documentId(),">=",d+"_"),where(documentId(),"<",d+"~"))),hm=t=>t?new Date(tsd(t)+108e5).toISOString().slice(11,16):"—";
+show('<h2 style="margin-top:0">حضور الموظفين · '+d+'</h2>'+(q.docs.map(x=>{const r=x.data();return'<p><b>'+esc(r.name)+'</b><br>حضور '+hm(r.in)+(hm(r.in)>"09:00"?" (متأخر)":"")+' · انصراف '+hm(r.out)+(r.out&&hm(r.out)<"17:00"?" (مبكر)":"")+'</p>'}).join("")||"<p>لا توجد بصمات اليوم</p>")+'<div class="acts"><button class="btn g" data-a="hide">إغلاق</button></div>')}catch(e){toast(fail(e))}},
+async emdel(b){try{await deleteDoc(doc(db,"faces",b.dataset.id)).catch(()=>{});await deleteDoc(doc(db,"employees",b.dataset.id));hide();await loadOrg();await pgDraw();toast("تم حذف الموظف")}catch(e){toast(fail(e))}},
 async accsave(){const t=$("#act2").value.trim(),f=$("#acf").files[0];if(!t&&!f)return toast("اكتب نصاً أو أرفق ملفاً");let file=null;
 if(f){if(f.size>700000)return toast("الملف أكبر من 700KB");file={name:f.name,type:f.type,size:f.size,data:await new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=no;r.readAsDataURL(f)})}}
 try{await addDoc(collection(db,"acc"),{by:myId(),byName:nameOf(myId()),role,kind:$("#ack").value,text:t,...(file?{file}:{}),t:serverTimestamp()});await pgDraw();toast("تم الحفظ")}catch(e){toast(fail(e))}},
