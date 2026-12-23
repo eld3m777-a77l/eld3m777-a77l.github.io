@@ -2,14 +2,14 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<title>AGC-APYAT</title>
+<title>AGC</title>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0e9f8e">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="AGC-APYAT">
+<meta name="apple-mobile-web-app-title" content="AGC">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <script src="vendor/face-api.js"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -154,7 +154,7 @@ body.rp .cam video{transform:none}body.rp .cam::after{display:none}
 <div id="bgl" aria-hidden="true"></div>
 <div id="login" hidden>
 <select id="lg" aria-label="Language" style="width:auto;margin:0 0 14px"><option value="ar">العربية</option><option value="en">English</option><option value="ur">اردو</option><option value="bn">বাংলা</option><option value="hi">हिन्दी</option><option value="ne">नेपाली</option><option value="ru">Русский</option></select>
-<img class="lgo" src="icons/icon-192.png" alt="AGC" width="96" height="96"><h1 data-i="app">AGC-APYAT</h1><p class="sub" id="lt"></p>
+<img class="lgo" src="icons/icon-192.png" alt="AGC" width="96" height="96"><h1 data-i="app">AGC</h1><p class="sub" id="lt"></p>
 <label data-i="li"></label><input id="li" autocomplete="username">
 <label data-i="lp"></label>
 <div class="pw"><input id="lp" type="password" autocomplete="current-password"><button type="button" class="eye" data-eye="lp" data-al="showp"><svg class="e1" viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><svg class="e2" viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path d="M3 3l18 18"/></svg></button></div>
@@ -276,7 +276,7 @@ const SJS="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js",EXJS=
 
 /* ---------- languages: ar en ur bn hi ne ru ---------- */
 const S={
-app:["AGC-APYAT", "AGC-APYAT", "AGC-APYAT", "AGC-APYAT", "AGC-APYAT", "AGC-APYAT", "AGC-APYAT"],
+app:["AGC", "AGC", "AGC", "AGC", "AGC", "AGC", "AGC"],
 lt1:["سجّل الدخول برقم الـ ID","Sign in with your ID number","اپنے آئی ڈی نمبر سے لاگ اِن کریں","আপনার আইডি নম্বর দিয়ে লগইন করুন","अपने आईडी नंबर से लॉगिन करें","आफ्नो आईडी नम्बरबाट लगइन गर्नुहोस्","Войдите по номеру ID"],
 lt2:["اكتب رقم الـ ID الذي سجّلته الإدارة، واختر كلمة مرور","Enter the ID registered by management and choose a password","انتظامیہ کا درج کردہ آئی ڈی لکھیں اور پاس ورڈ منتخب کریں","ম্যানেজমেন্টের নিবন্ধিত আইডি লিখুন এবং একটি পাসওয়ার্ড বেছে নিন","प्रबंधन द्वारा दर्ज आईडी लिखें और पासवर्ड चुनें","व्यवस्थापनले दर्ता गरेको आईडी लेख्नुहोस् र पासवर्ड रोज्नुहोस्","Введите ID, зарегистрированный администрацией, и придумайте пароль"],
 li:["رقم الـ ID (أو الإيميل للأدمن)","ID number (or email for admin)","آئی ڈی نمبر (یا ایڈمن کے لیے ای میل)","আইডি নম্বর (অথবা অ্যাডমিনের ইমেইল)","आईडी नंबर (या एडमिन के लिए ईमेल)","आईडी नम्बर (वा एडमिनको इमेल)","Номер ID (или email для админа)"],
@@ -691,19 +691,21 @@ desc=await getDesc(cv(640));if(!desc)return $("#rm").textContent=T("fnf");
 photo=cv(240).toDataURL("image/jpeg",.6);$("#rv").innerHTML='<img src="'+photo+'" alt="" style="width:120px;border-radius:14px;margin-bottom:12px">';toast(T("fok"))}catch(x){$("#rm").textContent=T("fmod")}}
 
 /* ---------- sheet (looks and behaves like the Excel file) ---------- */
-async function buildSheet(mo){const[raw,a]=await Promise.all([role==="rep"?getDocs(query(collection(db,"workers"),where("company","==",curCo))):getDocs(collection(db,"workers")),month(mo)]),[Y,M]=mo.split("-").map(Number),all=new Set(raw.docs.map(x=>x.id)),ws=raw.docs.map(x=>x.data()).filter(x=>wco(x)===curCo).sort((p,q)=>(p.created||0)-(q.created||0)),have=new Set(ws.map(x=>x.id));
+async function buildSheet(mo){const d=await buildSheet0(mo),c=await getDoc(doc(db,"companies",curCo)).catch(()=>null);d.tot=c&&c.exists()&&(c.data().tot||{})[mo]||{};return d}
+async function buildSheet0(mo){const[raw,a]=await Promise.all([role==="rep"?getDocs(query(collection(db,"workers"),where("company","==",curCo))):getDocs(collection(db,"workers")),month(mo)]),[Y,M]=mo.split("-").map(Number),all=new Set(raw.docs.map(x=>x.id)),ws=raw.docs.map(x=>x.data()).filter(x=>wco(x)===curCo).sort((p,q)=>(p.created||0)-(q.created||0)),have=new Set(ws.map(x=>x.id));
 if(role!=="rep")Object.keys(a).forEach(k=>{const id=k.split("_")[1];if(!have.has(id)&&!all.has(id)){have.add(id);ws.push({name:T("delw"),id,created:0,gone:1})}});
 return{ws,a,dm:new Date(Y,M,0).getDate(),mo,co:curCo,edit:perm(curCo,"sheet")==="edit"}}
 function gridHtml(d){const{ws,a,dm,mo}=d,[Y,M]=mo.split("-").map(Number),fri=k=>new Date(Y,M-1,k).getDay()===5,days=Array.from({length:dm},(_,i)=>i+1),n=ws.length;
 const W=[60,200,108,...days.map(()=>36),84,55,60,248,124,96,70];
-let h='<table id="gt" style="width:'+W.reduce((s,x)=>s+x,0)+'px"><colgroup>'+W.map(w=>'<col style="width:'+w+'px">').join("")+'</colgroup><thead><tr><th class="s1">ID</th><th class="s2">Name of employee</th><th class="s3" style="text-align:left">iD/PASSPORT</th>'+days.map(k=>'<th'+(fri(k)?' style="background:#FFC000"':"")+'>'+k+'</th>').join("")+'<th style="background:#FFC000">over time</th><th>Shift</th><th>AREA</th><th>Supervisor</th><th>TOTAL NUMBER</th><th>expiry date</th><th>IQAMA</th></tr></thead><tbody>';
+let h='<table id="gt" style="width:'+W.reduce((s,x)=>s+x,0)+'px"><colgroup>'+W.map(w=>'<col style="width:'+w+'px">').join("")+'</colgroup><thead><tr><th class="s1">ID</th><th class="s2">Name of employee</th><th class="s3" style="text-align:left">iD/PASSPORT</th>'+days.map(k=>'<th'+(fri(k)?' style="background:#FFC000"':"")+'>'+k+'</th>').join("")+'<th style="background:#FFC000">over time</th><th>Shift</th><th>AREA</th><th>Supervisor</th><th>Department</th><th>expiry date</th><th>IQAMA</th></tr></thead><tbody>';
 ws.forEach((x,i)=>{const r=a[mo+"_"+x.id]||{},at=c=>d.edit?' data-a="pick" data-w="'+esc(x.id)+'" data-c="'+c+'"':"",st=iqS(x.iqama);
 h+='<tr><td class="s1" style="font-size:14px"'+at("sn")+'>'+esc(x.sn??(i+1))+'</td><td class="s2" style="background:'+esc(x.bc||"#9DC3E6")+'"'+at("name")+'>'+esc(x.name)+(x.role==="manager"?" ★":"")+'</td><td class="s3"'+at("id")+'>'+esc(x.id)+'</td>';
 days.forEach(k=>{const v=r["d"+k]??"",bg=r["c"+k]||CC[v]||(fri(k)?"#FFC000":"");h+='<td'+(bg?' style="background:'+bg+'"':"")+at("d"+k)+'>'+esc(v)+'</td>'});
 h+='<td style="background:#FFFF00"'+at("ot")+'>'+esc(r.ot??0)+'</td><td'+at("shift")+'>'+esc(x.shift||"")+'</td><td'+at("area")+'>'+esc(x.area??"")+'</td><td style="text-align:left"'+at("sup")+'>'+esc(x.sup??"")+'</td><td style="background:'+esc(x.tc||"#A9D18E")+'"'+at("tot")+'>'+esc(x.tot??"")+'</td><td'+at("iqama")+'>'+esc(x.iqama||"")+'</td><td class="'+(st==="Valid"?"iv":"ie")+'">'+st+'</td></tr>'});
 const hrs=days.map(k=>ws.reduce((s,x)=>{const v=(a[mo+"_"+x.id]||{})["d"+k];return s+(isNum(v)?Number(v):0)},0));
-const row=(t,f)=>'<tr><td class="s1 nb"></td><td colspan="2" class="s2 sl">'+t+'</td>'+days.map((k,i)=>'<td class="sm">'+f(k,i)+'</td>').join("")+'<td colspan="7" class="nb"></td></tr>';
-h+=row("Actual working hours",(k,i)=>hrs[i])+row("Actual working days",(k,i)=>+(hrs[i]/11).toFixed(2))+row("Total number of employees",k=>fri(k)?0:n)+row("Number of absences",(k,i)=>+((fri(k)?0:n)-hrs[i]/11).toFixed(2));
+const tn=k=>(d.tot||{})[k]??(fri(k)?0:n),sum=f=>+days.reduce((s,k,i)=>s+f(k,i),0).toFixed(2);
+const row=(t,f,x="")=>'<tr><td class="s1 nb"></td><td colspan="2" class="s2 sl">'+t+'</td>'+days.map((k,i)=>'<td class="sm">'+f(k,i)+'</td>').join("")+'<td class="sm">'+x+'</td><td colspan="6" class="nb"></td></tr>';
+h+=row("Actual working hours",(k,i)=>hrs[i],ws.reduce((s,x)=>s+(Number((a[mo+"_"+x.id]||{}).ot)||0),0))+row("Actual working days",(k,i)=>+(hrs[i]/11).toFixed(2),sum((k,i)=>hrs[i]/11))+row("Total number of employees",tn)+row("Number of absences",(k,i)=>+(tn(k)-hrs[i]/11).toFixed(2),sum((k,i)=>tn(k)-hrs[i]/11));
 h+='<tr><td colspan="'+(10+dm)+'" class="nb" style="height:24px"></td></tr>';
 LEG.forEach(l=>{h+='<tr><td class="s1">'+l[0]+'</td><td class="s2">'+l[1]+'</td><td class="s3" style="background:'+l[3]+'">'+l[2]+'</td><td colspan="'+(7+dm)+'" class="nb"></td></tr>'});
 return h+'</tbody></table>'}
@@ -712,7 +714,7 @@ function renderGrid(){const g=$("#gw"),l=g.scrollLeft,t=g.scrollTop;g.innerHTML=
 async function refresh(){if($("#sv").hidden)return;sh=await buildSheet(vm);renderGrid()}
 $("#mp").onchange=e=>{if(!e.target.value)return;vm=e.target.value;sel=null;$("#edb").hidden=true;refresh().catch(x=>toast(fail(x)))};
 function openEd(w,c){const x=sh.ws.find(z=>z.id===w);if(!x)return;sel={w,c};paintSel();
-const isDay=/^d\d+$/.test(c),r=sh.a[sh.mo+"_"+w]||{},HD={sn:"ID",name:"Name of employee",id:"iD/PASSPORT",ot:"over time",shift:"Shift",area:"AREA",sup:"Supervisor",tot:"TOTAL NUMBER",iqama:"expiry date"};
+const isDay=/^d\d+$/.test(c),r=sh.a[sh.mo+"_"+w]||{},HD={sn:"ID",name:"Name of employee",id:"iD/PASSPORT",ot:"over time",shift:"Shift",area:"AREA",sup:"Supervisor",tot:"Department",iqama:"expiry date"};
 let val="",type="text",chips=[],sw=null;
 if(isDay){val=r[c]||"";chips=CODES;sw="c"+c.slice(1)}else if(c==="ot"){val=r.ot??"";type="number"}else if(c==="iqama"){val=x.iqama||"";type="date"}else if(c==="shift"){val=x.shift||"";chips=["Day","Night"]}else{val=x[c]??"";if(c==="name")sw="bc";if(c==="tot")sw="tc"}
 $("#edl").textContent=x.name+" · "+(isDay?sh.mo+"-"+pad(c.slice(1)):HD[c]);
@@ -742,7 +744,7 @@ const fl=h=>({type:"pattern",pattern:"solid",fgColor:{argb:"FF"+h.replace("#",""
 const OT=4+dm,SH=5+dm,AR=6+dm,SU=7+dm,TO=8+dm,EX=9+dm,IQ=10+dm,NC=IQ,L=c=>sx.getColumn(c).letter;
 const widths=[7.8,27.7,14.7,...Array.from({length:dm},()=>4.6),11.2,7.1,7.8,34.6,16.9,13,9.3];widths.forEach((w,i)=>sx.getColumn(i+1).width=w);
 const num=v=>isNum(v)?Number(v):v;
-const heads=["ID","Name of employee","iD/PASSPORT",...Array.from({length:dm},(_,i)=>String(i+1)),"over time","Shift","AREA","Supervisor","TOTAL NUMBER","expiry date","IQAMA"];
+const heads=["ID","Name of employee","iD/PASSPORT",...Array.from({length:dm},(_,i)=>String(i+1)),"over time","Shift","AREA","Supervisor","Department","expiry date","IQAMA"];
 const hr=sx.addRow(heads);hr.height=18;
 for(let c=1;c<=NC;c++){const x=hr.getCell(c),k=c-3,gold=c===OT||(k>=1&&k<=dm&&fri(k));x.fill=fl(gold?"FFC000":"C0C0C0");x.font={name:"Calibri",size:c===1?14:11,bold:true,color:{argb:"FF000000"}};x.alignment={horizontal:"center",vertical:"middle",wrapText:true};x.border=bd}
 ws.forEach((w,i)=>{const r=a[mo+"_"+w.id]||{},rn=i+2,st=iqS(w.iqama);
@@ -773,7 +775,7 @@ for(let i=0;i<Math.min(rows.length,15)&&hr<0;i++){const m={};rows[i].forEach((v,
 if(hr<0)return{err:T("imp1")};
 const hd=rows[hr].map(nrm),free=(re)=>hd.findIndex((h,c)=>!(c in dc)&&re.test(h));
 let ic=free(/passport|هوية|id\s*\//);if(ic<0)ic=free(/^id$/);if(ic<0)return{err:T("imp2")};
-const sc=hd[ic]==="id"?-1:free(/^id$/),nc=free(/name|الاسم/),otc=free(/over\s*time/),shc=free(/^shift$/),arc=free(/^area$/),suc=free(/supervisor/),toc=free(/total\s*number/),exc=free(/expiry/);
+const sc=hd[ic]==="id"?-1:free(/^id$/),nc=free(/name|الاسم/),otc=free(/over\s*time/),shc=free(/^shift$/),arc=free(/^area$/),suc=free(/supervisor/),toc=free(/total\s*number|department/),exc=free(/expiry/);
 const out=[],bad=[];
 const STOP=/^(actual working|total number of employees|number of absences)/,RES=new Set(["11","a","rep","off","hl","um","s3","sv","hm"]);let stop=false;
 rows.slice(hr+1).forEach((r,ri0)=>{if(stop)return;if(STOP.test(nc>=0?nrm(r[nc]):"")||STOP.test(nrm(r[ic]))){stop=true;return}const id=nrm(r[ic]);if(!id||RES.has(id))return;if(/[\/_@\s]/.test(id)){bad.push(id);return}
@@ -785,8 +787,9 @@ if(toc>=0&&tx(toc)!=="")w.tot=isNum(tx(toc))?Number(tx(toc)):tx(toc);if(exc>=0){
 const d={};let cells=0;for(const c in dc){let v=String(r[c]??"").trim();if(v==="")continue;if(!isNum(v))v=v.toUpperCase();d["d"+dc[c]]=v;cells++}
 const ot=otc>=0&&tx(otc)!==""&&isFinite(Number(tx(otc)))?Number(tx(otc)):null;
 out.push({id,w,d,ot,cells,ri:hr+1+ri0})});
-return{rows:out,bad,cols:{nc,toc,dc}}}
-/* the cell colours of the Excel file are copied too (name, TOTAL NUMBER and every day cell); SheetJS resolves theme colours */
+const tr=rows.slice(hr+1).find(r=>/^total number of employees/.test(nrm(r[nc])||nrm(r[ic]))||r.slice(0,4).some(v=>/^total number of employees/.test(nrm(v))))||rows.slice(hr+1).filter(r=>!nrm(r[nc])&&!nrm(r[ic])&&Object.keys(dc).filter(c=>String(r[c]).trim()!==""&&isFinite(r[c])).length>=20)[2],tot={};if(tr)for(const c in dc)if(String(tr[c]).trim()!==""&&isFinite(tr[c]))tot[dc[c]]=Number(tr[c]);
+return{tot,rows:out,bad,cols:{nc,toc,dc}}}
+/* the cell colours of the Excel file are copied too (name, Department and every day cell); SheetJS resolves theme colours */
 function xlColor(s){const c=s&&s.patternType==="solid"&&s.fgColor;return c&&c.rgb?"#"+String(c.rgb).slice(-6).toUpperCase():""}
 function readColors(ws,p){const rg=XLSX.utils.decode_range(ws["!ref"]),[Y,M]=sh.mo.split("-").map(Number),fri=k=>new Date(Y,M-1,k).getDay()===5,fill=(r,c)=>{if(c<0)return"";const x=ws[XLSX.utils.encode_cell({r:rg.s.r+r,c:rg.s.c+c})],v=x?xlColor(x.s):"";return v==="#FFFFFF"?"":v};
 p.rows.forEach(e=>{const bc=fill(e.ri,p.cols.nc),tc=fill(e.ri,p.cols.toc);if(bc)e.w.bc=bc;if(tc)e.w.tc=tc;for(const c in p.cols.dc){const n=p.cols.dc[c],col=fill(e.ri,+c),v=e.d["d"+n],def=CC[v]||(fri(n)?"#FFC000":"");if(col&&col!==def)e.d["c"+n]=col}})}
@@ -795,7 +798,7 @@ const buf=await f.arrayBuffer(),wb=XLSX.read(buf,{type:"array",cellStyles:true,s
 if(p.err)return toast(p.err);
 readColors(wb.Sheets[wb.SheetNames[0]],p);
 const have=new Set(sh.ws.map(x=>x.id)),nw=p.rows.filter(x=>!have.has(x.id)).length,cells=p.rows.reduce((s,x)=>s+x.cells,0);
-imp={mo:sh.mo,rows:p.rows};
+imp={mo:sh.mo,rows:p.rows,tot:p.tot};
 show('<h2 style="margin-top:0">'+T("imptit")+' '+esc(mname(imp.mo))+'</h2><p>'+T("rows")+': <b>'+p.rows.length+'</b> · '+T("newws")+': <b>'+nw+'</b> · '+T("cellsl")+': <b>'+cells+'</b></p>'+(p.bad.length?'<p class="msg">'+T("impbad")+' ('+p.bad.length+'): '+esc(p.bad.slice(0,10).join(", "))+'</p>':"")+(nw?'<p class="lock">'+T("impn1")+'</p>':"")+'<p class="lock">'+T("impn2")+'</p><div class="acts"><button class="btn g" data-a="hide">'+T("cancel")+'</button><button class="btn" data-a="doimp">'+T("imptit")+'</button></div>')}catch(e){toast(T("rdfail"))}}
 $("#xf").onchange=e=>{const f=e.target.files[0];e.target.value="";readImport(f)};
 async function checkPrev(){if(!isAdmin)return;const n=new Date(),p=new Date(n.getFullYear(),n.getMonth()-1,1),mo=p.getFullYear()+"-"+pad(p.getMonth()+1);
@@ -831,7 +834,8 @@ edno(){sel=null;paintSel();$("#edb").hidden=true},
 edw(){if(sel)A.wk({dataset:{w:sel.w}})},
 edp(){if(sel)A.proof({dataset:{w:sel.w,d:sel.c.slice(1)}})},
 imp(){$("#xf").click()},
-async doimp(){try{const base=Date.now(),have=new Set(sh.ws.map(x=>x.id)),u=imp.rows,CH=(role==="admin"||role==="it")?200:5;
+async doimp(){try{try{const r=doc(db,"companies",curCo);if((await getDoc(r)).exists())await setDoc(r,{tot:{[imp.mo]:imp.tot}},{merge:true})}catch(e){}
+const base=Date.now(),have=new Set(sh.ws.map(x=>x.id)),u=imp.rows,CH=(role==="admin"||role==="it")?200:5;
 for(let i=0;i<u.length;i+=CH){const b=writeBatch(db);u.slice(i,i+CH).forEach((e,j)=>{const wo={...e.w};
 if(!have.has(e.id)){wo.id=e.id;wo.company=curCo;wo.role="worker";wo.created=base+i+j;if(!wo.name)wo.name=e.id;if(!wo.shift)wo.shift="Day"}
 if(Object.keys(wo).length)b.set(doc(db,"workers",e.id),wo,{merge:true});

@@ -2,7 +2,7 @@
    - vendor/ (Firebase bundle, face-api, face models) is cached once and served from the cache, so the app opens and the camera/face match work without internet.
    - The rest of this site's own files are network-first (updates appear as soon as you are online); on a weak connection the cached copy is used after 4 s.
    - Cross-origin requests (Firebase servers, Excel libraries) are never touched. */
-const V="agc-apyat-v4",SHELL=["./","index.html","manifest.webmanifest","icons/icon-192.png","icons/icon-512.png"],
+const V="agc-v4",SHELL=["./","index.html","manifest.webmanifest","icons/icon-192.png","icons/icon-512.png"],
 VEND=["vendor/firebase.js","vendor/face-api.js","vendor/model/tiny_face_detector_model-weights_manifest.json","vendor/model/tiny_face_detector_model.bin","vendor/model/face_landmark_68_tiny_model-weights_manifest.json","vendor/model/face_landmark_68_tiny_model.bin","vendor/model/face_recognition_model-weights_manifest.json","vendor/model/face_recognition_model.bin"];
 self.addEventListener("install",e=>{e.waitUntil(caches.open(V).then(async c=>{await c.addAll(SHELL);await Promise.all(VEND.map(u=>c.add(u).catch(()=>{})))}).then(()=>self.skipWaiting()))});
 self.addEventListener("activate",e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==V).map(x=>caches.delete(x)))).then(()=>self.clients.claim()))});
