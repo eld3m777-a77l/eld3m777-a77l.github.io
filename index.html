@@ -250,7 +250,7 @@ body.rp .cam video{transform:none}body.rp .cam::after{display:none}
 </nav>
 
 <script type="module">
-import{initializeApp,getAuth,onAuthStateChanged,signInWithEmailAndPassword,createUserWithEmailAndPassword,signOut,updatePassword,getFirestore,doc,getDoc,setDoc,getDocs,collection,query,where,documentId,writeBatch,deleteDoc,serverTimestamp,addDoc,deleteField,Timestamp,arrayUnion}from"./vendor/firebase.js";
+import{initializeApp,getAuth,onAuthStateChanged,signInWithEmailAndPassword,createUserWithEmailAndPassword,signOut,updatePassword,getFirestore,doc,getDoc,setDoc,getDocs,collection,query,where,documentId,writeBatch,deleteDoc,serverTimestamp,addDoc,deleteField,Timestamp}from"./vendor/firebase.js";
 const cfg={apiKey:"AIzaSyDFtNddi41dTONZEGkQ3vay_Cw99L0C9Cw",authDomain:"attendance-3130a.firebaseapp.com",projectId:"attendance-3130a",storageBucket:"attendance-3130a.firebasestorage.app",messagingSenderId:"891129022782",appId:"1:891129022782:web:3adafee5113e99adc7046f"};
 const ADMIN="qOKkgoPUvUhTW9oFGPTWpfWGj7B2",LAT=26.243417,LNG=49.994978,RADIUS=2000,SHIFT_H=12,EARLY_TOL=10,OFFMIN=30;
 const SUPPORT_WA="966508184638";
@@ -916,7 +916,7 @@ tcell(b){if(!sh||!sh.edit)return;const k=b.dataset.k,txt=k[0]==="@";show('<h2 st
 async tsave(b){const v=$("#tv").value.trim(),k=b.dataset.k;try{await setDoc(doc(db,"companies",curCo),{tot:{[sh.mo]:{[k]:v===""?deleteField():isFinite(Number(v))?Number(v):v}}},{merge:true});hide();await refresh()}catch(e){toast(fail(e))}},
 irep(b){show('<h2 style="margin-top:0">الرد على الشكوى</h2><textarea id="ir" rows="3" maxlength="900"></textarea><div class="acts"><button class="btn g" data-a="hide">إلغاء</button><button class="btn" data-a="irsend" data-n="'+esc(b.dataset.n)+'">إرسال</button></div>')},
 async irsend(b){const t=$("#ir").value.trim();if(!t)return toast("اكتب الرد");try{await setDoc(doc(db,"issues",b.dataset.n),{reply:t,rby:role==="admin"?"الأدمن":(me&&me.name)||wid(),rt:serverTimestamp()},{merge:true});hide();toast("تم إرسال الرد");loadNotes()}catch(e){toast(fail(e))}},
-async mchat(b){const id=b.dataset.id,t=$("#ch_"+id).value.trim();if(!t)return;b.disabled=true;try{await setDoc(doc(db,"msgs",id),{chat:arrayUnion({by:myId(),name:nameOf(myId())||"الأدمن",text:t,at:Date.now()})},{merge:true});await loadMsgs()}catch(e){b.disabled=false;toast(fail(e))}},
+async mchat(b){const id=b.dataset.id,t=$("#ch_"+id).value.trim();if(!t)return;b.disabled=true;try{const old=(await getDoc(doc(db,"msgs",id))).data().chat||[];await setDoc(doc(db,"msgs",id),{chat:[...old,{by:myId(),name:nameOf(myId())||"الأدمن",text:t,at:Date.now()}]},{merge:true});await loadMsgs()}catch(e){b.disabled=false;toast(fail(e))}},
 async cuok(b){b.disabled=true;try{const t=Date.now();for(let i=0;i<cuRows.length;i++)await setDoc(doc(db,"custody",cuRows[i].to+"_"+(t+i)),cuRows[i]);cuRows=[];hide();toast("تم الاستيراد");custDraw()}catch(e){toast(fail(e))}},
 async doclose(){try{if(new Date().getDay()===5){hide();return toast(T("fri"))}
 const[w,a]=await Promise.all([getWorkers(curCo),month()]),k=key(),CH=(role==="admin"||role==="it")?400:6,todo=w.filter(x=>!(a[ym()+"_"+x.id]&&a[ym()+"_"+x.id][k])),c=todo.length;
