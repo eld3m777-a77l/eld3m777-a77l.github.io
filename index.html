@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' https://cdn.jsdelivr.net https://apis.google.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: data:; font-src 'self' data:; connect-src 'self' data: blob: https://*.googleapis.com; frame-src https://attendance-3130a.firebaseapp.com; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' https://cdn.jsdelivr.net https://apis.google.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: data:; font-src 'self' data:; connect-src 'self' data: blob: https://*.googleapis.com https://agc-push.agc-apyat.workers.dev; frame-src https://attendance-3130a.firebaseapp.com; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <title>AGC</title>
 <link rel="manifest" href="manifest.webmanifest">
@@ -225,7 +225,7 @@ body.rp .cam video{transform:none}body.rp .cam::after{display:none}
 <div id="pl"></div>
 </section>
 <section id="cust"><div id="cul"></div></section>
-<section id="ntf"><div id="ntl"></div></section>
+<section id="ntf"><div class="card" id="pncard" hidden><b data-i="pnt"></b><p class="lock" style="margin:4px 0 12px" data-i="pnsub"></p><button class="btn" id="pnb2" data-i="pnon"></button></div><div id="ntl"></div></section>
 <section id="sup"><h1>المشرف</h1><input type="month" id="supm"><div class="acts" style="flex-wrap:wrap"><button class="btn" data-a="sv" data-v="sheet">الشيت</button><button class="btn" data-a="sv" data-v="w">العمال</button><button class="btn" data-a="sv" data-v="abs">الغيابات</button><button class="btn" data-a="sv" data-v="po">أوامر الشراء</button></div><div id="supb"></div></section>
 <section id="set">
 <h1 data-i="nset"></h1><p class="sub" id="who">&nbsp;</p>
@@ -234,6 +234,7 @@ body.rp .cam video{transform:none}body.rp .cam::after{display:none}
 <div class="row"><span data-i="color"></span><span class="chips" id="ac"></span></div>
 <div class="row"><span data-i="lang"></span><select id="lg2" style="width:auto;margin:0"><option value="ar">العربية</option><option value="en">English</option><option value="ur">اردو</option><option value="bn">বাংলা</option><option value="hi">हिन्दी</option><option value="ne">नेपाली</option><option value="ru">Русский</option></select></div>
 <div class="row" id="instrow" hidden><span data-i="inst"></span><button class="btn g" id="instb" data-i="instb"></button></div>
+<div class="row" id="pnrow" hidden><span data-i="pnt"></span><button class="btn g" id="pnb"></button></div>
 <div class="row"><span data-i="sup"></span><button class="btn g" id="wa" data-i="wa"></button></div>
 <div class="row"><span data-i="out"></span><button class="btn g" id="out" data-i="outb"></button></div>
 </div>
