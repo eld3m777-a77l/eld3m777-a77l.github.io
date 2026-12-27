@@ -86,6 +86,7 @@ body:not(.m) #padw.mg{display:none}body.m #padw{display:none}
 .chp{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.chp button{border:1px solid var(--ln);border-radius:999px;padding:6px 12px;background:var(--bg);color:var(--tx);font:inherit;cursor:pointer}
 .chp .sw{width:30px;height:30px;padding:0;border-radius:50%;border:2px solid var(--ln)}
 .ov{z-index:7}
+body.hv nav [data-t="notes"]{display:none}
 body.sp nav button:not([data-t="set"]):not(#bsup),body:not(.sp) #bsup{display:none}
 #supb{margin-top:12px;overflow:auto;max-height:60vh}
 .lgo{display:block;margin:0 auto 12px;width:96px;height:96px;border-radius:22px;background:#fff;box-shadow:0 2px 12px rgba(0,0,0,.25)}
@@ -550,7 +551,7 @@ const isA=u.uid===ADMIN;let m=null,em=null,gone=false;
 if(!isA){const id=u.email.split("@")[0],ck=lsg(PK(id),null);try{const s=await net(()=>getDoc(doc(db,"workers",id)),ck?7000:90000);if(s.exists()){m=s.data();lss(PK(id),{id:m.id,name:m.name,shift:m.shift,role:m.role,desc:m.desc,company:m.company,kind:m.kind})}else{try{localStorage.removeItem(PK(id))}catch(e){}const es=await net(()=>getDoc(doc(db,"employees",id)),20000);if(es.exists())em=es.data();else gone=true}}catch(e){if(ck&&isNetErr(e))m=ck}}
 if(gone){await signOut(auth);$("#lm").textContent=T("rem");return}
 role=isA?"admin":em?em.role:m&&m.kind==="sup"?"sup":"worker";emp=role==="sup"?{companies:[m.company||"apyat"]}:em;isAdmin=isA||role==="it";me=em||m;isMgr=false;
-document.body.classList.toggle("w",!staff());document.body.classList.toggle("nc",role==="admin"||role==="ceo");document.body.classList.toggle("rp",role==="rep");document.body.classList.remove("m");
+document.body.classList.toggle("w",!staff());document.body.classList.toggle("nc",role==="admin"||role==="ceo");document.body.classList.toggle("rp",role==="rep");document.body.classList.toggle("hv",role==="hsv");document.body.classList.remove("m");
 $("#login").hidden=true;$("#app").hidden=false;$("#nv").hidden=false;
 $("#who").textContent=whoTxt();
 document.body.classList.toggle("sp",role==="sup");issBadge();if(role!=="worker"&&role!=="sup")loadMsgs().catch(()=>{});if(role==="sup"){document.body.classList.add("w");supBoot();return}
@@ -589,10 +590,11 @@ await add(async()=>{for(const x of await get("custody","to","==",my)){if(x.kind!
 if(role!=="worker"){await add(async()=>{for(const x of await get("meets","to","array-contains",my))L.push([x.when,"دعوة اجتماع من "+x.byName+": "+x.title,"home"])});
 await add(async()=>{for(const x of await get("meets","by","==",my))for(const[id,v]of Object.entries(x.resp||{}))L.push([x.when,(nameOf(id)||id)+(v==="yes"?" وافق على":" اعتذر عن")+" اجتماع: "+x.title,"home"])})}
 if(role==="admin"||role==="it")await add(async()=>{for(const d of(await getDocs(collection(db,"issues"))).docs){const x=d.data();L.push([x.t?new Date(tms(x.t)+108e5).toISOString().slice(0,10):"","شكوى من "+x.name,"",x.text])}});
+if(["admin","ceo","acc","hsv"].includes(role))await add(async()=>{for(const d of(await getDocs(collection(db,"hcust"))).docs){const x=d.data(),dt=x.t?new Date(tms(x.t)+108e5).toISOString().slice(0,10):"",w=x.item+" × "+x.qty;if(role==="hsv"){if(x.kind==="send")L.push([dt,"تم إرسال عهدة سكن: "+w,"home"]);else if(x.status)L.push([dt,"تم الرد على طلب عهدة السكن ("+w+"): "+(x.status==="done"?"تم":"انتظار"),"home"])}else if(x.kind==="req"&&x.status!=="done")L.push([dt,"طلب عهدة سكن من "+x.name+": "+w,"home"])}});
 L.sort((a,b)=>String(b[0]).localeCompare(String(a[0])));
 box.innerHTML='<h2>الإشعارات</h2>'+(L.map((n,i)=>'<button class="card rowb" data-i="'+i+'"><b>'+esc(n[1])+'</b><br><small>'+esc(n[0]).replace("T"," ")+'</small></button>').join("")||'<div class="card empty">لا توجد إشعارات</div>');
 box.querySelectorAll("[data-i]").forEach(b=>b.onclick=()=>{const n=L[+b.dataset.i];if(n[3]){const p=document.createElement("p");p.textContent=n[3];b.append(p);b.onclick=null}else go(n[2])})}
-function go(t){const ok={home:staff(),notes:staff(),pad:staff(),cam:role!=="admin"&&role!=="ceo",cust:true,ntf:true,set:true};if(role==="sup"){if(t!=="set")t="sup"}else{ok.sup=false;if(!ok[t])t=staff()?"home":"cam"}
+function go(t){const ok={home:staff(),notes:staff()&&role!=="hsv",pad:staff(),cam:role!=="admin"&&role!=="ceo",cust:true,ntf:true,set:true};if(role==="sup"){if(t!=="set")t="sup"}else{ok.sup=false;if(!ok[t])t=staff()?"home":"cam"}
 document.body.dataset.sec=t;$$("nav [data-t]").forEach(b=>b.classList.toggle("on",b.dataset.t===t));$$("section").forEach(s=>s.classList.toggle("on",s.id===t));
 t==="cam"?startCam():stopCam();if(t==="set")myIssues();if(t==="cam"){const e=role!=="worker";if(e)epCam();else status();if(role==="rep")repCam();$("#shot").hidden=e&&role!=="rep"}if(t==="cust")custDraw();if(t==="ntf")ntfDraw();if(t==="notes")loadNotes();if(t==="pad"){loadMsgs();drawPrc()}}
 $$("nav [data-t]").forEach(b=>b.onclick=()=>go(b.dataset.t));
@@ -918,6 +920,17 @@ irep(b){show('<h2 style="margin-top:0">الرد على الشكوى</h2><textare
 async irsend(b){const t=$("#ir").value.trim();if(!t)return toast("اكتب الرد");try{await setDoc(doc(db,"issues",b.dataset.n),{reply:t,rby:role==="admin"?"الأدمن":(me&&me.name)||wid(),rt:serverTimestamp()},{merge:true});hide();toast("تم إرسال الرد");loadNotes()}catch(e){toast(fail(e))}},
 async mchat(b){const id=b.dataset.id,t=$("#ch_"+id).value.trim();if(!t)return;b.disabled=true;try{const old=(await getDoc(doc(db,"msgs",id))).data().chat||[];await setDoc(doc(db,"msgs",id),{chat:[...old,{by:myId(),name:nameOf(myId())||"الأدمن",text:t,at:Date.now()}]},{merge:true});await loadMsgs()}catch(e){b.disabled=false;toast(fail(e))}},
 async cuok(b){b.disabled=true;try{const t=Date.now();for(let i=0;i<cuRows.length;i++)await setDoc(doc(db,"custody",cuRows[i].to+"_"+(t+i)),cuRows[i]);cuRows=[];hide();toast("تم الاستيراد");custDraw()}catch(e){toast(fail(e))}},
+hsopen(b){const k=b.dataset.k;if(k==="cu")return pgGo(hsCuPage);HSNW=k==="nw";pgGo(hsView)},
+hsimp(){const i=document.createElement("input");i.type="file";i.accept=".xlsx";i.onchange=()=>i.files[0]&&hsImport(i.files[0]);i.click()},
+hsexp(){hsExport()},
+hsedit(b){const id=b.dataset.id||"",r=id?HS.rows.find(x=>x.id===id):null;if(id&&!r)return;show('<h2 style="margin-top:0">'+(r?"تعديل عامل":"إضافة عامل")+'</h2>'+HS.head.map((h,i)=>r&&r.v[i]&&typeof r.v[i]==="object"||!r&&HS.rows[0]&&typeof HS.rows[0].v[i]==="object"?"":'<label>'+esc(h)+'</label><input class="hsf" data-i="'+i+'" maxlength="200" value="'+esc(r?r.v[i]:"")+'">').join("")+'<div class="acts"><button class="btn g" data-a="hide">إلغاء</button><button class="btn" data-a="hssave" data-id="'+esc(id)+'">حفظ</button></div>'+(r&&!HSNW?'<div class="acts" style="margin-top:10px"><button class="btn" style="background:var(--rd)" data-a="hsrm" data-id="'+esc(id)+'">حذف الصف</button></div>':""))},
+async hssave(b){const vals=$$("#sh .hsf").map(z=>[+z.dataset.i,z.value.trim()]);try{await hsLoad();if(!HS)return;let r=HS.rows.find(x=>x.id===b.dataset.id);if(!r){if(b.dataset.id)return toast("الصف لم يعد موجوداً");r={id:"n"+Date.now(),v:HS.head.map((h,i)=>HS.rows[0]&&typeof HS.rows[0].v[i]==="object"?HS.rows[0].v[i]:"")};HS.rows.push(r)}vals.forEach(([i,v])=>r.v[i]=v);await setDoc(hsRef(),HS);hide();await pgDraw();toast("تم الحفظ")}catch(e){toast(fail(e))}},
+async hsrm(b){if(!confirm("حذف هذا الصف؟"))return;try{await hsLoad();HS.rows=HS.rows.filter(x=>x.id!==b.dataset.id);await setDoc(hsRef(),HS);hide();await pgDraw()}catch(e){toast(fail(e))}},
+async hsdel(){if(!confirm("حذف شيت عمال السكن بالكامل؟"))return;try{await deleteDoc(hsRef());await deleteDoc(hsFile());await pgDraw();toast("تم حذف الشيت")}catch(e){toast(fail(e))}},
+hcform(b){const k=b.dataset.k;show('<h2 style="margin-top:0">'+(k==="send"?"إرسال عهدة سكن":"طلب عهدة")+'</h2><label>النوع</label><select id="hci">'+HITEMS.map(x=>'<option>'+x+'</option>').join("")+'</select><label>العدد</label><input id="hcq" type="number" min="1" step="1"><label>ملاحظة</label><input id="hcn" maxlength="200"><div class="acts"><button class="btn g" data-a="hide">إلغاء</button><button class="btn" data-a="hcsave" data-k="'+k+'">حفظ</button></div>')},
+async hcsave(b){const q=Number($("#hcq").value);if(!Number.isInteger(q)||q<1)return toast("اكتب العدد");try{await addDoc(collection(db,"hcust"),{kind:b.dataset.k,item:$("#hci").value,qty:q,note:$("#hcn").value.trim(),by:myId(),name:(me&&me.name)||myId(),t:serverTimestamp()});hide();await pgDraw();toast("تم")}catch(e){toast(fail(e))}},
+async hcst(b){try{await setDoc(doc(db,"hcust",b.dataset.id),{status:b.dataset.v},{merge:true});await pgDraw()}catch(e){toast(fail(e))}},
+async hcdel(b){if(!confirm("حذف هذا السجل؟"))return;try{await deleteDoc(doc(db,"hcust",b.dataset.id));await pgDraw()}catch(e){toast(fail(e))}},
 async doclose(){try{if(new Date().getDay()===5){hide();return toast(T("fri"))}
 const[w,a]=await Promise.all([getWorkers(curCo),month()]),k=key(),CH=(role==="admin"||role==="it")?400:6,todo=w.filter(x=>!(a[ym()+"_"+x.id]&&a[ym()+"_"+x.id][k])),c=todo.length;
 for(let i=0;i<todo.length;i+=CH){const b=writeBatch(db);todo.slice(i,i+CH).forEach(x=>b.set(doc(db,"att",ym()+"_"+x.id),{[k]:"A"},{merge:true}));await b.commit()}
@@ -985,7 +998,7 @@ $("#nq").oninput=drawNotes;$("#nco").onchange=e=>{ncoSel=e.target.value;drawNote
 
 const ICO={e:'<svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13 7l4 4"/></svg>',d:'<svg viewBox="0 0 24 24"><path d="M5 7h14M9 7V4h6v3M7 7l1 13h8l1-13"/></svg>'};
 /* ================= OFFICE LAYER: roles, companies, PO, salary, employees, notepad, meetings, rep photos ================= */
-const ROLES={acc:"محاسب",rep:"مندوب",hr:"موارد بشرية",it:"IT",ceo:"مدير عام"};
+const ROLES={acc:"محاسب",rep:"مندوب",hr:"موارد بشرية",it:"IT",ceo:"مدير عام",hsv:"مشرف سكن"};
 const isEmp=()=>!!ROLES[role],staff=()=>role==="admin"||isEmp();
 const mineCos=()=>(emp&&emp.companies)||[];
 const seeCos=()=>role==="rep"?COS.filter(c=>mineCos().includes(c.id)):COS;
@@ -1028,8 +1041,8 @@ function pgReset(){pgs=[];$("#pg").hidden=true}
 const CLS=["c1","c3","c2","c4"];
 const card=(cls,i,a,ic,t,s,extra,attrs)=>'<button class="hc '+cls+'" style="animation-delay:'+i*65+'ms" data-a="'+a+'" '+(attrs||"")+'><span class="ic">'+ic+'</span><b>'+t+'</b><small>'+s+'</small>'+(extra||"")+'</button>';
 function renderHome(){const hm=$("#hm");if(!hm)return;
-const C=[["co","c1","الشركات","الشيت وأمر الشراء والرواتب لكل شركة",1],["em","c3","الموظفون","ملف كل موظف وإنجازاته ونوتاته",1],["mt","c2","الاجتماعات","طلب اجتماع وإشعارات الدعوات",1],["ceo","c4","المدير العام","ملخص الشركات والنوتات والصور",role==="admin"||role==="it"||role==="ceo"]];
-hm.innerHTML='<div class="gr">'+C.filter(c=>c[4]).map((c,i)=>card(c[1],i,"hc",IC[c[0]],c[2],c[3],c[0]==="mt"?'<i class="bd" id="mtb" hidden></i>':"",'data-k="'+c[0]+'"')).join("")+'</div>'}
+const C=[["co","c1","الشركات","الشيت وأمر الشراء والرواتب لكل شركة",role!=="hsv"],["hs","c4","السكن","عمال السكن وعهدة السكن",["admin","hr","hsv","ceo","acc"].includes(role)],["em","c3","الموظفون","ملف كل موظف وإنجازاته ونوتاته",1],["mt","c2","الاجتماعات","طلب اجتماع وإشعارات الدعوات",1],["ceo","c4","المدير العام","ملخص الشركات والنوتات والصور",role==="admin"||role==="it"||role==="ceo"]];
+hm.innerHTML='<div class="gr">'+C.filter(c=>c[4]).map((c,i)=>card(c[1],i,"hc",IC[c[0]==="hs"?"co":c[0]],c[2],c[3],c[0]==="mt"?'<i class="bd" id="mtb" hidden></i>':"",'data-k="'+c[0]+'"')).join("")+'</div>'}
 const coList=async()=>{const L=seeCos();return{t:"الشركات",h:'<div class="gr">'+L.map((c,i)=>card(CLS[i%4],i,"coopen",IC.co,esc(c.name),"المندوب: "+esc(repsOf(c.id)),"",'data-co="'+esc(c.id)+'"')).join("")+'</div>'+(L.length?"":'<div class="card empty">لا توجد شركات</div>')+((role==="admin"||role==="it")?'<button class="btn" data-a="coadd">+ إضافة شركة</button>':"")}};
 const BOX=[["sheet","الشيت","حضور الشهر نسخة الإكسل"],["po","أمر الشراء","الفواتير ومراحلها"],["pay","الرواتب","الأيام والأسعار والصافي"],["close","إغلاق اليوم","يكتب A لمن لم يبصم"],["reg","تسجيل عامل جديد","الاسم والـ ID والصورة"],["abs","الغيابات","من غاب أكثر من يومين"],["late","تأخير العمال","دقائق التأخير هذا الشهر"]];
 const coPage=co=>async()=>{const c=coOf(co),L=BOX.filter(b=>{const p=perm(co,b[0]);return p&&!((b[0]==="close"||b[0]==="reg")&&p!=="edit")});
@@ -1064,11 +1077,46 @@ async function xlTable(name,head,rows,w){await lib(EXJS,"ExcelJS");const wb=new 
 const hr=s.addRow(head);hr.eachCell(c=>{c.font={bold:true};c.fill={type:"pattern",pattern:"solid",fgColor:{argb:"FFC0C0C0"}};c.border=bd;c.alignment={horizontal:"center"}});
 rows.forEach(r=>{const x=s.addRow(r);x.eachCell(c=>{c.border=bd;c.alignment={horizontal:"center"}})});s.columns.forEach((c,i)=>c.width=(w||[])[i]||16);
 const buf=await wb.xlsx.writeBuffer(),u=URL.createObjectURL(new Blob([buf],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"})),el=document.createElement("a");el.href=u;el.download=name+".xlsx";document.body.appendChild(el);el.click();el.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);toast("تم تصدير الملف")}
+/* ---------- housing: workers sheet, no-work view, inventory ---------- */
+const HITEMS=["سراير","مراتب","ثلاجات","مكيفات","مفروشات"],hsSheet=()=>["admin","hr","hsv"].includes(role),hsCust=()=>["admin","ceo","acc","hsv"].includes(role),hsRef=()=>doc(db,"housing","workers"),hsFile=()=>doc(db,"housing","file");
+let HS=null,HSNW=false;
+const hsPage=async()=>({t:"السكن",h:'<div class="gr">'+(hsSheet()?card("c1",0,"hsopen",IC.reg,"العمال","شيت عمال السكن","",'data-k="all"')+card("c3",1,"hsopen",IC.abs,"بدون عمل","المفلترون NO WORK","",'data-k="nw"'):"")+(hsCust()?card("c2",2,"hsopen",IC.po,"عهدة السكن","السراير والمراتب والأجهزة","",'data-k="cu"'):"")+'</div>'});
+const hsCol=s=>{let n=s+1,t="";while(n){n--;t=String.fromCharCode(65+n%26)+t;n=Math.floor(n/26)}return t};
+const hsIqama=d=>!d?"ADD DATE":d>new Date(Date.now()+108e5).toISOString().slice(0,10)?"Valid":"Expired";
+const hsShow=(r,v)=>v&&typeof v==="object"?hsIqama(r.v[v.e]):String(v??"");
+const hsWork=()=>HS.head.findIndex(h=>/worked\s*at/i.test(h));
+const hsRows=()=>{const w=hsWork();return HSNW?HS.rows.filter(r=>/\bno[\s-]*work\b/i.test(String(r.v[w]??""))):HS.rows};
+async function hsLoad(){const s=await getDoc(hsRef());HS=s.exists()&&s.data().head?s.data():null}
+const hsView=async()=>{await hsLoad();const L=HS?hsRows():[],t=HSNW?"بدون عمل":"عمال السكن";
+let h='<div class="acts" style="flex-wrap:wrap">'+(HSNW?"":'<button class="btn" data-a="hsimp">استيراد Excel</button>')+(HS?'<button class="btn g" data-a="hsexp">تصدير Excel</button>':"")+(HS&&!HSNW?'<button class="btn g" data-a="hsedit">+ إضافة عامل</button><button class="btn g" data-a="hsdel">حذف الشيت</button>':"")+'</div>';
+if(!HS)h+='<div class="card empty">'+(HSNW?"لا يوجد شيت عمال بعد":"لا يوجد شيت. اضغط استيراد Excel")+'</div>';
+else h+='<p class="lock">العدد: '+L.length+' · اضغط على أي صف لتعديله</p><div style="overflow:auto;direction:ltr"><table style="border-collapse:collapse;white-space:nowrap;font-size:13px"><tr>'+HS.head.map(x=>'<th style="border:1px solid var(--ln);padding:6px 10px;background:var(--sf)">'+esc(x)+'</th>').join("")+'</tr>'+L.map(r=>'<tr data-a="hsedit" data-id="'+esc(r.id)+'" style="cursor:pointer">'+HS.head.map((x,i)=>{const v=hsShow(r,r.v[i]);return'<td style="border:1px solid var(--ln);padding:6px 10px'+(v==="Expired"?";color:var(--rd)":"")+'">'+esc(v)+'</td>'}).join("")+'</tr>').join("")+'</table></div>';
+return{t,h}};
+async function hsImport(f){try{if(!/\.xlsx$/i.test(f.name))return toast("المطلوب ملف Excel بصيغة xlsx");await lib(EXJS,"ExcelJS");const buf=await f.arrayBuffer(),wb=new ExcelJS.Workbook();await wb.xlsx.load(buf);const sx=wb.worksheets[0];
+const txt=c=>{let v=c.value;if(v&&typeof v==="object"&&!(v instanceof Date)){v=v.richText?v.richText.map(x=>x.text).join(""):v.text??v.result??""}return v instanceof Date?v.toISOString().slice(0,10):String(v??"").replace(/\s+/g," ").trim()};
+let hr=0;for(let r=1;r<=Math.min(15,sx.rowCount)&&!hr;r++)sx.getRow(r).eachCell(c=>{if(/worked\s*at/i.test(txt(c)))hr=r});
+if(!hr)return toast("الملف لازم يحتوي على عمود باسم WORKED AT",5000);
+let n=0;sx.getRow(hr).eachCell((c,i)=>{if(txt(c))n=i});const head=Array.from({length:n},(_,i)=>txt(sx.getRow(hr).getCell(i+1))),rows=[];
+for(let r=hr+1;r<=sx.rowCount;r++){let any=false;const v=head.map((x,i)=>{const c=sx.getRow(r).getCell(i+1),fm=c.formula;if(fm&&/Expired/.test(fm)){const m=fm.match(/[A-Z]+(?=\d)/),k=m?head.findIndex((y,j)=>hsCol(j)===m[0]):-1;if(k>=0)return{e:k}}const t=txt(c);if(t)any=true;return t});if(any)rows.push({id:"r"+r,v})}
+let b64="";if(buf.byteLength<=700*1024){const u=new Uint8Array(buf);let t="";for(let i=0;i<u.length;i+=8192)t+=String.fromCharCode(...u.subarray(i,i+8192));b64=btoa(t)}
+const d={head,rows,hr};if(JSON.stringify(d).length>900000)return toast("الملف كبير جداً");
+if(HS&&!confirm("سيتم استبدال الشيت الحالي. متابعة؟"))return;
+await setDoc(hsFile(),{b64});await setDoc(hsRef(),d);toast("تم استيراد "+rows.length+" عامل");await pgDraw()}catch(e){toast(e.code?fail(e):"تعذر قراءة الملف")}}
+async function hsExport(){try{await hsLoad();if(!HS)return;const L=hsRows(),name=HSNW?"no-work":"housing-workers";
+const cv=v=>/^\d{4}-\d\d-\d\d$/.test(v)?new Date(v+"T00:00:00Z"):/^(0|[1-9]\d{0,14})(\.\d+)?$/.test(v)?Number(v):v;
+const f=await getDoc(hsFile()),b64=f.exists()&&f.data().b64;
+if(!b64||HSNW)return await xlTable(name,HS.head,L.map(r=>HS.head.map((x,i)=>cv(hsShow(r,r.v[i])))),HS.head.map((x,i)=>i===1?30:18));
+await lib(EXJS,"ExcelJS");const wb=new ExcelJS.Workbook();await wb.xlsx.load(Uint8Array.from(atob(b64),c=>c.charCodeAt(0)).buffer);const sx=wb.worksheets[0],first=HS.hr+1,end=Math.max(sx.rowCount,HS.hr+L.length),sty=HS.head.map((x,i)=>({...sx.getRow(first).getCell(i+1).style}));
+for(let r=first;r<=end;r++){const row=sx.getRow(r),x=L[r-first];HS.head.forEach((h,i)=>{const c=row.getCell(i+1);if(!x){c.value=null;return}const v=x.v[i];if(v&&typeof v==="object"){const a=hsCol(v.e)+r;c.value={formula:'IF('+a+'="","ADD DATE",IF('+a+'>TODAY(),"Valid","Expired"))',result:hsShow(x,v)}}else c.value=v===""||v===undefined?null:cv(v);c.style=sty[i]})}
+wb.calcProperties.fullCalcOnLoad=true;const u=URL.createObjectURL(new Blob([await wb.xlsx.writeBuffer()],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"})),el=document.createElement("a");el.href=u;el.download=name+".xlsx";document.body.appendChild(el);el.click();el.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);toast("تم تصدير الملف")}catch(e){toast(e.code?fail(e):"تعذر التصدير")}}
+const hsCuPage=async()=>{const L=(await getDocs(collection(db,"hcust"))).docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>tsec(b)-tsec(a)),boss=role==="acc"||role==="ceo",reply=boss||role==="admin";
+const tot=k=>L.filter(x=>x.item===k&&(x.kind==="send"||x.status==="done")).reduce((s,x)=>s+(+x.qty||0),0);
+return{t:"عهدة السكن",h:'<div class="card">'+HITEMS.map(k=>'<p style="margin:4px 0">عدد ال'+k+': <b>'+tot(k)+'</b></p>').join("")+'</div>'+(boss?'<button class="btn" data-a="hcform" data-k="send">إرسال عهدة سكن</button>':"")+(role==="hsv"?'<button class="btn" data-a="hcform" data-k="req">طلب عهدة</button>':"")+L.map(x=>'<div class="card"><b>'+(x.kind==="send"?"إرسال":"طلب")+': '+esc(x.item)+' × '+esc(x.qty)+'</b><br><small>'+esc(x.name)+' · '+esc(fdt(x.t))+'</small>'+(x.note?'<div>'+esc(x.note)+'</div>':"")+(x.kind==="req"?'<div class="'+(x.status==="done"?"st1":"st2")+'">'+(x.status==="done"?"✓ تم":x.status==="wait"?"⏳ انتظار":"لم يتم الرد")+'</div>':"")+(reply&&x.kind==="req"&&x.status!=="done"?'<div class="pa"><button class="btn g" data-a="hcst" data-id="'+esc(x.id)+'" data-v="done">تم</button><button class="btn g" data-a="hcst" data-id="'+esc(x.id)+'" data-v="wait">انتظار</button></div>':"")+(boss?'<div class="pa"><button class="ib" data-a="hcdel" data-id="'+esc(x.id)+'" aria-label="حذف">'+ICO.d+'</button></div>':"")+'</div>').join("")}};
 /* ---------- employees ---------- */
 const KINDS={done:"إنجاز",edit:"تعديل",meeting:"اجتماع",visit:"زيارة"};
 const emPage=async()=>{if(role!=="admin"&&role!=="ceo"&&role!=="it"&&role!=="hr")return emFile(myId())();
 const g=Object.keys(ROLES).map(r=>({r,L:EMPS.filter(e=>e.role===r&&(r!=="ceo"||role==="admin"||role==="ceo"))})).filter(x=>x.L.length);
-return{t:"الموظفون",h:(role==="admin"||role==="hr"?'<button class="btn" data-a="emadd">+ إضافة موظف</button>':"")+((role!=="it"?'<button class="btn g" data-a="eplog">حضور الموظفين اليوم</button>':"")+(g.length?g.map(x=>'<h3 class="dh">'+ROLES[x.r]+'</h3>'+x.L.map(e=>'<button class="card rowb" data-a="emopen" data-id="'+esc(e.id)+'"><b>'+esc(e.name)+'</b> <small>· '+esc(e.id)+(e.role==="rep"?" · "+(e.companies||[]).map(c=>esc(coOf(c).name)).join("، "):"")+'</small></button>'+((role==="admin"||role==="hr")&&e.role!=="ceo"?'<button class="btn g" data-a="emform" data-id="'+esc(e.id)+'">تعديل الوظيفة / حذف '+esc(e.name)+'</button>':"")).join("")).join(""):'<div class="card empty">لا يوجد موظفون بعد</div>'))}};
+return{t:"الموظفون",h:(role==="admin"||role==="hr"?'<button class="btn" data-a="emadd">+ إضافة موظف</button>':"")+((role!=="it"?'<button class="btn g" data-a="eplog">حضور الموظفين اليوم</button>':"")+(g.length?g.map(x=>'<h3 class="dh">'+ROLES[x.r]+'</h3>'+x.L.map(e=>'<button class="card rowb" data-a="emopen" data-id="'+esc(e.id)+'"><b>'+esc(e.name)+'</b> <small>· '+esc(e.id)+(e.role==="rep"?" · "+(e.companies||[]).map(c=>esc(coOf(c).name)).join("، "):"")+'</small></button>'+(role==="admin"||(role==="hr"&&e.role!=="ceo")?'<button class="btn g" data-a="emform" data-id="'+esc(e.id)+'">تعديل الوظيفة / حذف '+esc(e.name)+'</button>':"")).join("")).join(""):'<div class="card empty">لا يوجد موظفون بعد</div>'))}};
 const emFile=id=>async()=>{const e=EMPS.find(z=>z.id===id)||(id==="admin"?{name:"الأدمن",role:"admin"}:{name:id,role:""}),own=id===myId(),seeN=own||role==="admin"||role==="ceo";
 const[ac,ms]=await Promise.all([own||role==="admin"||role==="ceo"||(role==="it"&&e.role!=="ceo")?q1("acc","by",id):Promise.resolve({docs:[]}),seeN?q1("msgs","by",id):Promise.resolve({docs:[]})]),A1=ac.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>tsec(b)-tsec(a)),M1=ms.docs.map(d=>({id:d.id,...d.data()})).filter(x=>!x.draft).sort((a,b)=>tsec(b)-tsec(a));
 const canAdd=own&&isEmp(),canDel=x=>own||role==="admin"||role==="it";
@@ -1153,7 +1201,7 @@ const sc=$("#nco"),L=seeCos();sc.hidden=L.length<2;sc.innerHTML='<option value="
 loadNotes().catch(()=>{});refreshBadges();if(role==="admin")checkPrev()}
 /* ---------- actions ---------- */
 Object.assign(A,{
-hc(b){const k=b.dataset.k;pgs=[];pgGo(k==="co"?coList:k==="em"?emPage:k==="mt"?mtPage:ceoPage)},
+hc(b){const k=b.dataset.k;pgs=[];pgGo(k==="hs"?hsPage:k==="co"?coList:k==="em"?emPage:k==="mt"?mtPage:ceoPage)},
 coopen(b){pgGo(coPage(b.dataset.co))},
 coall(){pgGo(coList)},
 shots(){shotsDay=todayIso();pgGo(shotsPage)},
@@ -1189,7 +1237,7 @@ pdf.save("PO-"+c.name+"-"+mo+".pdf")}catch(e){toast(fail(e))}},
 async payxl(b){const co=b.dataset.co,L=await payData(co);xlTable("Salary-"+coOf(co).name+"-"+payMo,["الاسم","ID","الراتب الشهري","أيام الشهر","أيام العمل","سعر اليوم","ساعات أوفر تايم","إجمالي الأوفر تايم","الخصومات","إجمالي الراتب"],L.map((r,i)=>{const n=i+2;return[r.x.name,r.x.id,r.sal,r.dm,r.days,{formula:"C"+n+"/D"+n,result:r.rate},r.ot,{formula:"G"+n+"*F"+n+"/10*1.5",result:r.otp},r.ded,{formula:"E"+n+"*F"+n+"+H"+n+"-I"+n,result:r.net}]}),[26,16,14,11,11,12,14,16,12,14]).catch(e=>toast(fail(e)))},
 emadd(){A.emform({dataset:{}})},
 emform(b){const id=b.dataset.id,x=id?EMPS.find(z=>z.id===id):null;
-show('<h2 style="margin-top:0">'+(x?"تعديل موظف":"إضافة موظف")+'</h2><label>الاسم</label><input id="enn"><label>رقم الـ ID</label><input id="eni" inputmode="numeric"><label>الوظيفة</label><select id="enr">'+Object.keys(ROLES).filter(r=>!x||r!=="ceo"||x.role==="ceo").map(r=>'<option value="'+r+'">'+ROLES[r]+'</option>').join("")+'</select><div id="enc"><label>الشركات المسؤول عنها</label><div class="chp">'+COS.map(c=>'<button data-a="enco" data-v="'+esc(c.id)+'">'+esc(c.name)+'</button>').join("")+'</div></div><div class="acts"><button class="btn g" data-a="hide">إلغاء</button><button class="btn" data-a="emsave">حفظ</button></div>'+(x?'<div class="acts" style="margin-top:10px"><button class="btn" style="background:var(--rd)" data-a="emdel" data-id="'+esc(id)+'">حذف الموظف</button></div>':""));
+show('<h2 style="margin-top:0">'+(x?"تعديل موظف":"إضافة موظف")+'</h2><label>الاسم</label><input id="enn"><label>رقم الـ ID</label><input id="eni" inputmode="numeric"><label>الوظيفة</label><select id="enr">'+Object.keys(ROLES).filter(r=>r!=="ceo"||!x||role==="admin").map(r=>'<option value="'+r+'">'+ROLES[r]+'</option>').join("")+'</select><div id="enc"><label>الشركات المسؤول عنها</label><div class="chp">'+COS.map(c=>'<button data-a="enco" data-v="'+esc(c.id)+'">'+esc(c.name)+'</button>').join("")+'</div></div><div class="acts"><button class="btn g" data-a="hide">إلغاء</button><button class="btn" data-a="emsave">حفظ</button></div>'+(x?'<div class="acts" style="margin-top:10px"><button class="btn" style="background:var(--rd)" data-a="emdel" data-id="'+esc(id)+'">حذف الموظف</button></div>':""));
 const sel=new Set(x?x.companies||[]:[]);window._enSel=sel;if(x){$("#enn").value=x.name;$("#eni").value=x.id;$("#eni").readOnly=true;$("#enr").value=x.role}
 const tg=()=>{$("#enc").hidden=$("#enr").value!=="rep";$$("#enc [data-v]").forEach(z=>z.classList.toggle("on",sel.has(z.dataset.v)))};window._enTg=tg;tg()},
 enco(b){const s=window._enSel,v=b.dataset.v;s.has(v)?s.delete(v):s.add(v);window._enTg()},
