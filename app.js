@@ -611,7 +611,9 @@ const typed=r.ot!==undefined&&r.ot!==null&&r.ot!=="",poOt=typed?+r.ot||0:po,
 ot=typed?Math.max(0,(+r.ot||0)-(wh-H)*wk.filter(on).length):pay;
 const jd=joinDay(x,r,mo),blank=wk.filter(k=>k>=jd&&k<last+(mo<td?1:0)&&!val(k)).length;
 /* monthly company: every Friday is counted, only the missed working days (and the days before he joined) are taken off; an empty cell is not an absence until the week is closed */
-let poDays=present;if(c.wd==="month")poDays=present?Math.max(present,30-(jd-1)-wk.filter(k=>k>=jd&&k<=last&&val(k)&&!on(k)).length):0;
+let poDays=present;/* he stopped working: absent on every working day of the month's last five days (a Friday among them does not count) - then only the days he attended are billed, without Fridays */
+const l5=all.slice(-5),stop=!l5.some(on)&&l5.filter(k=>!fr(k)).every(k=>val(k)==="A");
+if(c.wd==="month"&&!stop)poDays=present?Math.max(present,30-(jd-1)-wk.filter(k=>k>=jd&&k<=last&&val(k)&&!on(k)).length):0;
 return{dm,H,wh,nw,blank,present,fri,days:present+fri,poDays,ot,poOt}}
 const otShow=(d,x,r)=>d.mo<NEWMO?r.ot??0:calc(coOf(d.co),x,r,d.mo).poOt;
 
