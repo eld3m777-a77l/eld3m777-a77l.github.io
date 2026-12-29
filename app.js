@@ -32,7 +32,7 @@ const ok=s.data().did===did;if(ok)lss(BDK(id),did);else{try{localStorage.removeI
 function toast(m,ms){const t=$("#toast");t.textContent=m;t.classList.add("on");clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove("on"),ms||2600)}
 function lib(src,g){return window[g]?Promise.resolve():new Promise((ok,no)=>{const s=document.createElement("script");s.src=src;const h=SRI[src];if(h){s.integrity=h;s.crossOrigin="anonymous"}s.onload=ok;s.onerror=()=>no(new Error("lib"));document.head.appendChild(s)})}
 const SJS="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js",EXJS="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js";
-const SRI={[SJS]:"sha384-vtjasyidUo0kW94K5MXDXntzOJpQgBKXmE7e2Ga4LG0skTTLeBi97eFAXsqewJjw",[EXJS]:"sha384-Pqp51FUN2/qzfxZxBCtF0stpc9ONI6MYZpVqmo8m20SoaQCzf+arZvACkLkirlPz"};
+const SRI={"https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js":"sha384-JcnsjUPPylna1s1fvi1u12X5qjY5OL56iySh75FdtrwhO/SWXgMjoVqcKyIIWOLk",[SJS]:"sha384-vtjasyidUo0kW94K5MXDXntzOJpQgBKXmE7e2Ga4LG0skTTLeBi97eFAXsqewJjw",[EXJS]:"sha384-Pqp51FUN2/qzfxZxBCtF0stpc9ONI6MYZpVqmo8m20SoaQCzf+arZvACkLkirlPz"};
 
 /* ---------- languages: ar en ur bn hi ne ru ---------- */
 const S={
@@ -45,6 +45,9 @@ b1:["دخول","Sign in","لاگ اِن","লগইন","लॉगिन","ल�
 b2:["إنشاء كلمة المرور","Create password","پاس ورڈ بنائیں","পাসওয়ার্ড তৈরি করুন","पासवर्ड बनाएं","पासवर्ड बनाउनुहोस्","Создать пароль"],
 k1:["أول مرة؟ أنشئ كلمة مرور","First time? Create a password","پہلی بار؟ پاس ورڈ بنائیں","প্রথমবার? পাসওয়ার্ড তৈরি করুন","पहली बार? पासवर्ड बनाएं","पहिलो पटक? पासवर्ड बनाउनुहोस्","Впервые? Создайте пароль"],
 k2:["عندي حساب، تسجيل الدخول","I have an account, sign in","میرا اکاؤنٹ ہے، لاگ اِن کریں","আমার অ্যাকাউন্ট আছে, লগইন করুন","मेरा खाता है, लॉगिन करें","मसँग खाता छ, लगइन गर्नुहोस्","У меня есть аккаунт, войти"],
+lkl:["المحاولات المتبقية: {n}", "Attempts left: {n}", "باقی کوششیں: {n}", "বাকি চেষ্টা: {n}", "शेष प्रयास: {n}", "बाँकी प्रयास: {n}", "Осталось попыток: {n}"],
+lks:["تم إيقاف الدخول مؤقتاً بعد 10 محاولات خاطئة. حاول بعد {n} دقيقة", "Login is paused after 10 wrong attempts. Try again in {n} min", "10 غلط کوششوں کے بعد لاگ اِن عارضی طور پر بند ہے۔ {n} منٹ بعد کوشش کریں", "১০ বার ভুলের পর লগইন সাময়িক বন্ধ। {n} মিনিট পর চেষ্টা করুন", "10 गलत प्रयासों के बाद लॉगिन रुका है। {n} मिनट बाद कोशिश करें", "१० पटक गलत भएपछि लगइन रोकिएको छ। {n} मिनेटपछि प्रयास गर्नुहोस्", "Вход приостановлен после 10 неверных попыток. Повторите через {n} мин"],
+lkh:["تم إيقاف الدخول بهذا الحساب. اضغط «نسيت كلمة المرور؟» ثم تواصل مع الإدارة لتستلم كلمة مرور جديدة", "Login to this account is stopped. Tap “Forgot your password?”, then contact management for a new password", "اس اکاؤنٹ کا لاگ اِن بند کر دیا گیا ہے۔ «پاس ورڈ بھول گئے؟» دبائیں، پھر نئے پاس ورڈ کے لیے انتظامیہ سے رابطہ کریں", "এই অ্যাকাউন্টের লগইন বন্ধ। «পাসওয়ার্ড ভুলে গেছেন?» চাপুন, তারপর নতুন পাসওয়ার্ডের জন্য ম্যানেজমেন্টের সাথে যোগাযোগ করুন", "इस खाते का लॉगिन बंद है। «पासवर्ड भूल गए?» दबाएं, फिर नए पासवर्ड के लिए प्रबंधन से संपर्क करें", "यो खाताको लगइन बन्द गरिएको छ। «पासवर्ड बिर्सनुभयो?» थिच्नुहोस्, अनि नयाँ पासवर्डका लागि व्यवस्थापनलाई सम्पर्क गर्नुहोस्", "Вход в этот аккаунт остановлен. Нажмите «Забыли пароль?» и обратитесь к администрации за новым паролем"],
 fg:["نسيت كلمة المرور؟","Forgot your password?","پاس ورڈ بھول گئے؟","পাসওয়ার্ড ভুলে গেছেন?","पासवर्ड भूल गए?","पासवर्ड बिर्सनुभयो?","Забыли пароль?"],
 fgm:["تواصل مع الإدارة لإعادة تعيين كلمتك، ثم اضغط «أول مرة؟ أنشئ كلمة مرور» واختر كلمة جديدة","Contact management to reset your password, then tap “First time? Create a password” and choose a new one","پاس ورڈ ری سیٹ کرانے کے لیے انتظامیہ سے رابطہ کریں، پھر «پہلی بار؟ پاس ورڈ بنائیں» دبا کر نیا پاس ورڈ منتخب کریں","পাসওয়ার্ড রিসেট করতে ম্যানেজমেন্টের সাথে যোগাযোগ করুন, তারপর «প্রথমবার? পাসওয়ার্ড তৈরি করুন» চেপে নতুন পাসওয়ার্ড দিন","पासवर्ड रीसेट कराने के लिए प्रबंधन से संपर्क करें, फिर «पहली बार? पासवर्ड बनाएं» दबाकर नया पासवर्ड चुनें","पासवर्ड रिसेट गर्न व्यवस्थापनसँग सम्पर्क गर्नुहोस्, त्यसपछि «पहिलो पटक? पासवर्ड बनाउनुहोस्» थिचेर नयाँ पासवर्ड रोज्नुहोस्","Обратитесь к администрации для сброса пароля, затем нажмите «Впервые? Создайте пароль» и задайте новый"],
 fill:["اكتب البيانات كاملة","Fill in all fields","تمام معلومات درج کریں","সব তথ্য লিখুন","सभी जानकारी भरें","सबै विवरण भर्नुहोस्","Заполните все поля"],
@@ -322,8 +325,18 @@ document.addEventListener("click",e=>{const b=e.target.closest("[data-eye]");if(
 $("#lk").onclick=e=>{e.preventDefault();creating=!creating;applyLang();$("#lm").textContent=""};
 /* after a password reset the person has a new login; this says which one belongs to the ID */
 async function loginOf(v){const m=mail(v);if(!m.endsWith("@attendance.app")||m.includes("+")||m.split("@")[0].includes("/"))return null;try{const s=await net(()=>getDoc(doc(db,"logins",m.split("@")[0])),8000);return s.exists()?s.data():null}catch(e){return null}}
+/* wrong passwords: 10 stop the login for 10 minutes, 10 more stop it until a new password is issued. Counted on the server per login; this phone keeps its own count for when the server cannot be reached */
+const lkS=r=>!r?{s:0,left:10}:r.st===2?{s:2}:r.until>Date.now()?{s:1,ms:r.until-Date.now()}:{s:0,left:10-r.n};
+const lkBad=e=>{const K="lk:"+e,r=lsg(K,null)||{n:0,st:0,until:0};if(!lkS(r).s){if(++r.n>=10){r.n=0;r.st=r.st&&e.endsWith("@attendance.app")?2:1;r.until=Date.now()+6e5}lss(K,r)}return lkS(r)};
+async function lkAsk(path,e){try{const r=await net(()=>fetch(PUSH+path,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({e})}),5000);return r.ok?await r.json():null}catch(x){return null}}
+const lkMsg=x=>x.s===2?T("lkh"):TF("lks",{n:Math.max(1,Math.ceil(x.ms/6e4))});
+async function signIn(id,p){const l=await loginOf(id),e=(l?l.e:mail(id)).trim().toLowerCase(),was=await lkAsk("/lk",e)||lkS(lsg("lk:"+e,null));
+if(was.s)return lkMsg(was);
+try{await signInWithEmailAndPassword(auth,e,p)}catch(x){if(!/^auth\/(invalid-credential|wrong-password|user-not-found)$/.test(x.code||""))return fail(x);
+const here=lkBad(e),st=await lkAsk("/lf",e)||here;return st.s?lkMsg(st):fail(x)+" · "+TF("lkl",{n:st.left})}
+try{localStorage.removeItem("lk:"+e)}catch(x){}if(was.left<10)pnApi("/lc",{}).catch(()=>{});return""}
 $("#lb").onclick=async()=>{const id=$("#li").value,p=$("#lp").value;$("#lm").textContent="";if(!id.trim()||!p)return $("#lm").textContent=T("fill");
-if(!creating){try{const l=await loginOf(id);await signInWithEmailAndPassword(auth,l?l.e:mail(id),p)}catch(e){$("#lm").textContent=fail(e)}return}
+if(!creating){const b=$("#lb");if(b.disabled)return;b.disabled=true;try{const m=await signIn(id,p);if(m)$("#lm").textContent=m}catch(e){$("#lm").textContent=fail(e)}finally{b.disabled=false}return}
 if(p.length<8)return $("#lm").textContent=T("e3");
 suppress=true;
 try{if(await loginOf(id))return $("#lm").textContent=T("e2");const c=await createUserWithEmailAndPassword(auth,mail(id),p),w=await getDoc(doc(db,"workers",mail(id).split("@")[0]));let okid=w.exists();if(!okid){okid=(await getDoc(doc(db,"employees",mail(id).split("@")[0]))).exists()}
