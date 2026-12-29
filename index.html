@@ -36,7 +36,8 @@ label{font-size:14px;color:var(--mu)}
 .btn{border:0;border-radius:12px;padding:12px 18px;font:inherit;font-weight:700;cursor:pointer;background:var(--c1);color:var(--on)}.btn.g{background:var(--ln);color:var(--tx)}
 .msg{color:var(--rd);min-height:24px;font-size:14px}
 .cam{position:relative;aspect-ratio:3/4;border-radius:28px;background:#000;border:1px solid var(--ln);overflow:hidden}
-.cam video{width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}
+.cam video{width:100%;height:100%;object-fit:cover}.cam.mir video{transform:scaleX(-1)}
+#csw{position:absolute;z-index:2;bottom:14px;inset-inline-end:14px;width:52px;height:52px;border-radius:50%;border:0;background:rgba(0,0,0,.55);display:grid;place-items:center;cursor:pointer}#csw svg{width:26px;height:26px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .cam::after{content:"";position:absolute;inset:0;margin:auto;width:58%;height:44%;border:3px dashed var(--c1);border-radius:50%}
 .shut{display:block;margin:18px auto 8px;width:76px;height:76px;border-radius:50%;border:5px solid var(--c1);background:var(--sf);cursor:pointer}
 .st{text-align:center;color:var(--mu);min-height:24px}
@@ -207,7 +208,7 @@ nav button.on .cm svg{transform:none}nav .cm .f{opacity:.26!important}
 .pin{width:78px;margin:0;padding:6px;text-align:center}
 td.n{min-width:110px}
 body.nc [data-t="cam"]{display:none}
-body.rp .cam video{transform:none}body.rp .cam::after{display:none}
+body.rp .cam::after{display:none}
 #slots{display:flex;gap:8px;justify-content:center;margin:12px 0;flex-wrap:wrap}
 #slots span{border:2px solid var(--ln);border-radius:14px;padding:6px 12px;font-size:13px;text-align:center}#slots span.ok{border-color:var(--c1);color:var(--c1);font-weight:700}
 .shg{display:grid;grid-template-columns:1fr 1fr;gap:8px}.shg img{width:100%;border-radius:12px}
@@ -218,6 +219,7 @@ body.rp .cam video{transform:none}body.rp .cam::after{display:none}
 <div id="login" hidden>
 <select id="lg" aria-label="Language" style="width:auto;margin:0 0 14px"><option value="ar">العربية</option><option value="en">English</option><option value="ur">اردو</option><option value="bn">বাংলা</option><option value="hi">हिन्दी</option><option value="ne">नेपाली</option><option value="ru">Русский</option></select>
 <img class="lgo" src="icons/icon-192.png" alt="AGC" width="96" height="96"><h1 data-i="app">AGC</h1><p class="sub" id="lt"></p>
+<div id="lgf">
 <label data-i="li"></label><input id="li" autocomplete="username">
 <label data-i="lp"></label>
 <div class="pw"><input id="lp" type="password" autocomplete="current-password"><button type="button" class="eye" data-eye="lp" data-al="showp"><svg class="e1" viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><svg class="e2" viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path d="M3 3l18 18"/></svg></button></div>
@@ -225,6 +227,9 @@ body.rp .cam video{transform:none}body.rp .cam::after{display:none}
 <button class="btn" id="lb" style="width:100%"></button>
 <p style="text-align:center"><a href="#" id="lk" style="color:var(--c3)"></a></p>
 <p style="text-align:center"><a href="#" id="fk" style="color:var(--mu)" data-i="fg"></a></p>
+</div>
+<div id="fgd" hidden><p data-i="fg1"></p><input id="fgi" aria-label="ID" autocomplete="username" maxlength="60"><p class="msg" id="fgm"></p><button class="btn" id="fgb" style="width:100%" data-i="fgb"></button><p style="text-align:center"><button class="btn g" id="fgx" data-i="back"></button></p></div>
+<div id="tpd" hidden><p data-i="npt"></p><input id="tpi" type="password" autocomplete="new-password" data-p="pwn"><p class="msg" id="tpm"></p><button class="btn" id="tpb" style="width:100%" data-i="save"></button><p style="text-align:center"><button class="btn g" id="tpx" data-i="outb"></button></p></div>
 </div>
 
 <main id="app" hidden>
@@ -241,7 +246,7 @@ body.rp .cam video{transform:none}body.rp .cam::after{display:none}
 </section>
 <section id="cam">
 <h1 data-i="cam">الكاميرا</h1><p class="sub" data-i="camsub"></p>
-<div class="cam"><video id="vid" autoplay playsinline muted></video></div>
+<div class="cam mir"><video id="vid" autoplay playsinline muted></video><button id="csw" data-al="cswap"><svg viewBox="0 0 24 24"><path d="M4 9a8 8 0 0 1 14-3l2 2M20 4v4h-4M20 15a8 8 0 0 1-14 3l-2-2M4 20v-4h4"/></svg></button></div>
 <div id="slots" hidden></div>
 <button class="shut" id="shot" aria-label="check in"></button>
 <p class="st act" id="act"></p>
@@ -274,6 +279,7 @@ body.rp .cam video{transform:none}body.rp .cam::after{display:none}
 <div class="pw"><input id="np" type="password" autocomplete="new-password" data-p="pwn"><button type="button" class="eye" data-eye="np" data-al="showp"><svg class="e1" viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><svg class="e2" viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path d="M3 3l18 18"/></svg></button></div>
 <button class="btn" id="pc" data-i="save"></button></div>
 <div class="card" id="rpc"><b data-i="rep"></b><textarea id="rt" rows="3" maxlength="900" data-p="repph"></textarea><button class="btn" id="rb" data-i="send"></button><div id="myiss"></div></div>
+<div class="card" id="ulc" hidden><b data-i="ulk"></b><p class="lock" style="margin:4px 0 12px" data-i="ulkp"></p><button class="btn g" id="ulb" data-i="ulk"></button></div>
 </section>
 </main>
 
@@ -291,7 +297,7 @@ body.rp .cam video{transform:none}body.rp .cam::after{display:none}
 <div id="edb" hidden>
 <div id="edl"></div>
 <div class="edr"><input id="edv" autocomplete="off"><button class="btn" data-a="edok" data-i="save"></button></div>
-<datalist id="codes"><option value="11"><option value="A"><option value="REP"><option value="OFF"><option value="HL"><option value="UM"><option value="S3"><option value="SV"><option value="HM"></datalist>
+<datalist id="codes"><option value="A"><option value="REP"><option value="OFF"><option value="HL"><option value="UM"><option value="S3"><option value="SV"><option value="HM"></datalist>
 <div class="chp" id="edc"></div>
 <div class="chp"><button data-a="edw" data-i="wdat"></button><button data-a="edp" id="edp" hidden data-i="pimg"></button><button data-a="edno" data-i="hidx"></button></div>
 </div>
