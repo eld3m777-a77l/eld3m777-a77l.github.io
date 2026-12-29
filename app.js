@@ -563,7 +563,11 @@ $("#instb").onclick=async()=>{if(ip){ip.prompt();try{await ip.userChoice}catch(e
 /* ---------- admin: shared helpers ---------- */
 const CODES=["A","REP","OFF","HL","UM","S3","SV","HM"];
 const CC={A:"#FFC7CE",REP:"#FFC7CE",OFF:"#FFC7CE",HL:"#B4E5A2",UM:"#B4E5A2",S3:"#FFFF00",SV:"#9DC3E6",HM:"#FFC000"};
-const PAL=["#9DC3E6","#A9D18E","#F4B084","#FFFF00","#FFC000","#FFC7CE","#B4E5A2","#FFFFFF"];
+/* Excel's own palette: ten theme colours with their lighter and darker shades, then the standard colours */
+const mix=(h,t)=>"#"+[0,2,4].map(i=>{const v=parseInt(h.substr(i,2),16);return Math.round(t<0?v*(1+t):v+(255-v)*t).toString(16).padStart(2,"0")}).join("").toUpperCase();
+const PTH=["FFFFFF","000000","E7E6E6","44546A","4472C4","ED7D31","A5A5A5","FFC000","5B9BD5","70AD47"],PTN=[[-.05,-.15,-.25,-.35,-.5],[.5,.35,.25,.15,.05],[-.1,-.25,-.5,-.75,-.9],[.8,.6,.4,-.25,-.5]];
+const PGRID=[PTH.map(h=>"#"+h),...[0,1,2,3,4].map(i=>PTH.map((h,k)=>mix(h,(PTN[k]||[.8,.6,.4,-.25,-.5])[i])))],PSTD=["#C00000","#FF0000","#FFC000","#FFFF00","#92D050","#00B050","#00B0F0","#0070C0","#002060","#7030A0"];
+const isDark=h=>{const m=/^#?([0-9a-f]{6})$/i.exec(h||"");if(!m)return false;const v=[0,2,4].map(i=>parseInt(m[1].substr(i,2),16));return v[0]*.299+v[1]*.587+v[2]*.114<110};
 const LEG=[[1,"Presence","11","#FFFFFF"],[2,"ABSET","A","#FFC7CE"],[3,"REPLACE","REP","#FFC7CE"],[4,"shut off","OFF","#FFC7CE"],[5,"HOSPITAL","HL","#B4E5A2"],[6,"UMRAH","UM","#B4E5A2"],[7,"Safety Shoes","S3","#FFFF00"],[8,"Safety vest","SV","#9DC3E6"],[9,"helmet","HM","#FFC000"]];
 const iqS=d=>!d?"ADD DATE":(d>todayIso()?"Valid":"Expired");
 const isNum=v=>/^\d+(\.\d+)?$/.test(String(v));
@@ -620,9 +624,11 @@ return{ws,a,tpl:await tplLoad(curCo,mo).catch(()=>null),dm:new Date(Y,M,0).getDa
 function tplRead(wb){const sx=wb.worksheets[0];for(let r=1;r<=15;r++){const days={};let ic=0,id=0,nc=0,ot=0;sx.getRow(r).eachCell((c,i)=>{const v=c.value,k=v instanceof Date?v.getUTCDate():Number(String(v).trim()),t=String(v).trim().toLowerCase();
 if(Number.isInteger(k)&&k>=1&&k<=31)days[i]=k;else if(/passport|هوية|id\s*\//.test(t))ic=i;else if(t==="id")id=i;else if(/name|الاسم/.test(t))nc=i;else if(/over\s*time/.test(t))ot=i});
 if(Object.keys(days).length>=20&&(ic||id))return{wb,sx,hr:r,days,ic:ic||id,nc,ot}}return null}
+const tplPaint=(e,h)=>{if(h)e.style={...e.style,fill:{type:"pattern",pattern:"solid",fgColor:{argb:"FF"+h.slice(1)}},...(isDark(h)?{font:{...e.font,color:{argb:"FFFFFFFF"}}}:{})}};
 function tplFill(t,d){const seen=new Set();for(let r=t.hr+1;r<=t.sx.rowCount;r++){const row=t.sx.getRow(r),id=String(row.getCell(t.ic).value??"").trim().toLowerCase(),x=d.ws.find(w=>w.id===id);if(!x)continue;seen.add(id);row._w=id;const a=d.a[d.mo+"_"+id]||{};
 if(t.nc&&x.name)row.getCell(t.nc).value=x.name;if(t.ot&&(a.ot!==undefined||d.mo>=NEWMO))row.getCell(t.ot).value=otShow(d,x,a);
-for(const c in t.days){const e=row.getCell(+c);if(e.formula)continue;const v=a["d"+t.days[c]];e.value=v===undefined?null:(isNum(v)?Number(v):v);if(CC[v])e.style={...e.style,fill:{type:"pattern",pattern:"solid",fgColor:{argb:"FF"+CC[v].slice(1)}}}}}
+for(const c in t.days){const e=row.getCell(+c);if(e.formula)continue;const v=a["d"+t.days[c]];e.value=v===undefined?null:(isNum(v)?Number(v):v);tplPaint(e,a["c"+t.days[c]]||CC[v])}
+if(t.nc&&a.cn)tplPaint(row.getCell(t.nc),a.cn)}
 for(let r=t.hr+1;r<=t.sx.rowCount;r++){const row=t.sx.getRow(r);if(row._w)continue;let l="";for(let c=1;c<=4;c++)l+=" "+String(row.getCell(c).value??"").toLowerCase();
 const p=/actual working hours/.test(l)?"h":/actual working days/.test(l)?"w":/total number of employees/.test(l)?"n":/number of absences/.test(l)?"a":"";if(!p)continue;row._t=p;
 for(const c in t.days){const v=(d.tot||{})[tkey(p,t.days[c])];if(v!==undefined)row.getCell(+c).value=v}}
@@ -639,16 +645,16 @@ return c.result??""}
 function tplHtml(d){const t=d.tpl,sx=t.sx,extra=tplFill(t,d),span={},R=sx.rowCount,C=sx.columnCount;
 for(let r=1;r<=R;r++)for(let c=1;c<=C;c++){const x=sx.getCell(r,c);if(x.isMerged){const s=span[x.master.address]||(span[x.master.address]=[r,c,r,c]);s[2]=Math.max(s[2],r);s[3]=Math.max(s[3],c)}}
 let h='<table id="gt" style="width:max-content"><colgroup>'+Array.from({length:C},(_,i)=>'<col style="width:'+Math.round((sx.getColumn(i+1).width||9)*7+5)+'px">').join("")+'</colgroup><tbody>';
-for(let r=1;r<=R;r++){const w=sx.getRow(r)._w,tp=sx.getRow(r)._t;h+="<tr>";for(let c=1;c<=C;c++){const x=sx.getCell(r,c);if(x.isMerged&&x.master.address!==x.address)continue;const s=span[x.address];let v=tplVal(sx,x.address);if(v instanceof Date)v=v.toISOString().slice(0,10);
+for(let r=1;r<=R;r++){const w=sx.getRow(r)._w,tp=sx.getRow(r)._t;h+=r===t.hr?"<tr data-h>":w?'<tr data-r="'+esc(w)+'">':"<tr>";for(let c=1;c<=C;c++){const x=sx.getCell(r,c);if(x.isMerged&&x.master.address!==x.address)continue;const s=span[x.address];let v=tplVal(sx,x.address);if(v instanceof Date)v=v.toISOString().slice(0,10);
 const k=t.days[c],col=k?"d"+k:c===t.nc?"name":c===t.ot?"ot":"",bg=tplColor(x.fill);
-h+="<td"+(s?' colspan="'+(s[3]-s[1]+1)+'" rowspan="'+(s[2]-s[0]+1)+'"':"")+(bg?' style="background:'+bg+'"':"")+(w&&col&&d.edit?' data-a="pick" data-w="'+esc(w)+'" data-c="'+col+'"':"")+(tp&&k&&d.edit?' data-a="tcell" data-k="'+tkey(tp,k)+'"':d.edit&&!(w&&col)?' data-a="tcell" data-k="@'+x.address+'"':"")+">"+esc(v)+"</td>"}h+="</tr>"}
+h+='<td data-x="'+c+'"'+(s?' colspan="'+(s[3]-s[1]+1)+'" rowspan="'+(s[2]-s[0]+1)+'"':"")+(bg?' style="background:'+bg+'"':"")+(w&&col&&d.edit?' data-a="pick" data-w="'+esc(w)+'" data-c="'+col+'"':"")+(tp&&k&&d.edit?' data-a="tcell" data-k="'+tkey(tp,k)+'"':d.edit&&!(w&&col)?' data-a="tcell" data-k="@'+x.address+'"':"")+">"+esc(v)+"</td>"}h+="</tr>"}
 return h+"</tbody></table>"}
 async function tplLoad(co,mo){const s=await getDoc(doc(db,"tpl",co+"_"+mo));if(!s.exists())return null;await lib(EXJS,"ExcelJS");const wb=new ExcelJS.Workbook();await wb.xlsx.load(Uint8Array.from(atob(s.data().b64),c=>c.charCodeAt(0)).buffer);return tplRead(wb)}
 function gridHtml(d){if(d.tpl)return tplHtml(d);const{ws,a,dm,mo}=d,[Y,M]=mo.split("-").map(Number),fri=k=>new Date(Y,M-1,k).getDay()===5,days=Array.from({length:dm},(_,i)=>i+1),n=ws.length;
 const W=[60,200,108,...days.map(()=>36),84,55,60,248,124,96,70];
 let h='<table id="gt" style="width:'+W.reduce((s,x)=>s+x,0)+'px"><colgroup>'+W.map(w=>'<col style="width:'+w+'px">').join("")+'</colgroup><thead><tr><th class="s1">ID</th><th class="s2">Name of employee</th><th class="s3" style="text-align:left">iD/PASSPORT</th>'+days.map(k=>'<th'+(fri(k)?' style="background:#FFC000"':"")+'>'+k+'</th>').join("")+'<th style="background:#FFC000">over time</th><th>Shift</th><th>AREA</th><th>Supervisor</th><th>Department</th><th>expiry date</th><th>IQAMA</th></tr></thead><tbody>';
 ws.forEach((x,i)=>{const r=a[mo+"_"+x.id]||{},at=c=>d.edit?' data-a="pick" data-w="'+esc(x.id)+'" data-c="'+c+'"':"",st=iqS(x.iqama);
-h+='<tr><td class="s1" style="font-size:14px"'+at("sn")+'>'+esc(x.sn??(i+1))+'</td><td class="s2" style="background:'+esc(x.bc||"#9DC3E6")+'"'+at("name")+'>'+esc(x.name)+'</td><td class="s3"'+at("id")+'>'+esc(x.id)+'</td>';
+h+='<tr data-r="'+esc(x.id)+'"><td class="s1" style="font-size:14px"'+at("sn")+'>'+esc(x.sn??(i+1))+'</td><td class="s2" style="background:'+esc(x.bc||"#9DC3E6")+'"'+at("name")+'>'+esc(x.name)+'</td><td class="s3"'+at("id")+'>'+esc(x.id)+'</td>';
 days.forEach(k=>{const v=r["d"+k]??"",bg=r["c"+k]||CC[v]||(fri(k)?"#FFC000":"");h+='<td'+(bg?' style="background:'+bg+'"':"")+at("d"+k)+'>'+esc(v)+'</td>'});
 h+='<td style="background:#FFFF00"'+at("ot")+'>'+esc(otShow(d,x,r))+'</td><td'+at("shift")+'>'+esc(x.shift||"")+'</td><td'+at("area")+'>'+esc(x.area??"")+'</td><td style="text-align:left"'+at("sup")+'>'+esc(x.sup??"")+'</td><td style="background:'+esc(x.tc||"#A9D18E")+'"'+at("tot")+'>'+esc(x.tot??"")+'</td><td'+at("iqama")+'>'+esc(x.iqama||"")+'</td><td class="'+(st==="Valid"?"iv":"ie")+'">'+st+'</td></tr>'});
 const hrs=days.map(k=>ws.reduce((s,x)=>{const v=(a[mo+"_"+x.id]||{})["d"+k];return s+(isNum(v)?Number(v):0)},0));
@@ -658,17 +664,60 @@ h+=row("h","Actual working hours",eh,ws.reduce((s,x)=>s+(Number(otShow(d,x,a[mo+
 h+='<tr><td colspan="'+(10+dm)+'" class="nb" style="height:24px"></td></tr>';
 LEG.forEach(l0=>{const l=l0[0]===1?[1,l0[1],String(hrsOf(coOf(d.co),mo)),l0[3]]:l0;h+='<tr><td class="s1">'+l[0]+'</td><td class="s2">'+l[1]+'</td><td class="s3" style="background:'+l[3]+'">'+l[2]+'</td><td colspan="'+(7+dm)+'" class="nb"></td></tr>'});
 return h+'</tbody></table>'}
-function paintSel(){$$("#gt td[data-c]").forEach(t=>t.classList.toggle("sel",!!sel&&t.dataset.w===sel.w&&t.dataset.c===sel.c))}
-function renderGrid(){const g=$("#gw"),l=g.scrollLeft,t=g.scrollTop;g.innerHTML=gridHtml(sh);g.scrollLeft=l;g.scrollTop=t;paintSel()}
-async function refresh(){if($("#sv").hidden)return;sh=await buildSheet(vm);renderGrid()}
-$("#mp").onchange=e=>{if(!e.target.value)return;vm=e.target.value;sel=null;$("#edb").hidden=true;refresh().catch(x=>toast(fail(x)))};
-function openEd(w,c){const x=sh.ws.find(z=>z.id===w);if(!x)return;sel={w,c};paintSel();
+/* ms = every selected cell, sel = the active one, anc/end = the corners of the last range */
+let ms=new Set(),anc=null,end=null,multi=false,undo=null;const ck=(w,c)=>w+"|"+c,tk=t=>ck(t.dataset.w,t.dataset.c),many=()=>ms.size>1;
+const gCell=k=>$$("#gw #gt td[data-c]").find(t=>tk(t)===k);
+function paintSel(){if(!sel){ms.clear();anc=end=null}$$("#gw #gt td[data-c]").forEach(t=>{const k=tk(t);t.classList.toggle("ms",ms.size>1&&ms.has(k));t.classList.toggle("sel",!!sel&&t.dataset.w===sel.w&&t.dataset.c===sel.c)})}
+function selRange(a,b,add){const A0=gCell(a),B0=gCell(b);if(!A0||!B0)return;const R=fRows().filter(t=>!t.hidden),i=R.indexOf(A0.parentNode),j=R.indexOf(B0.parentNode),x=fX(A0),y=fX(B0);if(!add)ms.clear();
+R.slice(Math.min(i,j),Math.max(i,j)+1).forEach(tr=>[...tr.cells].forEach(t=>{const q=fX(t);if(t.dataset.c&&q>=Math.min(x,y)&&q<=Math.max(x,y))ms.add(tk(t))}));anc=a;end=b;edMany()}
+/* the editor under the sheet when several cells are selected */
+function edMany(){if(!many()){if(ms.size===1){const[w,c]=[...ms][0].split("|");openEd(w,c)}return}
+const L=[...ms].map(k=>k.split("|")),days=L.every(z=>/^d\d+$/.test(z[1])),one=L.every(z=>z[1]===L[0][1])?L[0][1]:"",can=days||["ot","shift","area","sup","tot","iqama"].includes(one),i=$("#edv");
+paintSel();$("#edl").textContent="محدد "+ms.size+" خانة"+(can?"":" · يمكنك تلوينها فقط");i.type=one==="iqama"?"date":one==="ot"?"number":"text";i.value="";selV="";i.disabled=!can;i.setAttribute("list",days?"codes":"");
+$("#edc").innerHTML=(days?[String(hrsOf(coOf(sh.co),sh.mo)),...CODES]:one==="shift"?["Day","Night"]:[]).map(v=>'<button data-a="edc" data-v="'+v+'">'+v+'</button>').join("")+(days?'<button data-a="edc" data-v="">'+T("clr")+'</button>':"")+colBtn(L.some(z=>colKey(z[1])));
+$("#edp").hidden=true;$("#edwb").hidden=true;$("#edb").hidden=false}
+const colKey=c=>/^d\d+$/.test(c)?"c"+c.slice(1):c==="name"?(sh.tpl?"cn":"bc"):c==="tot"&&!sh.tpl?"tc":"";
+const colBtn=ok=>ok?'<button class="pbt" data-a="pal"><span class="pdot"></span> لون الخلية ▾</button>':"";
+/* writes the same value or colour to all selected cells: one record per worker, remembered so it can be taken back */
+async function putMany(f){const U={};for(const k of ms){const[w,c]=k.split("|"),x=sh.ws.find(z=>z.id===w);if(!x)continue;const o=f(c,x);if(!o)continue;const day=/^(d|c|l|ot|cn)\d*$/.test(Object.keys(o)[0])&&!("tc"in o)&&!("bc"in o),id=day?"att/"+sh.mo+"_"+w:"workers/"+w;U[id]=Object.assign(U[id]||{},o)}
+const ids=Object.keys(U);if(!ids.length)return;await writeSet(U,true)}
+async function writeSet(U,keep){const ids=Object.keys(U),CH=(role==="admin"||role==="it")?300:4,mem=id=>{const[c,k]=id.split("/");return c==="att"?sh.a[k]||(sh.a[k]={}):sh.ws.find(z=>z.id===k)||{}},back={},mo=sh.mo;
+for(const id of ids){const m=mem(id);back[id]={};for(const k in U[id])back[id][k]=m[k]===undefined?null:m[k]}
+let done=[];try{for(let i=0;i<ids.length;i+=CH){const b=writeBatch(db),p=ids.slice(i,i+CH);p.forEach(id=>{const[c,k]=id.split("/");b.set(doc(db,c,k),Object.fromEntries(Object.entries(U[id]).map(([q,v])=>[q,v===null?deleteField():v])),{merge:true})});await b.commit();done.push(...p)}}catch(e){toast(fail(e))}
+if(sh.mo!==mo)return;for(const id of done){const m=mem(id);for(const k in U[id])if(U[id][k]===null)delete m[k];else m[k]=U[id][k]}
+if(done.length)undo=keep?{mo,co:sh.co,U:Object.fromEntries(done.map(id=>[id,back[id]])),n:ms.size}:null;$("#edu").hidden=!undo;renderGrid()}
+/* a typed value for a cell; null means "leave this cell out" */
+const cellVal=(c,v)=>{if(/^d\d+$/.test(c)){const n=c.slice(1);v=isNum(v)?v:v.toUpperCase();return{[c]:v||null,["c"+n]:null,...(isNum(v)?{}:{["l"+n]:null})}}
+if(c==="ot")return v===""?{ot:null}:isFinite(Number(v))?{ot:Number(v)}:null;
+if(c==="shift"){const q=v.toLowerCase();return q==="day"?{shift:"Day"}:q==="night"?{shift:"Night"}:null}
+if(c==="iqama")return v&&!/^\d{4}-\d{2}-\d{2}$/.test(v)?null:{iqama:v||null};
+if(c==="area"||c==="sup")return{[c]:v||null};if(c==="tot")return{tot:v===""?null:isFinite(Number(v))?Number(v):v};return null};
+/* ---------- the sheet as a filter table (like Excel): it only changes what is shown, nothing is saved ---------- */
+let flt={},srt=null,fv=null;const EMPTY="(فارغ)";
+const fRows=()=>$$("#gw #gt tr[data-r]"),fHead=()=>{const h=$("#gw #gt tr[data-h]")||$("#gw #gt thead tr");return h?[...h.cells]:[]},fX=t=>+(t.dataset.x||t.cellIndex+1),fCell=(tr,x)=>[...tr.cells].find(t=>fX(t)===x);
+const fVal=t=>{const v=t?t.textContent.trim():"";return v===""?EMPTY:v},fCol=t=>t?getComputedStyle(t).backgroundColor:"";
+const fOk=(tr,skip)=>Object.keys(flt).every(k=>{if(+k===skip)return true;const f=flt[k],t=fCell(tr,+k);return(!f.v||f.v.has(fVal(t)))&&(!f.c||f.c.has(fCol(t)))});
+const fCmp=(a,b)=>{if(a===EMPTY||b===EMPTY)return a===b?0:a===EMPTY?1:-1;const x=Number(a),y=Number(b);return isFinite(x)&&isFinite(y)?x-y:String(a).localeCompare(String(b),undefined,{numeric:true})};
+function fReset(){flt={};srt=null;fv=null}
+/* again = the filter itself changed; after an edit the rows stay where they are, like Excel */
+function fApply(again){const R=fRows();if(again||!fv){const o=R.map(t=>t.dataset.r);fv={hide:new Set(R.filter(t=>!fOk(t)).map(t=>t.dataset.r)),ord:o};
+if(srt){const V={};R.forEach(t=>V[t.dataset.r]=fVal(fCell(t,srt.x)));fv.ord=o.map((id,i)=>[id,i]).sort((a,b)=>{const p=V[a[0]],q=V[b[0]],e=p===EMPTY||q===EMPTY;return fCmp(p,q)*(e?1:srt.d)||a[1]-b[1]}).map(z=>z[0])}}
+R.forEach(t=>t.hidden=fv.hide.has(t.dataset.r));
+if(srt){const M=Object.fromEntries(R.map(t=>[t.dataset.r,t])),ids=[...fv.ord.filter(i=>M[i]),...R.map(t=>t.dataset.r).filter(i=>!fv.ord.includes(i))],slots=R.map(t=>{const c=document.createComment("");t.replaceWith(c);return c});slots.forEach((c,i)=>c.replaceWith(M[ids[i]]))}
+for(const t of fHead()){const x=fX(t);if(!t.textContent.trim())continue;const b=document.createElement("button"),on=!!flt[x]||!!(srt&&srt.x===x);b.className="fb"+(on?" on":"");b.dataset.a="fopen";b.dataset.k=x;b.setAttribute("aria-label","فلتر "+t.textContent.trim());b.textContent=srt&&srt.x===x&&!flt[x]?(srt.d>0?"▲":"▼"):"▾";t.classList.add("fh");t.append(b)}
+const on=Object.keys(flt).length||srt,n=R.length-R.filter(t=>t.hidden).length;$("#fbar").hidden=!on;$("#fbt").textContent="يظهر "+n+" من "+R.length+" عامل · الإجماليات لكل العمال"}
+function renderGrid(){const g=$("#gw"),l=g.scrollLeft,t=g.scrollTop;g.innerHTML=gridHtml(sh);fApply();g.scrollLeft=l;g.scrollTop=t;paintSel();
+g.querySelectorAll("#gt td[style*=background]").forEach(t=>{const m=t.style.backgroundColor.match(/\d+/g);if(m&&m[0]*.299+m[1]*.587+m[2]*.114<110)t.style.color="#fff"})}
+async function refresh(){if($("#sv").hidden)return;sh=await buildSheet(vm);fv=null;renderGrid()}
+$("#mp").onchange=e=>{if(!e.target.value)return;vm=e.target.value;sel=null;fReset();$("#edb").hidden=true;refresh().catch(x=>toast(fail(x)))};
+let selV="";
+function openEd(w,c){const x=sh.ws.find(z=>z.id===w);if(!x)return;sel={w,c};ms=new Set([ck(w,c)]);anc=end=ck(w,c);paintSel();$("#edwb").hidden=false;$("#pal").hidden=true;
 const isDay=/^d\d+$/.test(c),r=sh.a[sh.mo+"_"+w]||{},HD={sn:"ID",name:"Name of employee",id:"iD/PASSPORT",ot:"over time",shift:"Shift",area:"AREA",sup:"Supervisor",tot:"Department",iqama:"expiry date"};
 let val="",type="text",chips=[],sw=null;
 if(isDay){val=r[c]||"";chips=[String(hrsOf(coOf(sh.co),sh.mo)),...CODES];sw="c"+c.slice(1)}else if(c==="ot"){val=r.ot??"";type="number"}else if(c==="iqama"){val=x.iqama||"";type="date"}else if(c==="shift"){val=x.shift||"";chips=["Day","Night"]}else{val=x[c]??"";if(c==="name")sw="bc";if(c==="tot")sw="tc"}
 $("#edl").textContent=x.name+" · "+(isDay?sh.mo+"-"+pad(c.slice(1)):HD[c]);
-const i=$("#edv");i.type=type;i.value=val;i.disabled=c==="id";i.setAttribute("list",isDay?"codes":"");
-$("#edc").innerHTML=chips.map(v=>'<button data-a="edc" data-v="'+v+'">'+v+'</button>').join("")+(isDay?'<button data-a="edc" data-v="">'+T("clr")+'</button>':"")+(sw?PAL.map(p=>'<button class="sw" data-a="edsw" data-k="'+sw+'" data-v="'+p+'" style="background:'+p+'" aria-label="'+p+'"></button>').join(""):"");
+const i=$("#edv");i.type=type;i.value=val;selV=i.value;i.disabled=c==="id";i.setAttribute("list",isDay?"codes":"");
+$("#edc").innerHTML=chips.map(v=>'<button data-a="edc" data-v="'+v+'">'+v+'</button>').join("")+(isDay?'<button data-a="edc" data-v="">'+T("clr")+'</button>':"")+colBtn(!!colKey(c));
 $("#edp").hidden=!(isDay&&isNum(val));$("#edb").hidden=false}
 async function putCell(w,c,raw){const x=sh.ws.find(z=>z.id===w);if(!x)return;let v=String(raw??"").trim();
 try{
@@ -682,12 +731,40 @@ if(c==="shift"){const s=v.toLowerCase();if(s==="day")v="Day";else if(s==="night"
 if(c==="iqama"&&v&&!/^\d{4}-\d{2}-\d{2}$/.test(v))return toast(T("baddate"));
 if(c==="tot"&&v!==""&&isFinite(Number(v)))v=Number(v);
 await setDoc(doc(db,"workers",w),{[c]:v===""?deleteField():v},{merge:true});if(v==="")delete x[c];else x[c]=v}
-renderGrid();openEd(w,c)}catch(e){toast(fail(e))}}
-$("#edv").addEventListener("keydown",e=>{if(e.key==="Enter")A.edok()});
+renderGrid();if(sel&&sel.w===w&&sel.c===c&&!many()&&$("#edv").value===selV)openEd(w,c)}catch(e){toast(fail(e))}}
+/* keyboard in the sheet, like Excel: arrows, Enter and Tab move between cells and save what was typed; typing starts editing */
+function moveSel(dx,dy,ent){if(many()){const v=$("#edv").value;if(v!==selV&&!$("#edv").disabled){selV=v;putMany(c=>cellVal(c,v.trim()));return}if(ent)return}const cur=$$("#gt td[data-c]").find(t=>t.dataset.w===sel.w&&t.dataset.c===sel.c);if(!cur)return;let to=null;
+if(dx){for(let t=cur;(t=dx>0?t.nextElementSibling:t.previousElementSibling)&&!to;)if(t.dataset.c)to=t}
+else for(let tr=cur.parentNode;(tr=dy>0?tr.nextElementSibling:tr.previousElementSibling)&&!to;)if(!tr.hidden)to=[...tr.cells].find(t=>t.dataset.c===sel.c)||null;
+const i=$("#edv"),old={...sel},v=i.value,ch=!i.disabled&&v!==selV,foc=document.activeElement===i;if(!to){if(ch)selV=v,putCell(old.w,old.c,v);return}
+openEd(to.dataset.w,to.dataset.c);if(foc){if(i.disabled)$("#gw").focus();else{i.focus();try{i.select()}catch(e){}}}
+seeCell(to);if(ch)putCell(old.w,old.c,v)}
+/* keep the cell clear of the frozen names and header */
+function seeCell(t){const g=$("#gw"),b=g.getBoundingClientRect(),c=t.getBoundingClientRect(),st=e=>getComputedStyle(e).position==="sticky",own=st(t);let l=b.left,top=b.top;
+for(const x of t.parentNode.cells)if(x!==t&&st(x))l=Math.max(l,x.getBoundingClientRect().right);const h=fHead()[0];if(h&&st(h))top=Math.max(top,h.getBoundingClientRect().bottom);
+if(!own){const R=b.left+g.clientWidth;if(c.left<l)g.scrollLeft-=l-c.left;else if(c.right>R)g.scrollLeft+=c.right-R}
+const B=b.top+g.clientHeight;if(c.top<top)g.scrollTop-=top-c.top;else if(c.bottom>B)g.scrollTop+=c.bottom-B}
+/* mouse: drag over cells, Shift+click for a range, Ctrl+click to add single cells */
+let drag=null,clk={};document.addEventListener("click",e=>{clk=e},true);
+$("#gw").addEventListener("mousedown",e=>{const t=e.target.closest("td[data-c]");if(!t||e.button||e.shiftKey||e.ctrlKey||e.metaKey||multi||!sh||!sh.edit)return;drag={a:tk(t),on:false}});
+$("#gw").addEventListener("mousemove",e=>{if(!drag)return;if(!(e.buttons&1)){drag=null;return}const t=e.target.closest&&e.target.closest("td[data-c]");if(!t)return;const k=tk(t);if(!drag.on&&k===drag.a||drag.last===k)return;if(!drag.on){drag.on=true;const[w,c]=drag.a.split("|");openEd(w,c)}drag.last=k;selRange(drag.a,k)});
+document.addEventListener("mouseup",()=>{if(drag&&drag.on){dragEnd=Date.now()}drag=null});let dragEnd=0;
+document.addEventListener("keydown",e=>{if(!sel||!sh||!sh.edit||$("#sv").hidden||$("#ov").classList.contains("on")||e.ctrlKey||e.metaKey||e.altKey||e.isComposing)return;
+const i=$("#edv"),t=e.target,inE=t===i;if(!inE&&/^(INPUT|SELECT|TEXTAREA)$/.test(t.tagName))return;const btn=t.tagName==="BUTTON";
+if(e.key==="Escape"&&many()){openEd(sel.w,sel.c);return}
+if(e.shiftKey&&/^Arrow/.test(e.key)&&!(inE&&i.value!==selV)){const a=gCell(end||ck(sel.w,sel.c));if(!a)return;e.preventDefault();const dx={ArrowLeft:-1,ArrowRight:1}[e.key]||0,dy={ArrowUp:-1,ArrowDown:1}[e.key]||0;let to=null;
+if(dx){for(let q=a;(q=dx>0?q.nextElementSibling:q.previousElementSibling)&&!to;)if(q.dataset.c)to=q}else for(let tr=a.parentNode;(tr=dy>0?tr.nextElementSibling:tr.previousElementSibling)&&!to;)if(!tr.hidden)to=[...tr.cells].find(q=>q.dataset.c===a.dataset.c)||null;
+if(to){selRange(ck(sel.w,sel.c),tk(to));seeCell(to)}return}
+if(e.key==="Delete"&&!inE&&!btn){if([...ms].every(k=>/\|(d\d+|ot)$/.test(k))){e.preventDefault();putMany(c=>cellVal(c,"")).then(()=>many()?edMany():sel&&openEd(sel.w,sel.c))}return}
+const D={ArrowDown:[0,1],ArrowUp:[0,-1],ArrowLeft:[-1,0],ArrowRight:[1,0],Enter:[0,e.shiftKey?-1:1],Tab:[e.shiftKey?-1:1,0]}[e.key];
+if(D){if(btn&&(e.key==="Enter"||e.key==="Tab"))return;
+/* while a text is being changed, left and right move inside it */
+if(inE&&(e.key==="ArrowLeft"||e.key==="ArrowRight")&&i.value!==selV)return;e.preventDefault();moveSel(D[0],D[1],e.key==="Enter"||e.key==="Tab");return}
+if(!inE&&!btn&&!i.disabled&&e.key.length===1&&e.key!==" "&&!i.disabled&&i.type!=="date"){i.focus();i.value=""}});
 
 /* ---------- Excel export (same look as the original sheet) and import ---------- */
 async function exportSheet(d){try{toast(T("prep"));await lib(EXJS,"ExcelJS");
-if(d.tpl){const x=tplFill(d.tpl,d);d.tpl.wb.calcProperties.fullCalcOnLoad=true;const u=URL.createObjectURL(new Blob([await d.tpl.wb.xlsx.writeBuffer()],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"})),el=document.createElement("a");el.href=u;el.download="attendance-"+d.mo+".xlsx";document.body.appendChild(el);el.click();el.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);try{localStorage.setItem("exp-"+d.mo,"1")}catch(e){}return toast(x.length?"تم التصدير، وعمال غير موجودين في الملف: "+x.length:"تم تصدير الملف")}
+if(d.tpl){const x=tplFill(d.tpl,d);if(!d.tpl.sx.autoFilter){const tx=d.tpl.sx;let z=0;for(let i=d.tpl.hr+1;i<=tx.rowCount;i++)if(tx.getRow(i)._w)z=i;if(z)tx.autoFilter={from:{row:d.tpl.hr,column:1},to:{row:z,column:tx.columnCount}}}d.tpl.wb.calcProperties.fullCalcOnLoad=true;const u=URL.createObjectURL(new Blob([await d.tpl.wb.xlsx.writeBuffer()],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"})),el=document.createElement("a");el.href=u;el.download="attendance-"+d.mo+".xlsx";document.body.appendChild(el);el.click();el.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);try{localStorage.setItem("exp-"+d.mo,"1")}catch(e){}return toast(x.length?"تم التصدير، وعمال غير موجودين في الملف: "+x.length:"تم تصدير الملف")}
 const{ws,a,dm,mo}=d,[Y,M]=mo.split("-").map(Number),n=ws.length,fri=k=>new Date(Y,M-1,k).getDay()===5;
 const wb=new ExcelJS.Workbook(),sx=wb.addWorksheet((coOf(d.co||"apyat").sheet||"APYAT").slice(0,30)),thin={style:"thin",color:{argb:"FF000000"}},bd={top:thin,left:thin,bottom:thin,right:thin};
 const fl=h=>({type:"pattern",pattern:"solid",fgColor:{argb:"FF"+h.replace("#","").toUpperCase()}});
@@ -702,8 +779,9 @@ const vals=[w.sn!==undefined&&w.sn!==""?num(w.sn):i+1,w.name||"",w.id,...Array.f
 const row=sx.addRow(vals);row.height=18;
 for(let c=1;c<=NC;c++){const x=row.getCell(c),k=c-3,v=(k>=1&&k<=dm)?r["d"+k]:undefined;let bg="FFFFFF";
 if(c===2)bg=(w.bc||"#9DC3E6");else if(c===OT)bg="#FFFF00";else if(c===TO)bg=(w.tc||"#A9D18E");else if(k>=1&&k<=dm)bg=r["c"+k]||CC[v]||(fri(k)?"#FFC000":"#FFFFFF");
-x.fill=fl(bg);x.border=bd;x.font={name:c===EX?"Arial Unicode MS":"Calibri",size:c===1?14:(c===EX?10:11),color:{argb:"FF000000"},bold:(k>=1&&k<=dm&&fri(k)&&!CC[v])};
+x.fill=fl(bg);x.border=bd;x.font={name:c===EX?"Arial Unicode MS":"Calibri",size:c===1?14:(c===EX?10:11),color:{argb:isDark(bg)?"FFFFFFFF":"FF000000"},bold:(k>=1&&k<=dm&&fri(k)&&!CC[v])};
 x.alignment={horizontal:(c===SH||c===SU||c===IQ)?(c===IQ?"center":"left"):"center",vertical:"middle"};if(c===EX)x.numFmt="yyyy\\-mm\\-dd;@"}});
+if(n)sx.autoFilter={from:{row:1,column:1},to:{row:n+1,column:NC}};
 const r1=n+2,HH=hrsOf(coOf(d.co||curCo),mo);
 const lab=(r,t)=>{sx.mergeCells("B"+r+":C"+r);const x=sx.getCell("B"+r);x.value=t;x.fill=fl("F8CBAD");x.font={name:"Calibri",size:11,color:{argb:"FF000000"}};x.alignment={horizontal:"center"};x.border=bd;sx.getCell("C"+r).border=bd;sx.getRow(r).height=15.6};
 lab(r1,"Actual working hours");lab(r1+1,"Actual working days");lab(r1+2,"Total number of employees");lab(r1+3,"Number of absences");
@@ -825,13 +903,36 @@ hcimp(){pickXlsx(async f=>{try{await lib(EXJS,"ExcelJS");const wb=new ExcelJS.Wo
 for(let r=2;r<=s.rowCount;r++){const item=String(s.getRow(r).getCell(1).value??"").trim(),qty=Number(s.getRow(r).getCell(2).value);if(String(s.getRow(r).getCell(4).value??"").trim()==="الإجمالي"||!HITEMS.includes(item)||!Number.isInteger(qty)||qty<1)continue;const hr=await addDoc(collection(db,"hcust"),{kind:"req",item,qty,note:String(s.getRow(r).getCell(3).value??"").slice(0,200),by:myId(),name:(me&&me.name)||myId(),t:serverTimestamp()});ids.push(hr.id);n++}
 if(n)ring("hcust",ids[0],"import",ids.slice(0,13));
 toast("تم إرسال "+n+" طلب");await pgDraw()}catch(e){toast(e.code?fail(e):"تعذر قراءة الملف")}})},
-async sheet(b){try{if(b&&b.dataset&&b.dataset.co)curCo=b.dataset.co;if(b&&b.dataset&&b.dataset.m)vm=b.dataset.m==="cur"?ym():b.dataset.m;vm=vm||ym();sh=await buildSheet(vm);sel=null;$("#bsups").hidden=!(role==="admin"||role==="rep");$("#edb").hidden=true;$("#mp").value=vm;$("#bimp").hidden=!sh.edit||role==="acc";$("#bdel").hidden=!(sh.edit&&["admin","it","rep"].includes(role));$("#bdel").textContent="حذف الشيت";$("#breg").hidden=perm(curCo,"reg")!=="edit";$("#svt").textContent=coOf(curCo).sheet||coOf(curCo).name;$("#sv").hidden=false;renderGrid()}catch(e){toast(fail(e))}},
-sclose(){$("#sv").hidden=true;sel=null;$("#edb").hidden=true},
-pick(b){if(sh&&sh.edit)openEd(b.dataset.w,b.dataset.c)},
-async edok(){if(!sel)return;if(sel.c==="id")return toast(T("noedid"));await putCell(sel.w,sel.c,$("#edv").value)},
+async sheet(b){try{if(b&&b.dataset&&b.dataset.co)curCo=b.dataset.co;if(b&&b.dataset&&b.dataset.m)vm=b.dataset.m==="cur"?ym():b.dataset.m;vm=vm||ym();sh=await buildSheet(vm);sel=null;$("#bsups").hidden=!(role==="admin"||role==="rep");$("#edb").hidden=true;$("#mp").value=vm;$("#bimp").hidden=!sh.edit||role==="acc";$("#bdel").hidden=!(sh.edit&&["admin","it","rep"].includes(role));$("#bdel").textContent="حذف الشيت";$("#breg").hidden=perm(curCo,"reg")!=="edit";$("#svt").textContent=coOf(curCo).sheet||coOf(curCo).name;$("#sv").hidden=false;fReset();renderGrid()}catch(e){toast(fail(e))}},
+sclose(){undo=null;$("#edu").hidden=true;$("#pal").hidden=true;multi=false;$("#edmb").classList.remove("on");$("#edmb").textContent="تحديد أكثر من خلية";$("#sv").hidden=true;sel=null;$("#edb").hidden=true},
+fopen(b){const x=+b.dataset.k,f=flt[x]||{},R=fRows().filter(t=>fOk(t,x)),n={},cs={};R.forEach(t=>{const c=fCell(t,x),v=fVal(c),k=fCol(c);n[v]=(n[v]||0)+1;cs[k]=(cs[k]||0)+1});
+const V=Object.keys(n).sort(fCmp),K=Object.keys(cs),ttl=b.parentNode.textContent.replace(/[▾▲▼]$/,"").trim();
+show('<h2 style="margin-top:0;direction:ltr;text-align:center">'+esc(ttl)+'</h2><div class="acts"><button class="btn g" data-a="fsort" data-k="'+x+'" data-d="1">ترتيب تصاعدي ▲</button><button class="btn g" data-a="fsort" data-k="'+x+'" data-d="-1">ترتيب تنازلي ▼</button></div>'+
+(K.length>1?'<label>اللون</label><div class="chp" id="fcs">'+K.map(k=>'<button class="fsw'+(f.c&&f.c.has(k)?" on":"")+'" data-a="fcol" data-v="'+esc(k)+'" style="background:'+esc(k)+'" aria-label="لون">'+cs[k]+'</button>').join("")+'</div>':"")+
+'<input id="fq" placeholder="ابحث" autocomplete="off"><div id="fls"><label class="fi"><input type="checkbox" id="fall"> <b>تحديد الكل</b></label>'+V.map(v=>'<label class="fi"><input type="checkbox" data-v="'+esc(v)+'"'+(!f.v||f.v.has(v)?" checked":"")+'> <span dir="auto">'+esc(v)+'</span> <small class="lock">'+n[v]+'</small></label>').join("")+'</div><div class="acts"><button class="btn g" data-a="fclr" data-k="'+x+'">مسح الفلتر</button><button class="btn" data-a="fgo" data-k="'+x+'">تطبيق</button></div>');
+const L=()=>$$("#fls [data-v]").filter(i=>!i.parentNode.hidden),all=$("#fall"),upd=()=>{const l=L(),c=l.filter(i=>i.checked).length;all.checked=!!l.length&&c===l.length;all.indeterminate=c>0&&c<l.length};
+all.onchange=()=>L().forEach(i=>i.checked=all.checked);$("#fls").addEventListener("change",e=>{if(e.target!==all)upd()});
+/* like Excel: searching leaves only the found values ticked */
+$("#fq").oninput=e=>{const q=e.target.value.trim().toLowerCase();$$("#fls [data-v]").forEach(i=>{const m=!q||i.dataset.v.toLowerCase().includes(q);i.parentNode.hidden=!m;i.checked=q?m:!f.v||f.v.has(i.dataset.v)});upd()};
+$("#fq").onkeydown=e=>{if(e.key==="Enter")A.fgo({dataset:{k:x}})};upd()},
+fcol(b){b.classList.toggle("on")},
+fgo(b){const x=+b.dataset.k,I=$$("#fls [data-v]"),v=I.filter(i=>i.checked).map(i=>i.dataset.v),c=$$("#fcs .on").map(z=>z.dataset.v);if(!v.length)return toast("اختر قيمة واحدة على الأقل");const f={};if(v.length<I.length)f.v=new Set(v);if(c.length)f.c=new Set(c);if(f.v||f.c)flt[x]=f;else delete flt[x];A.fdone()},
+fclr(b){const x=+b.dataset.k;delete flt[x];if(srt&&srt.x===x)srt=null;A.fdone()},
+fsort(b){srt={x:+b.dataset.k,d:+b.dataset.d};A.fdone()},
+fnone(){fReset();A.fdone()},
+fdone(){hide();sel=null;$("#edb").hidden=true;fv=null;renderGrid();$("#gw").scrollTop=0},
+pick(b){if(!sh||!sh.edit||Date.now()-dragEnd<60)return;const k=ck(b.dataset.w,b.dataset.c);
+if(clk.shiftKey&&sel)return selRange(ck(sel.w,sel.c),k);
+if((clk.ctrlKey||clk.metaKey||multi)&&sel){if(ms.has(k)&&many()){ms.delete(k);if(ck(sel.w,sel.c)===k){const[w,c]=[...ms][0].split("|");sel={w,c}}}else ms.add(k);end=k;return many()?edMany():openEd(sel.w,sel.c)}
+openEd(b.dataset.w,b.dataset.c)},
+edm(b){multi=!multi;b.classList.toggle("on",multi);b.textContent=multi?"✓ اضغط على الخلايا":"تحديد أكثر من خلية";if(!multi&&sel)openEd(sel.w,sel.c)},
+async edun(){if(!undo||undo.mo!==sh.mo||undo.co!==sh.co)return;const u=undo;undo=null;await writeSet(u.U,false);if(sel&&!many())openEd(sel.w,sel.c);toast("تم التراجع")},
+pal(){const p=$("#pal");if(!p.hidden){p.hidden=true;return}const b=h=>'<button class="pc" data-a="edsw" data-v="'+h+'" style="background:'+h+'" title="'+h+'" aria-label="'+h+'"></button>',used=[...new Set(fRows().flatMap(t=>[...t.cells]).map(t=>t.style.backgroundColor).filter(Boolean).map(q=>{const m=q.match(/\d+/g);return m?"#"+m.slice(0,3).map(z=>(+z).toString(16).padStart(2,"0")).join("").toUpperCase():""}).filter(Boolean))].slice(0,10);
+p.innerHTML='<button class="pn" data-a="edsw" data-v="">بلا لون</button><small>ألوان النسق</small><div class="pg">'+PGRID.map(q=>q.map(b).join("")).join("")+'</div><small>ألوان قياسية</small><div class="pg">'+PSTD.map(b).join("")+'</div>'+(used.length?'<small>ألوان موجودة في الشيت</small><div class="pg">'+used.map(b).join("")+'</div>':"")+'<label class="pn">ألوان أخرى <input type="color" id="palx" value="#5B9BD5"></label>';p.hidden=false;$("#palx").onchange=e=>A.edsw({dataset:{v:e.target.value.toUpperCase()}})},
+async edok(){if(!sel)return;if(sel.c==="id")return toast(T("noedid"));if(many()){const v=$("#edv").value.trim();if($("#edv").disabled)return;if(!Object.keys(cellVal([...ms][0].split("|")[1],v)||{}).length)return toast("القيمة غير صحيحة لهذه الخانات");await putMany(c=>cellVal(c,v));edMany();return}await putCell(sel.w,sel.c,$("#edv").value)},
 async edc(b){$("#edv").value=b.dataset.v;await A.edok()},
-async edsw(b){if(sel)await putCell(sel.w,b.dataset.k,b.dataset.v)},
-edno(){sel=null;paintSel();$("#edb").hidden=true},
+async edsw(b){if(!sel)return;const v=b.dataset.v;$("#pal").hidden=true;await putMany(c=>{const k=colKey(c);return k?{[k]:v||(k==="bc"||k==="tc"||sh.tpl?"#FFFFFF":null)}:null})},
+edno(){$("#pal").hidden=true;sel=null;paintSel();$("#edb").hidden=true},
 edw(){if(sel)A.wk({dataset:{w:sel.w}})},
 edp(){if(sel)A.proof({dataset:{w:sel.w,d:sel.c.slice(1)}})},
 imp(){$("#xf").click()},
@@ -843,7 +944,7 @@ const base=Date.now(),have=new Set(sh.ws.map(x=>x.id)),u=imp.rows,CH=(role==="ad
 for(let i=0;i<u.length;i+=CH){const b=writeBatch(db);u.slice(i,i+CH).forEach((e,j)=>{const wo={...e.w};
 if(!have.has(e.id)){wo.id=e.id;wo.company=curCo;wo.role="worker";wo.created=base+i+j;if(!wo.name)wo.name=e.id;if(!wo.shift)wo.shift="Day"}
 if(Object.keys(wo).length)b.set(doc(db,"workers",e.id),wo,{merge:true});
-const ao={...e.d};if(e.ot!==null&&(imp.mo<NEWMO||e.ot!==0&&e.ot!==otShow({mo:imp.mo,co:curCo},{...(sh.ws.find(z=>z.id===e.id)||{}),...e.w},{...(sh.a[imp.mo+"_"+e.id]||{}),...e.d,ot:undefined})))ao.ot=e.ot;if(Object.keys(ao).length)b.set(doc(db,"att",imp.mo+"_"+e.id),ao,{merge:true})});await b.commit()}
+const ao={...e.d};if(e.ot!==null&&(imp.mo<NEWMO||e.ot!==0&&e.ot!==otShow({mo:imp.mo,co:curCo},{...(sh.ws.find(z=>z.id===e.id)||{}),...e.w},{...(sh.a[imp.mo+"_"+e.id]||{}),...e.d,ot:undefined})))ao.ot=e.ot;if(Object.keys(ao).length){const od=sh.a[imp.mo+"_"+e.id]||{};for(const k in od)if(/^c(n|\d+)$/.test(k)&&!(k in ao))ao[k]=deleteField();b.set(doc(db,"att",imp.mo+"_"+e.id),ao,{merge:true})}});await b.commit()}
 hide();toast(T("impdone"));await refresh()}catch(e){toast(fail(e))}},
 xl(){if(sh)exportSheet(sh)},
 async xlprev(){try{exportSheet(await buildSheet($("#pb").dataset.m))}catch(e){toast(fail(e))}},

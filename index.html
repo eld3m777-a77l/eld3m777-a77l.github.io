@@ -74,7 +74,7 @@ body:not(.m) #padw.mg{display:none}body.m #padw{display:none}
 #sv{position:fixed;inset:0;background:var(--bg);z-index:6;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top,0px)}
 .svb{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:10px 12px;border-bottom:1px solid var(--ln);background:var(--sf)}
 .svb .btn{padding:8px 12px;font-size:14px}.svb input{width:auto;margin:0;padding:8px}
-#gw{flex:1;overflow:auto;direction:ltr;background:#fff;-webkit-overflow-scrolling:touch}
+#gw{outline:0;flex:1;overflow:auto;direction:ltr;background:#fff;-webkit-overflow-scrolling:touch}
 #gt{border-collapse:separate;border-spacing:0;table-layout:fixed;font:13px/1.2 Calibri,Carlito,"Segoe UI",Arial,sans-serif;color:#000;background:#fff}
 #gt th,#gt td{border-right:1px solid #000;border-bottom:1px solid #000;padding:0 3px;height:24px;text-align:center;white-space:nowrap;background:#fff;overflow:hidden;text-overflow:ellipsis}
 #gt tr>:first-child{border-left:1px solid #000}
@@ -82,9 +82,13 @@ body:not(.m) #padw.mg{display:none}body.m #padw{display:none}
 #gt thead th:first-child{font-size:14px}
 #gt .s1{position:sticky;left:0;z-index:2}#gt .s2{position:sticky;left:60px;z-index:2}#gt .s3{position:sticky;left:260px;z-index:2}
 #gt thead .s1,#gt thead .s2,#gt thead .s3{z-index:4}
+#gt tr[data-h]>td{position:sticky;top:0;z-index:3;font-weight:700}#gt td.fh,#gt th.fh{padding-right:15px}#gt .fb{position:absolute;right:0;top:0;bottom:0;width:15px;padding:0;border:0;background:rgba(255,255,255,.55);color:#000;font-size:11px;line-height:1;cursor:pointer}#gt .fb.on{background:#c8541a;color:#fff}
+#fbar{display:flex;align-items:center;gap:10px;padding:6px 12px;background:var(--sf);font-size:14px}#fbar[hidden]{display:none}#fbar span{flex:1}#fls{max-height:38vh;overflow:auto;border:1px solid var(--ln);border-radius:12px;padding:6px 12px;margin-bottom:12px}.fi{display:flex;align-items:center;gap:8px;padding:6px 0;margin:0;cursor:pointer}.fi[hidden]{display:none}.fi input{width:20px;height:20px;margin:0;flex:none}.fsw{min-width:44px;height:34px;color:#000!important;border:1px solid #888!important}.fsw.on{outline:3px solid #2f80ed}
 #gt td[data-c]{cursor:pointer}#gt td.sel{outline:3px solid #2f80ed;outline-offset:-3px}
 #gt .sl{background:#F8CBAD;font-weight:600}#gt .sm{background:#DDEBF7}#gt .nb{border:0!important;background:#fff}
 #gt .iv{background:#C6EFCE;color:#006100}#gt .ie{background:#FFC7CE;color:#9C0006}
+#gt td.ms{box-shadow:inset 0 0 0 100px rgba(47,128,237,.28);outline:1px solid #2f80ed;outline-offset:-1px}#gt td.ms.sel{box-shadow:none;outline:3px solid #2f80ed;outline-offset:-3px}#gt td[data-c]{user-select:none;-webkit-user-select:none}
+#edb{position:relative}#pal{position:absolute;bottom:calc(100% + 6px);inset-inline-start:12px;z-index:5;width:290px;max-width:calc(100% - 24px);max-height:60vh;overflow:auto;background:var(--sf);border:1px solid var(--ln);border-radius:14px;padding:12px;box-shadow:0 12px 34px rgba(0,0,0,.35)}#pal[hidden]{display:none}#pal small{display:block;margin:10px 0 5px;color:var(--mu)}.pg{display:grid;grid-template-columns:repeat(10,1fr);gap:3px;direction:ltr}.pc{aspect-ratio:1;border:1px solid rgba(128,128,128,.6);border-radius:3px;padding:0;cursor:pointer}.pc:hover{outline:2px solid #f28c28}.pn{display:flex;align-items:center;justify-content:space-between;width:100%;margin:8px 0 0;padding:8px 10px;border:1px solid var(--ln);border-radius:10px;background:none;color:inherit;font:inherit;cursor:pointer}#pal>.pn:first-child{margin-top:0}#palx{width:44px;height:28px;padding:0;margin:0;border:0}.pdot{display:inline-block;width:14px;height:14px;border-radius:4px;background:conic-gradient(#ff0000,#ffff00,#00b050,#00b0f0,#7030a0,#ff0000);vertical-align:-2px}
 #edb{padding:10px 12px calc(10px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--ln);background:var(--sf)}
 #edl{font-weight:700;margin-bottom:6px}.edr{display:flex;gap:8px}.edr input{margin:0}.edr .btn{padding:8px 14px}
 .chp{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.chp button{border:1px solid var(--ln);border-radius:999px;padding:6px 12px;background:var(--bg);color:var(--tx);font:inherit;cursor:pointer}
@@ -295,13 +299,15 @@ body.rp .cam::after{display:none}
 <button class="btn" data-a="reg" id="breg" data-i="addw"></button>
 <input type="file" id="xf" accept=".xlsx,.xls,.csv" hidden>
 </div>
-<div id="gw"></div>
+<div id="fbar" hidden><span id="fbt"></span><button class="btn g" data-a="fnone">إلغاء الفلتر</button></div>
+<div id="gw" tabindex="-1"></div>
 <div id="edb" hidden>
+<div id="pal" hidden></div>
 <div id="edl"></div>
 <div class="edr"><input id="edv" autocomplete="off"><button class="btn" data-a="edok" data-i="save"></button></div>
 <datalist id="codes"><option value="A"><option value="REP"><option value="OFF"><option value="HL"><option value="UM"><option value="S3"><option value="SV"><option value="HM"></datalist>
 <div class="chp" id="edc"></div>
-<div class="chp"><button data-a="edw" data-i="wdat"></button><button data-a="edp" id="edp" hidden data-i="pimg"></button><button data-a="edno" data-i="hidx"></button></div>
+<div class="chp"><button data-a="edm" id="edmb">تحديد أكثر من خلية</button><button data-a="edun" id="edu" hidden>↶ تراجع</button><button data-a="edw" id="edwb" data-i="wdat"></button><button data-a="edp" id="edp" hidden data-i="pimg"></button><button data-a="edno" data-i="hidx"></button></div>
 </div>
 </div>
 
