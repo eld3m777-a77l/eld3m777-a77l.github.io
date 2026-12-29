@@ -64,6 +64,10 @@ cswap:["تبديل الكاميرا", "Switch camera", "کیمرہ بدلیں", 
 lhrs:["ساعات عمل العامل في اليوم حسب الاتفاق معه (للراتب فقط)", "Worker's agreed daily hours (salary only)", "ورکر کے طے شدہ روزانہ گھنٹے (صرف تنخواہ کے لیے)", "কর্মীর চুক্তির দৈনিক ঘণ্টা (শুধু বেতনের জন্য)", "कर्मचारी के तय दैनिक घंटे (केवल वेतन के लिए)", "कामदारको सहमत दैनिक घण्टा (तलबका लागि मात्र)", "Согласованные часы работника в день (только для зарплаты)"],
 rem:["تمت إزالتك من النظام، تواصل مع الإدارة","You have been removed from the system, contact management","آپ کو سسٹم سے ہٹا دیا گیا ہے، انتظامیہ سے رابطہ کریں","আপনাকে সিস্টেম থেকে সরিয়ে দেওয়া হয়েছে, ম্যানেজমেন্টের সাথে যোগাযোগ করুন","आपको सिस्टम से हटा दिया गया है, प्रबंधन से संपर्क करें","तपाईंलाई प्रणालीबाट हटाइएको छ, व्यवस्थापनसँग सम्पर्क गर्नुहोस्","Вы удалены из системы, обратитесь к администрации"],
 inst:["تثبيت التطبيق على الجهاز","Install the app on this device","ایپ کو ڈیوائس پر انسٹال کریں","অ্যাপটি ডিভাইসে ইনস্টল করুন","ऐप को डिवाइस पर इंस्टॉल करें","एपलाई डिभाइसमा इन्स्टल गर्नुहोस्","Установить приложение на устройство"],
+rmt:["تذكير البصمة", "Check-in reminder", "حاضری کی یاد دہانی", "হাজিরার রিমাইন্ডার", "हाज़िरी का रिमाइंडर", "हाजिरी सम्झाउने", "Напоминание об отметке"],
+rms:["يصلك تنبيه قبل بداية دوامك بربع ساعة وعند نهايته، ولا يصل إذا كنت قد بصمت", "You get an alert 15 minutes before your shift and when it ends, unless you have already checked in or out", "ڈیوٹی سے 15 منٹ پہلے اور ختم ہونے پر اطلاع آئے گی، اگر آپ نے حاضری نہ لگائی ہو", "ডিউটির ১৫ মিনিট আগে ও শেষে নোটিফিকেশন আসবে, আগেই হাজিরা দিলে আসবে না", "ड्यूटी से 15 मिनट पहले और खत्म होने पर सूचना आएगी, यदि आपने हाज़िरी न लगाई हो", "ड्युटीभन्दा १५ मिनेट अघि र सकिँदा सूचना आउँछ, हाजिरी गरिसकेको भए आउँदैन", "Уведомление придёт за 15 минут до смены и в её конце, если вы ещё не отметились"],
+rmc:["تذكير بدون إنترنت (تقويم الجوال)", "Offline reminder (phone calendar)", "بغیر انٹرنیٹ یاد دہانی (فون کیلنڈر)", "ইন্টারনেট ছাড়া রিমাইন্ডার (ফোন ক্যালেন্ডার)", "बिना इंटरनेट रिमाइंडर (फ़ोन कैलेंडर)", "इन्टरनेट बिना सम्झाउने (फोन क्यालेन्डर)", "Напоминание без интернета (календарь)"],
+rmh:["افتح الملف واضغط «إضافة» أو «حفظ» في التقويم. مرة واحدة تكفي، ويعمل بعدها والإنترنت مغلق", "Open the file and tap Add or Save in your calendar. Once is enough; it then works without internet", "فائل کھولیں اور کیلنڈر میں «شامل کریں» دبائیں۔ ایک بار کافی ہے، پھر انٹرنیٹ کے بغیر بھی کام کرے گا", "ফাইল খুলে ক্যালেন্ডারে «যোগ করুন» চাপুন। একবারই যথেষ্ট, এরপর ইন্টারনেট ছাড়াও কাজ করবে", "फ़ाइल खोलें और कैलेंडर में «जोड़ें» दबाएं। एक बार काफी है, फिर बिना इंटरनेट भी चलेगा", "फाइल खोलेर क्यालेन्डरमा «थप्नुहोस्» थिच्नुहोस्। एक पटक पुग्छ, त्यसपछि इन्टरनेट बिना पनि चल्छ", "Откройте файл и нажмите «Добавить» в календаре. Достаточно одного раза, дальше работает без интернета"],
 pnt:["إشعارات الجهاز","Device notifications","ڈیوائس اطلاعات","ডিভাইস নোটিফিকেশন","डिवाइस सूचनाएँ","उपकरण सूचना","Уведомления на устройстве"],
 pnsub:["تصلك الإشعارات على هاتفك والتطبيق مغلق","Get notified on your phone while the app is closed","ایپ بند ہونے پر بھی فون پر اطلاع ملے گی","অ্যাপ বন্ধ থাকলেও ফোনে নোটিফিকেশন আসবে","ऐप बंद होने पर भी फ़ोन पर सूचना मिलेगी","एप बन्द हुँदा पनि फोनमा सूचना आउँछ","Уведомления приходят, даже когда приложение закрыто"],
 pnon:["تفعيل الإشعارات","Turn on notifications","اطلاعات آن کریں","নোটিফিকেশন চালু করুন","सूचनाएँ चालू करें","सूचना खोल्नुहोस्","Включить уведомления"],
@@ -339,17 +343,26 @@ async function pnApi(p,b){const u=auth.currentUser;if(!u)throw new Error("auth")
 async function ring(type,id,ev,ids){try{for(let i=0;i<10;i++)if(!(await pnApi("/send",{type,id,ev,ids})).more)break}catch(e){}}
 const pnSub=async()=>{if(!pnCan())return null;const r=await navigator.serviceWorker.getRegistration();return r?r.pushManager.getSubscription():null};
 const pnKey=()=>Uint8Array.from(atob(VPUB.replace(/-/g,"+").replace(/_/g,"/")),c=>c.charCodeAt(0));
+/* check-in and check-out time of whoever punches, in minutes of the day (the same times used for "late" and "early") */
+const punches=()=>role==="worker"||(!!role&&role!=="admin"&&role!=="ceo"&&role!=="mgr"&&role!=="sup");
+const remT=()=>{if(!punches()||!me)return null;if(role!=="worker")return{i:540,o:1020,l:LI[lang]};const i=me.shift==="Night"?1080:360;return{i,o:Math.round(i+spanH(ym())*60)%1440,l:LI[lang]}};
+/* he has punched: no reminder for this one */
+const remMark=(m,ts)=>{pnSub().then(x=>x&&pnMine()&&pnApi("/mark",{m,d:new Date(ts+108e5).toISOString().slice(0,10)})).catch(()=>{})};
+const remUi=on=>{const p=punches();$("#rmcard").hidden=!p||(on&&!!lsg("calrem",0));$("#rmon").hidden=on;$("#rmrow").hidden=!p};
+$("#rmon").onclick=e=>pnOn(e.currentTarget);
+const calAdd=()=>{const t=remT();if(!t)return;window.open(PUSH+"/cal.ics?i="+t.i+"&o="+t.o+"&l="+t.l,"_blank","noopener");lss("calrem",1);toast(T("rmh"),12000)};
+$("#rmcal").onclick=calAdd;$("#rmcal2").onclick=calAdd;
 const pnMine=()=>lsg("pn",null)===auth.currentUser.uid;
 async function pnUi(){try{const can=pnCan()||pnIos();let on=false;if(can&&auth.currentUser)on=!!(await pnSub())&&pnMine()&&Notification.permission==="granted";
-$("#pnrow").hidden=!can;$("#pncard").hidden=!can||on;const b=$("#pnb");b.dataset.on=on?"1":"";b.textContent=T(on?"pnoff":"pnon")}catch(e){}}
+$("#pnrow").hidden=!can;$("#pncard").hidden=!can||on;remUi(on);const b=$("#pnb");b.dataset.on=on?"1":"";b.textContent=T(on?"pnoff":"pnon")}catch(e){}}
 async function pnOn(b){if(!pnCan())return toast(T("pnios"),9000);b.disabled=true;try{const p=await Notification.requestPermission();if(p!=="granted")return toast(T("pnblk"),7000);
 const r=await Promise.race([navigator.serviceWorker.ready,new Promise((y,n)=>setTimeout(()=>n(new Error("sw")),15000))]);let x=await r.pushManager.getSubscription();if(!x)x=await r.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:pnKey()});
-await pnApi("/sub",{sub:x.toJSON(),hello:1});lss("pn",auth.currentUser.uid);toast(T("pnok"))}catch(e){toast(T("pnerr"),6000)}finally{b.disabled=false;pnUi()}}
+await pnApi("/sub",{sub:x.toJSON(),hello:1,rem:remT()});lss("pn",auth.currentUser.uid);toast(T("pnok"))}catch(e){toast(T("pnerr"),6000)}finally{b.disabled=false;pnUi()}}
 async function pnOff(quiet){try{const x=await pnSub();if(x){await Promise.race([pnApi("/unsub",{endpoint:x.endpoint}).catch(()=>{}),new Promise(y=>setTimeout(y,3000))]);await x.unsubscribe()}}catch(e){}try{localStorage.removeItem("pn")}catch(e){}if(!quiet)toast(T("pnno"));pnUi()}
 /* on every start: keep this device registered with the current role */
-async function pnBoot(){await pnUi();try{const x=await pnSub();if(x&&pnMine()&&Notification.permission==="granted")await pnApi("/sub",{sub:x.toJSON()})}catch(e){}
+async function pnBoot(){await pnUi();try{const x=await pnSub();if(x&&pnMine()&&Notification.permission==="granted")await pnApi("/sub",{sub:x.toJSON(),rem:remT()})}catch(e){}
 try{const g=new URL(location.href).searchParams.get("go");if(g){history.replaceState(null,"",location.pathname);pnGo(g)}}catch(e){}}
-const pnGo=g=>{if(!auth.currentUser||$("#app").hidden||!/^(home|pad|cust|ntf|set)$/.test(g))return;pgReset();go(g)};
+const pnGo=g=>{if(!auth.currentUser||$("#app").hidden||!/^(home|pad|cust|ntf|set|cam)$/.test(g))return;pgReset();go(g)};
 if("serviceWorker"in navigator)navigator.serviceWorker.addEventListener("message",e=>{if(e.data&&e.data.go)pnGo(e.data.go)});
 $("#pnb").onclick=e=>e.currentTarget.dataset.on?pnOff():pnOn(e.currentTarget);$("#pnb2").onclick=e=>pnOn(e.currentTarget);
 onAuthStateChanged(auth,u=>{if(!suppress)handleUser(u)});
@@ -419,7 +432,7 @@ box.innerHTML='<h2>الإشعارات</h2>'+(L.map((n,i)=>'<button class="card r
 box.querySelectorAll("[data-i]").forEach(b=>b.onclick=()=>{const n=L[+b.dataset.i];if(n[3]){const p=document.createElement("p");p.textContent=n[3];b.append(p);b.onclick=null}else go(n[2])})}
 function go(t){const ok={home:staff(),notes:staff()&&role!=="hsv",pad:staff(),cam:role!=="admin"&&!isGM(role),cust:true,ntf:true,set:true};if(role==="sup"){if(t!=="set")t="sup"}else{ok.sup=false;if(!ok[t])t=staff()?"home":"cam"}
 document.body.dataset.sec=t;$$("nav [data-t]").forEach(b=>b.classList.toggle("on",b.dataset.t===t));$$("section").forEach(s=>s.classList.toggle("on",s.id===t));
-t==="cam"?startCam():stopCam();if(t==="set"){myIssues();const uw=role==="worker";$("#ulc").hidden=!role||role==="admin";$("#ulcp").dataset.i=uw?"ulkp":"ulke";$("#ulcp").textContent=T(uw?"ulkp":"ulke")}if(t==="set"||t==="ntf")pnUi();if(t==="cam"){const e=role!=="worker";if(e)epCam();else status();if(role==="rep")repCam();$("#shot").hidden=e&&role!=="rep"}if(t==="cust")custDraw();if(t==="ntf")ntfDraw();if(t==="notes")loadNotes();if(t==="pad"){loadMsgs();drawPrc()}}
+t==="cam"?startCam():stopCam();if(t==="set"){myIssues();const uw=role==="worker";$("#ulc").hidden=!role||role==="admin";$("#ulcp").dataset.i=uw?"ulkp":"ulke";$("#ulcp").textContent=T(uw?"ulkp":"ulke")}if(t==="set"||t==="ntf"||t==="cam")pnUi();if(t==="cam"){const e=role!=="worker";if(e)epCam();else status();if(role==="rep")repCam();$("#shot").hidden=e&&role!=="rep"}if(t==="cust")custDraw();if(t==="ntf")ntfDraw();if(t==="notes")loadNotes();if(t==="pad"){loadMsgs();drawPrc()}}
 $$("nav [data-t]").forEach(b=>b.onclick=()=>go(b.dataset.t));
 $$("#th button").forEach(b=>b.onclick=()=>{$$("#th button").forEach(x=>x.classList.toggle("on",x===b));b.dataset.t==="auto"?document.documentElement.removeAttribute("data-theme"):document.documentElement.dataset.theme=b.dataset.t});
 /* the date line and every other dynamic text are redrawn by relang() */
@@ -467,7 +480,7 @@ try{await sendPunch(p);ok=true}
 catch(e){if(isNetErr(e))break;
 try{ok=await landed(p)}catch(e2){break}
 if(!ok){out.bad.push({mo:p.mo,k:p.k,mode:p.mode,ts:p.ts,code:e.code,msg:e.message});const bl=lsg(BK(),[]);bl.push({mo:p.mo,k:p.k,mode:p.mode,ts:p.ts,code:e.code||""});lss(BK(),bl)}}
-qset(qget().filter(x=>x.ts!==p.ts));if(ok){cacheApply(p);out.sent++}}}
+qset(qget().filter(x=>x.ts!==p.ts));if(ok){cacheApply(p);out.sent++;remMark(p.mode,p.ts)}}}
 finally{flushing=false}
 pendUI();if(quiet){if(out.sent)toast(T("synced"));if(out.bad.length)toast(TF("badn",{n:out.bad.length}),6000)}
 return out}
@@ -509,7 +522,7 @@ async function epPunch(){const b=$("#ep"),say=t=>$("#cs").textContent=t,v=$("#vi
 try{if(!v.videoWidth)return say(T("camnr"));let pos;try{pos=await new Promise((y,n)=>navigator.geolocation.getCurrentPosition(y,n,{enableHighAccuracy:true,timeout:15000}))}catch(e){return say("فعّل الموقع (GPS) ثم أعد البصمة")}const at={lat:pos.coords.latitude,lng:pos.coords.longitude},cv=await live(v);if(typeof cv==="string")return say(cv);const d=await getDesc(cv);if(!d)return say(T("noface"));
 const fr=doc(db,"faces",me.id),f=await getDoc(fr);if(!f.exists())await setDoc(fr,{desc:d,t:serverTimestamp()});else if(dst(d,f.data().desc)>=THRESH)return say(T("nomatch"));
 const th=document.createElement("canvas");th.width=200;th.height=Math.round(cv.height*200/cv.width);th.getContext("2d").drawImage(cv,0,0,th.width,th.height);const img=th.toDataURL("image/jpeg",.55),r=epRef(),o=await getDoc(r);
-const wb=writeBatch(db);wb.set(r,o.exists()?{out:serverTimestamp()}:{by:me.id,name:me.name,in:serverTimestamp()},{merge:true});wb.set(doc(db,"eimg",r.id),o.exists()?{out:img}:{in:img},{merge:true});await wb.commit();await setDoc(doc(db,"eloc",r.id),o.exists()?{out:at}:{in:at},{merge:true});say("تم تسجيل البصمة")}catch(e){say(fail(e))}finally{b.disabled=false;epCam()}}
+const wb=writeBatch(db);wb.set(r,o.exists()?{out:serverTimestamp()}:{by:me.id,name:me.name,in:serverTimestamp()},{merge:true});wb.set(doc(db,"eimg",r.id),o.exists()?{out:img}:{in:img},{merge:true});await wb.commit();await setDoc(doc(db,"eloc",r.id),o.exists()?{out:at}:{in:at},{merge:true});remMark(o.exists()?"out":"in",Date.now());say("تم تسجيل البصمة")}catch(e){say(fail(e))}finally{b.disabled=false;epCam()}}
 $("#shot").onclick=()=>{
 if(role==="rep")return repShot();if(role!=="worker")return toast(T("admn"));
 $("#cs").textContent=T("locating");
