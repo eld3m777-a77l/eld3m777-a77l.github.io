@@ -591,8 +591,9 @@ po+=fr(k)?h:Math.max(0,h-H);pay+=fr(k)?h:Math.max(0,h-wh)}
 const present=wk.filter(on).length,fri=present>20?F.filter(k=>k<=last).length:0;
 /* a number typed in the "over time" column replaces the automatic sum */
 const typed=r.ot!==undefined&&r.ot!==null&&r.ot!=="",poOt=typed?+r.ot||0:po,ot=typed?Math.max(0,(+r.ot||0)+pay-po):pay;
-let poDays=present;if(c.wd==="month"){const no=k=>val(k)==="A"||(!val(k)&&k<last+(mo<td?1:0)),off=wk.filter(k=>k<=last&&!on(k)&&(val(k)||no(k))).length,ab=wk.filter(k=>k<=last&&no(k)).length,end=wk.slice(-4);
-const fd=ab>6||(present&&end.every(k=>k<=last&&no(k)))?F.length:ab>4?2:0;poDays=present?Math.max(0,30-off-fd):0}
+let poDays=present;if(c.wd==="month"){const no=k=>val(k)==="A"||(!val(k)&&k<last+(mo<td?1:0)),off=wk.filter(k=>k<=last&&!on(k)&&(val(k)||no(k))).length;
+/* monthly company: every Friday is counted, only the missed working days are taken off */
+poDays=present?Math.max(0,30-off):0}
 return{dm,H,wh,nw,present,fri,days:present+fri,poDays,ot,poOt}}
 const otShow=(d,x,r)=>d.mo<NEWMO?r.ot??0:calc(coOf(d.co),x,r,d.mo).poOt;
 
