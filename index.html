@@ -37,6 +37,7 @@ label{font-size:14px;color:var(--mu)}
 .msg{color:var(--rd);min-height:24px;font-size:14px}
 .cam{position:relative;aspect-ratio:3/4;border-radius:28px;background:#000;border:1px solid var(--ln);overflow:hidden}
 .cam video{width:100%;height:100%;object-fit:cover}.cam.mir video{transform:scaleX(-1)}
+#hlp{display:flex;flex-direction:column;align-items:center;gap:8px;width:max-content;max-width:100%;margin:26px auto 0;color:inherit;text-decoration:none;font-size:14px;text-align:center}#hlp svg{width:80px;height:80px;padding:17px;overflow:visible;box-sizing:border-box;border-radius:50%;background:#fff;box-shadow:0 8px 20px rgba(0,0,0,.18)}#hlp:active svg{transform:scale(.94)}#hlp .m{fill:#c8541a}#hlp .e{fill:#2b2523}#hlp .h{fill:none;stroke:#2b2523;stroke-width:3.2;stroke-linecap:round}#hlp .b{fill:none;stroke:#f28c28;stroke-width:4;stroke-linecap:round;stroke-linejoin:round}
 #csw{position:absolute;z-index:2;bottom:14px;inset-inline-end:14px;width:52px;height:52px;border-radius:50%;border:0;background:rgba(0,0,0,.55);display:grid;place-items:center;cursor:pointer}#csw svg{width:26px;height:26px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .cam::after{content:"";position:absolute;inset:0;margin:auto;width:58%;height:44%;border:3px dashed var(--c1);border-radius:50%}
 .shut{display:block;margin:18px auto 8px;width:76px;height:76px;border-radius:50%;border:5px solid var(--c1);background:var(--sf);cursor:pointer}
@@ -230,6 +231,7 @@ body.rp .cam::after{display:none}
 </div>
 <div id="fgd" hidden><p data-i="fg1"></p><input id="fgi" aria-label="ID" autocomplete="username" maxlength="60"><p class="msg" id="fgm"></p><button class="btn" id="fgb" style="width:100%" data-i="fgb"></button><p style="text-align:center"><button class="btn g" id="fgx" data-i="back"></button></p></div>
 <div id="tpd" hidden><p data-i="npt"></p><input id="tpi" type="password" autocomplete="new-password" data-p="pwn"><p class="msg" id="tpm"></p><button class="btn" id="tpb" style="width:100%" data-i="save"></button><p style="text-align:center"><button class="btn g" id="tpx" data-i="outb"></button></p></div>
+<a id="hlp" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 64 64" aria-hidden="true"><path class="b" d="M34 5h13a13 13 0 0 1 13 13v5a13 13 0 0 1-7 11.500V43l-8-7H40"/><path class="m" d="M6 59c0-11 7-17 18-17s18 6 18 17z"/><circle class="m" cx="24" cy="25" r="10.500"/><path class="h" d="M10 26v-3a14 14 0 0 1 28 0v3M36 31c0 4-3 6-8 6"/><rect class="e" x="6.500" y="22" width="7" height="12" rx="3"/><rect class="e" x="34.500" y="22" width="7" height="12" rx="3"/><circle class="e" cx="27" cy="37" r="2.400"/></svg><span data-i="hlp"></span></a>
 </div>
 
 <main id="app" hidden>
