@@ -376,7 +376,7 @@ if(nd)drawNotes();if($("#pad").classList.contains("on"))drawMsgs();
 const pb=$("#pb");if(!pb.hidden&&pb.dataset.m)$("#pbt").textContent=TF("notexp",{m:mname(pb.dataset.m)});
 pendUI();if($("#cam").classList.contains("on")&&role==="worker"&&me)status()}catch(e){}}
 async function handleUser(u){
-if(!u){stopCam();me=null;delete document.body.dataset.sec;$("#login").hidden=false;$("#app").hidden=true;$("#nv").hidden=true;$("#sv").hidden=true;return}
+if(!u){stopCam();geoOff();me=null;delete document.body.dataset.sec;$("#login").hidden=false;$("#app").hidden=true;$("#nv").hidden=true;$("#sv").hidden=true;return}
 const isA=u.uid===ADMIN;let m=null,em=null,gone=false;
 if(!isA){const id=idOf(u.email),ck=lsg(PK(id),null);try{const s=await net(()=>getDoc(doc(db,"workers",id)),ck?7000:90000);if(s.exists()){m=s.data();lss(PK(id),{id:m.id,name:m.name,shift:m.shift,role:m.role,desc:m.desc,company:m.company,kind:m.kind})}else{try{localStorage.removeItem(PK(id))}catch(e){}const es=await net(()=>getDoc(doc(db,"employees",id)),20000);if(es.exists())em=es.data();else gone=true}}catch(e){if(ck&&isNetErr(e))m=ck}}
 if(!isA){try{const l=await net(()=>getDoc(doc(db,"logins",idOf(u.email))),6000);if(l.exists()){if(l.data().uid!==u.uid){await signOut(auth);$("#lm").textContent=T("e1");return}if(l.data().tmp){delete document.body.dataset.sec;$("#app").hidden=true;$("#nv").hidden=true;$("#login").hidden=false;$("#lgf").hidden=true;$("#fgd").hidden=true;$("#tpd").hidden=false;return}}}catch(e){}}
@@ -432,12 +432,19 @@ box.innerHTML='<h2>الإشعارات</h2>'+(L.map((n,i)=>'<button class="card r
 box.querySelectorAll("[data-i]").forEach(b=>b.onclick=()=>{const n=L[+b.dataset.i];if(n[3]){const p=document.createElement("p");p.textContent=n[3];b.append(p);b.onclick=null}else go(n[2])})}
 function go(t){const ok={home:staff(),notes:staff()&&role!=="hsv",pad:staff(),cam:role!=="admin"&&!isGM(role),cust:true,ntf:true,set:true};if(role==="sup"){if(t!=="set")t="sup"}else{ok.sup=false;if(!ok[t])t=staff()?"home":"cam"}
 document.body.dataset.sec=t;$$("nav [data-t]").forEach(b=>b.classList.toggle("on",b.dataset.t===t));$$("section").forEach(s=>s.classList.toggle("on",s.id===t));
-t==="cam"?startCam():stopCam();if(t==="set"){myIssues();const uw=role==="worker";$("#ulc").hidden=!role||role==="admin";$("#ulcp").dataset.i=uw?"ulkp":"ulke";$("#ulcp").textContent=T(uw?"ulkp":"ulke")}if(t==="set"||t==="ntf"||t==="cam")pnUi();if(t==="cam"){const e=role!=="worker";if(e)epCam();else status();if(role==="rep")repCam();$("#shot").hidden=e&&role!=="rep"}if(t==="cust")custDraw();if(t==="ntf")ntfDraw();if(t==="notes")loadNotes();if(t==="pad"){loadMsgs();drawPrc()}}
+t==="cam"?startCam():stopCam();t==="cam"?geoOn():geoOff();if(t==="set"){myIssues();const uw=role==="worker";$("#ulc").hidden=!role||role==="admin";$("#ulcp").dataset.i=uw?"ulkp":"ulke";$("#ulcp").textContent=T(uw?"ulkp":"ulke")}if(t==="set"||t==="ntf"||t==="cam")pnUi();if(t==="cam"){const e=role!=="worker";if(e)epCam();else status();if(role==="rep")repCam();$("#shot").hidden=e&&role!=="rep"}if(t==="cust")custDraw();if(t==="ntf")ntfDraw();if(t==="notes")loadNotes();if(t==="pad"){loadMsgs();drawPrc()}}
 $$("nav [data-t]").forEach(b=>b.onclick=()=>go(b.dataset.t));
 $$("#th button").forEach(b=>b.onclick=()=>{$$("#th button").forEach(x=>x.classList.toggle("on",x===b));b.dataset.t==="auto"?document.documentElement.removeAttribute("data-theme"):document.documentElement.dataset.theme=b.dataset.t});
 /* the date line and every other dynamic text are redrawn by relang() */
 
 /* ---------- camera + check-in ---------- */
+/* the location is looked up while the punch page is open, so the button does not wait for it; only a fresh and accurate fix is used */
+let geoW=null,geoP=null;
+const GEO={enableHighAccuracy:true,timeout:15000};
+const geoOff=()=>{if(geoW!==null)navigator.geolocation.clearWatch(geoW);geoW=null;geoP=null};
+const geoOn=()=>{if(geoW!==null||!punches()||!navigator.geolocation)return;geoW=navigator.geolocation.watchPosition(p=>{geoP={p,t:Date.now()}},()=>{geoP=null},{enableHighAccuracy:true})};
+const geoReady=()=>geoP&&Date.now()-geoP.t<2e4&&geoP.p.coords.accuracy<=100?geoP.p:null;
+const geoGet=(ok,no)=>{const p=geoReady();p?ok(p,true):navigator.geolocation.getCurrentPosition(x=>ok(x),no,GEO)};
 let camP=null;
 /* front or back camera: the choice is remembered on this phone */
 const camSide=()=>{const v=lsg("side",null);return v==="user"||v==="environment"?v:role==="rep"?"environment":"user"};
@@ -488,7 +495,7 @@ function pendUI(){const el=$("#qs");if(!el)return;if(isAdmin||!auth.currentUser)
 const n=qget().length,b=lsg(BK(),[]).length;el.textContent=b?TF("badn",{n:b}):n?TF("pend",{n}):(typeof navigator!=="undefined"&&navigator.onLine===false?T("offl"):"")}
 $("#qs").onclick=()=>{if(auth.currentUser&&lsg(BK(),[]).length){lss(BK(),[]);pendUI()}};
 window.addEventListener("online",()=>{pendUI();flush(true)});window.addEventListener("offline",pendUI);
-document.addEventListener("visibilitychange",()=>{if(!document.hidden){pendUI();flush(true)}});
+document.addEventListener("visibilitychange",()=>{if(document.hidden)geoOff();else if($("#cam").classList.contains("on"))geoOn();if(!document.hidden){pendUI();flush(true)}});
 setInterval(()=>{if(auth.currentUser&&!isAdmin&&qget().length)flush(true)},45000);
 /* decides whether the next punch is a check-in or a check-out; a night worker leaves the morning after the check-in day */
 async function plan(){const n=new Date(),tk=String(n.getDate()),mo=ym(n),dt=await getRec(mo),r=doc(db,"att",mo+"_"+wid()),dv=dt["d"+tk];
@@ -519,15 +526,17 @@ const epRef=()=>doc(db,"eatt",new Date(Date.now()+108e5).toISOString().slice(0,1
 async function epCam(){let b=$("#ep");if(!b){b=document.createElement("button");b.id="ep";b.className="btn";b.onclick=epPunch;$("#shot").after(b)}
 try{const s=await getDoc(epRef()),r=s.exists()?s.data():null;b.disabled=!!(r&&r.out);b.textContent=!r?"بصمة حضور (9 صباحاً)":r.out?"تم الحضور والانصراف اليوم":"بصمة انصراف (5 مساءً)"}catch(e){b.textContent="البصمة تحتاج إنترنت"}}
 async function epPunch(){const b=$("#ep"),say=t=>$("#cs").textContent=t,v=$("#vid");b.disabled=true;
-try{if(!v.videoWidth)return say(T("camnr"));let pos;try{pos=await new Promise((y,n)=>navigator.geolocation.getCurrentPosition(y,n,{enableHighAccuracy:true,timeout:15000}))}catch(e){return say("فعّل الموقع (GPS) ثم أعد البصمة")}const at={lat:pos.coords.latitude,lng:pos.coords.longitude},cv=await live(v);if(typeof cv==="string")return say(cv);const d=await getDesc(cv);if(!d)return say(T("noface"));
+try{if(!v.videoWidth)return say(T("camnr"));let pos;try{pos=await new Promise((y,n)=>geoGet(y,n))}catch(e){return say("فعّل الموقع (GPS) ثم أعد البصمة")}const at={lat:pos.coords.latitude,lng:pos.coords.longitude},cv=await live(v);if(typeof cv==="string")return say(cv);const d=await getDesc(cv);if(!d)return say(T("noface"));
 const fr=doc(db,"faces",me.id),f=await getDoc(fr);if(!f.exists())await setDoc(fr,{desc:d,t:serverTimestamp()});else if(dst(d,f.data().desc)>=THRESH)return say(T("nomatch"));
 const th=document.createElement("canvas");th.width=200;th.height=Math.round(cv.height*200/cv.width);th.getContext("2d").drawImage(cv,0,0,th.width,th.height);const img=th.toDataURL("image/jpeg",.55),r=epRef(),o=await getDoc(r);
 const wb=writeBatch(db);wb.set(r,o.exists()?{out:serverTimestamp()}:{by:me.id,name:me.name,in:serverTimestamp()},{merge:true});wb.set(doc(db,"eimg",r.id),o.exists()?{out:img}:{in:img},{merge:true});await wb.commit();await setDoc(doc(db,"eloc",r.id),o.exists()?{out:at}:{in:at},{merge:true});remMark(o.exists()?"out":"in",Date.now());say("تم تسجيل البصمة")}catch(e){say(fail(e))}finally{b.disabled=false;epCam()}}
 $("#shot").onclick=()=>{
 if(role==="rep")return repShot();if(role!=="worker")return toast(T("admn"));
 $("#cs").textContent=T("locating");
-navigator.geolocation.getCurrentPosition(async p=>{
+const noGps=()=>$("#cs").textContent=T("gps"),punch=async(p,early0)=>{
 const g=await siteOf(),m=dist(p.coords.latitude,p.coords.longitude,g.lat,g.lng);
+/* "far" is never decided on the early fix: ask the phone again first */
+if(m>g.radius&&early0)return navigator.geolocation.getCurrentPosition(x=>punch(x),noGps,GEO);
 if(m>g.radius)return $("#cs").textContent=T("far")+" ("+(m/1000).toFixed(1)+" km)";
 try{const pl=await plan();
 if(pl.mode==="done")return $("#cs").textContent=T("alrout");
@@ -549,8 +558,8 @@ const fr=await flush();const bad=fr.bad.find(x=>x.ts===ts);if(bad)return $("#cs"
 $("#act").textContent=pl.mode==="in"?T("aout"):"";
 if(qget().some(x=>x.ts===ts)){$("#cs").textContent=T("queued");pendUI();return}
 if(pl.mode==="in"){$("#cs").textContent=late>0?T("late").replace("{n}",late):T("done");return}
-const dtx=wm===null?"—":HM(wm);$("#cs").textContent=early>EARLY_TOL?TF("outearly",{d:dtx,n:early}):TF("outdone",{d:dtx})}catch(e){$("#cs").textContent=fail(e)}},
-()=>$("#cs").textContent=T("gps"),{enableHighAccuracy:true,timeout:15000})};
+const dtx=wm===null?"—":HM(wm);$("#cs").textContent=early>EARLY_TOL?TF("outearly",{d:dtx,n:early}):TF("outdone",{d:dtx})}catch(e){$("#cs").textContent=fail(e)}};
+geoGet(punch,noGps)};
 
 /* ---------- settings ---------- */
 $("#wa").onclick=()=>SUPPORT_WA?window.open("https://wa.me/"+SUPPORT_WA,"_blank"):toast(T("nowa"));
