@@ -570,6 +570,9 @@ const PGRID=[PTH.map(h=>"#"+h),...[0,1,2,3,4].map(i=>PTH.map((h,k)=>mix(h,(PTN[k
 const isDark=h=>{const m=/^#?([0-9a-f]{6})$/i.exec(h||"");if(!m)return false;const v=[0,2,4].map(i=>parseInt(m[1].substr(i,2),16));return v[0]*.299+v[1]*.587+v[2]*.114<110};
 const LEG=[[1,"Presence","11","#FFFFFF"],[2,"ABSET","A","#FFC7CE"],[3,"REPLACE","REP","#FFC7CE"],[4,"shut off","OFF","#FFC7CE"],[5,"HOSPITAL","HL","#B4E5A2"],[6,"UMRAH","UM","#B4E5A2"],[7,"Safety Shoes","S3","#FFFF00"],[8,"Safety vest","SV","#9DC3E6"],[9,"helmet","HM","#FFC000"]];
 const iqS=d=>!d?"ADD DATE":(d>todayIso()?"Valid":"Expired");
+/* days until the iqama ends, counted from today; after it ended the number is negative */
+const daysLeft=d=>/^\d{4}-\d{2}-\d{2}$/.test(d||"")?Math.round((Date.parse(d)-Date.parse(todayIso()))/864e5):"";
+const dlCls=n=>n===""?"":n<0?"ie":n<=30?"iw":"";
 const isNum=v=>/^\d+(\.\d+)?$/.test(String(v));
 const mname=mo=>{const[Y,M]=mo.split("-").map(Number);return new Date(Y,M-1,1).toLocaleDateString(loc(),{month:"long",year:"numeric"})};
 async function month(mo){mo=mo||ym();if(role==="sup"){const o={},w=await getWorkers(mineCos()[0]);(await Promise.all(w.map(x=>getDoc(doc(db,"att",mo+"_"+x.id))))).forEach(d=>{if(d.exists())o[d.id]=d.data()});return o}const s=await getDocs(query(collection(db,"att"),where(documentId(),">=",mo+"_"),where(documentId(),"<",mo+"~"))),o={};s.forEach(x=>o[x.id]=x.data());return o}
@@ -623,9 +626,9 @@ async function buildSheet0(mo){const[raw,a]=await Promise.all([role==="rep"||rol
 if(role!=="rep")Object.keys(a).forEach(k=>{const id=k.split("_")[1];if(!have.has(id)&&!all.has(id)){have.add(id);ws.push({name:T("delw"),id,created:0,gone:1})}});
 return{ws,a,tpl:await tplLoad(curCo,mo).catch(()=>null),dm:new Date(Y,M,0).getDate(),mo,co:curCo,edit:perm(curCo,"sheet")==="edit"}}
 /* ---------- the uploaded Excel file is the sheet: same layout, names and order ---------- */
-function tplRead(wb){const sx=wb.worksheets[0];for(let r=1;r<=15;r++){const days={};let ic=0,id=0,nc=0,ot=0;sx.getRow(r).eachCell((c,i)=>{const v=c.value,k=v instanceof Date?v.getUTCDate():Number(String(v).trim()),t=String(v).trim().toLowerCase();
-if(Number.isInteger(k)&&k>=1&&k<=31)days[i]=k;else if(/passport|هوية|id\s*\//.test(t))ic=i;else if(t==="id")id=i;else if(/name|الاسم/.test(t))nc=i;else if(/over\s*time/.test(t))ot=i});
-if(Object.keys(days).length>=20&&(ic||id))return{wb,sx,hr:r,days,ic:ic||id,nc,ot}}return null}
+function tplRead(wb){const sx=wb.worksheets[0];for(let r=1;r<=15;r++){const days={};let ic=0,id=0,nc=0,ot=0,ex=0,dl=0;sx.getRow(r).eachCell((c,i)=>{const v=c.value,k=v instanceof Date?v.getUTCDate():Number(String(v).trim()),t=String(v).trim().toLowerCase();
+if(Number.isInteger(k)&&k>=1&&k<=31)days[i]=k;else if(/passport|هوية|id\s*\//.test(t))ic=i;else if(t==="id")id=i;else if(/name|الاسم/.test(t))nc=i;else if(/over\s*time/.test(t))ot=i;else if(/expiry/.test(t))ex=i;else if(t==="days left")dl=i});
+if(Object.keys(days).length>=20&&(ic||id))return{wb,sx,hr:r,days,ic:ic||id,nc,ot,ex,dl}}return null}
 const tplPaint=(e,h)=>{if(h)e.style={...e.style,fill:{type:"pattern",pattern:"solid",fgColor:{argb:"FF"+h.slice(1)}},...(isDark(h)?{font:{...e.font,color:{argb:"FFFFFFFF"}}}:{})}};
 function tplFill(t,d){const seen=new Set();for(let r=t.hr+1;r<=t.sx.rowCount;r++){const row=t.sx.getRow(r),id=String(row.getCell(t.ic).value??"").trim().toLowerCase(),x=d.ws.find(w=>w.id===id);if(!x)continue;seen.add(id);row._w=id;const a=d.a[d.mo+"_"+id]||{};
 if(t.nc&&x.name)row.getCell(t.nc).value=x.name;if(t.ot&&(a.ot!==undefined||d.mo>=NEWMO))row.getCell(t.ot).value=otShow(d,x,a);
@@ -646,25 +649,25 @@ if(n<6){let e=f.replace(/(?:SUBTOTAL\(109,|SUM\()([A-Z]+)(\d+):\1(\d+)\)/g,(_,L,
 return c.result??""}
 function tplHtml(d){const t=d.tpl,sx=t.sx,extra=tplFill(t,d),span={},R=sx.rowCount,C=sx.columnCount;
 for(let r=1;r<=R;r++)for(let c=1;c<=C;c++){const x=sx.getCell(r,c);if(x.isMerged){const s=span[x.master.address]||(span[x.master.address]=[r,c,r,c]);s[2]=Math.max(s[2],r);s[3]=Math.max(s[3],c)}}
-let h='<table id="gt" style="width:max-content"><colgroup>'+Array.from({length:C},(_,i)=>'<col style="width:'+Math.round((sx.getColumn(i+1).width||9)*7+5)+'px">').join("")+'</colgroup><tbody>';
-for(let r=1;r<=R;r++){const w=sx.getRow(r)._w,tp=sx.getRow(r)._t;h+=r===t.hr?"<tr data-h>":w?'<tr data-r="'+esc(w)+'">':"<tr>";for(let c=1;c<=C;c++){const x=sx.getCell(r,c);if(x.isMerged&&x.master.address!==x.address)continue;const s=span[x.address];let v=tplVal(sx,x.address);if(v instanceof Date)v=v.toISOString().slice(0,10);
+let h='<table id="gt" style="width:max-content"><colgroup>'+Array.from({length:C},(_,i)=>(i+1===t.dl?"":'<col style="width:'+Math.round((sx.getColumn(i+1).width||9)*7+5)+'px">')+(i+1===t.ex?'<col style="width:80px">':"")).join("")+'</colgroup><tbody>';
+for(let r=1;r<=R;r++){const w=sx.getRow(r)._w,tp=sx.getRow(r)._t;h+=r===t.hr?"<tr data-h>":w?'<tr data-r="'+esc(w)+'">':"<tr>";for(let c=1;c<=C;c++){const x=sx.getCell(r,c);if(c===t.dl)continue;if(x.isMerged&&x.master.address!==x.address){if(c===t.ex&&!(span[x.master.address][3]>c))h+="<td></td>";continue}const s=span[x.address],wide=s&&s[1]<=t.ex&&s[3]>t.ex;let v=tplVal(sx,x.address);if(v instanceof Date)v=v.toISOString().slice(0,10);
 const k=t.days[c],col=k?"d"+k:c===t.nc?"name":c===t.ot?"ot":"",bg=tplColor(x.fill);
-h+='<td data-x="'+c+'"'+(s?' colspan="'+(s[3]-s[1]+1)+'" rowspan="'+(s[2]-s[0]+1)+'"':"")+(bg?' style="background:'+bg+'"':"")+(w&&col&&d.edit?' data-a="pick" data-w="'+esc(w)+'" data-c="'+col+'"':"")+(tp&&k&&d.edit?' data-a="tcell" data-k="'+tkey(tp,k)+'"':d.edit&&!(w&&col)?' data-a="tcell" data-k="@'+x.address+'"':"")+">"+esc(v)+"</td>"}h+="</tr>"}
+h+='<td data-x="'+c+'"'+(s?' colspan="'+(s[3]-s[1]+1+(wide&&!t.dl?1:0))+'" rowspan="'+(s[2]-s[0]+1)+'"':"")+(bg?' style="background:'+bg+'"':"")+(w&&col&&d.edit?' data-a="pick" data-w="'+esc(w)+'" data-c="'+col+'"':"")+(tp&&k&&d.edit?' data-a="tcell" data-k="'+tkey(tp,k)+'"':d.edit&&!(w&&col)?' data-a="tcell" data-k="@'+x.address+'"':"")+">"+esc(v)+"</td>";if(c===t.ex&&!wide){let q="",k2="";if(r===t.hr)q="Days left";else if(w){const e=x.value,o=(d.ws.find(z=>z.id===w)||{}).iqama;q=daysLeft(e instanceof Date?e.toISOString().slice(0,10):toIso(e)||o||"");k2=dlCls(q)}h+='<td class="dl '+k2+'" data-x="'+(c+.5)+'"'+(r===t.hr?' style="background:'+(bg||"#C0C0C0")+'"':"")+">"+q+"</td>"}}h+="</tr>"}
 return h+"</tbody></table>"}
 async function tplLoad(co,mo){const s=await getDoc(doc(db,"tpl",co+"_"+mo));if(!s.exists())return null;await lib(EXJS,"ExcelJS");const wb=new ExcelJS.Workbook();await wb.xlsx.load(Uint8Array.from(atob(s.data().b64),c=>c.charCodeAt(0)).buffer);return tplRead(wb)}
 function gridHtml(d){if(d.tpl)return tplHtml(d);const{ws,a,dm,mo}=d,[Y,M]=mo.split("-").map(Number),fri=k=>new Date(Y,M-1,k).getDay()===5,days=Array.from({length:dm},(_,i)=>i+1),n=ws.length;
-const W=[60,200,108,...days.map(()=>36),84,55,60,248,124,96,70];
-let h='<table id="gt" style="width:'+W.reduce((s,x)=>s+x,0)+'px"><colgroup>'+W.map(w=>'<col style="width:'+w+'px">').join("")+'</colgroup><thead><tr><th class="s1">ID</th><th class="s2">Name of employee</th><th class="s3" style="text-align:left">iD/PASSPORT</th>'+days.map(k=>'<th'+(fri(k)?' style="background:#FFC000"':"")+'>'+k+'</th>').join("")+'<th style="background:#FFC000">over time</th><th>Shift</th><th>AREA</th><th>Supervisor</th><th>Department</th><th>expiry date</th><th>IQAMA</th></tr></thead><tbody>';
+const W=[60,200,108,...days.map(()=>36),84,55,60,248,124,96,80,76];
+let h='<table id="gt" style="width:'+W.reduce((s,x)=>s+x,0)+'px"><colgroup>'+W.map(w=>'<col style="width:'+w+'px">').join("")+'</colgroup><thead><tr><th class="s1">ID</th><th class="s2">Name of employee</th><th class="s3" style="text-align:left">iD/PASSPORT</th>'+days.map(k=>'<th'+(fri(k)?' style="background:#FFC000"':"")+'>'+k+'</th>').join("")+'<th style="background:#FFC000">over time</th><th>Shift</th><th>AREA</th><th>Supervisor</th><th>Department</th><th>expiry date</th><th>Days left</th><th>IQAMA</th></tr></thead><tbody>';
 ws.forEach((x,i)=>{const r=a[mo+"_"+x.id]||{},at=c=>d.edit?' data-a="pick" data-w="'+esc(x.id)+'" data-c="'+c+'"':"",st=iqS(x.iqama);
 h+='<tr data-r="'+esc(x.id)+'"><td class="s1" style="font-size:14px"'+at("sn")+'>'+esc(x.sn??(i+1))+'</td><td class="s2" style="background:'+esc(x.bc||"#9DC3E6")+'"'+at("name")+'>'+esc(x.name)+'</td><td class="s3"'+at("id")+'>'+esc(x.id)+'</td>';
 days.forEach(k=>{const v=r["d"+k]??"",bg=r["c"+k]||CC[v]||(fri(k)?"#FFC000":"");h+='<td'+(bg?' style="background:'+bg+'"':"")+at("d"+k)+'>'+esc(v)+'</td>'});
-h+='<td style="background:#FFFF00"'+at("ot")+'>'+esc(otShow(d,x,r))+'</td><td'+at("shift")+'>'+esc(x.shift||"")+'</td><td'+at("area")+'>'+esc(x.area??"")+'</td><td style="text-align:left"'+at("sup")+'>'+esc(x.sup??"")+'</td><td style="background:'+esc(x.tc||"#A9D18E")+'"'+at("tot")+'>'+esc(x.tot??"")+'</td><td'+at("iqama")+'>'+esc(x.iqama||"")+'</td><td class="'+(st==="Valid"?"iv":"ie")+'">'+st+'</td></tr>'});
+h+='<td style="background:#FFFF00"'+at("ot")+'>'+esc(otShow(d,x,r))+'</td><td'+at("shift")+'>'+esc(x.shift||"")+'</td><td'+at("area")+'>'+esc(x.area??"")+'</td><td style="text-align:left"'+at("sup")+'>'+esc(x.sup??"")+'</td><td style="background:'+esc(x.tc||"#A9D18E")+'"'+at("tot")+'>'+esc(x.tot??"")+'</td><td'+at("iqama")+'>'+esc(x.iqama||"")+'</td><td class="dl '+dlCls(daysLeft(x.iqama))+'">'+daysLeft(x.iqama)+'</td><td class="'+(st==="Valid"?"iv":"ie")+'">'+st+'</td></tr>'});
 const hrs=days.map(k=>ws.reduce((s,x)=>{const v=(a[mo+"_"+x.id]||{})["d"+k];return s+(isNum(v)?Number(v):0)},0));
 const O=d.tot||{},eh=(k,i)=>O["h"+k]??hrs[i],ew=(k,i)=>O["w"+k]??+(eh(k,i)/hrsOf(coOf(d.co),mo)).toFixed(2),ea=(k,i)=>O["a"+k]??+(tn(k)-ew(k,i)).toFixed(2),tn=k=>O[k]??(fri(k)?0:n),sum=f=>+days.reduce((s,k,i)=>s+f(k,i),0).toFixed(2);
-const row=(p,t,f,x="")=>'<tr><td class="s1 nb"></td><td colspan="2" class="s2 sl">'+t+'</td>'+days.map((k,i)=>'<td class="sm"'+(d.edit?' data-a="tcell" data-k="'+tkey(p,k)+'" style="cursor:pointer"':"")+'>'+f(k,i)+'</td>').join("")+'<td class="sm">'+x+'</td><td colspan="6" class="nb"></td></tr>';
+const row=(p,t,f,x="")=>'<tr><td class="s1 nb"></td><td colspan="2" class="s2 sl">'+t+'</td>'+days.map((k,i)=>'<td class="sm"'+(d.edit?' data-a="tcell" data-k="'+tkey(p,k)+'" style="cursor:pointer"':"")+'>'+f(k,i)+'</td>').join("")+'<td class="sm">'+x+'</td><td colspan="7" class="nb"></td></tr>';
 h+=row("h","Actual working hours",eh,ws.reduce((s,x)=>s+(Number(otShow(d,x,a[mo+"_"+x.id]||{}))||0),0))+row("w","Actual working days",ew,sum(ew))+row("n","Total number of employees",tn)+row("a","Number of absences",ea,sum(ea));
-h+='<tr><td colspan="'+(10+dm)+'" class="nb" style="height:24px"></td></tr>';
-LEG.forEach(l0=>{const l=l0[0]===1?[1,l0[1],String(hrsOf(coOf(d.co),mo)),l0[3]]:l0;h+='<tr><td class="s1">'+l[0]+'</td><td class="s2">'+l[1]+'</td><td class="s3" style="background:'+l[3]+'">'+l[2]+'</td><td colspan="'+(7+dm)+'" class="nb"></td></tr>'});
+h+='<tr><td colspan="'+(11+dm)+'" class="nb" style="height:24px"></td></tr>';
+LEG.forEach(l0=>{const l=l0[0]===1?[1,l0[1],String(hrsOf(coOf(d.co),mo)),l0[3]]:l0;h+='<tr><td class="s1">'+l[0]+'</td><td class="s2">'+l[1]+'</td><td class="s3" style="background:'+l[3]+'">'+l[2]+'</td><td colspan="'+(8+dm)+'" class="nb"></td></tr>'});
 return h+'</tbody></table>'}
 /* ms = every selected cell, sel = the active one, anc/end = the corners of the last range */
 let ms=new Set(),anc=null,end=null,multi=false,undo=null;const ck=(w,c)=>w+"|"+c,tk=t=>ck(t.dataset.w,t.dataset.c),many=()=>ms.size>1;
@@ -770,19 +773,19 @@ if(d.tpl){const x=tplFill(d.tpl,d);if(!d.tpl.sx.autoFilter){const tx=d.tpl.sx;le
 const{ws,a,dm,mo}=d,[Y,M]=mo.split("-").map(Number),n=ws.length,fri=k=>new Date(Y,M-1,k).getDay()===5;
 const wb=new ExcelJS.Workbook(),sx=wb.addWorksheet((coOf(d.co||"apyat").sheet||"APYAT").slice(0,30)),thin={style:"thin",color:{argb:"FF000000"}},bd={top:thin,left:thin,bottom:thin,right:thin};
 const fl=h=>({type:"pattern",pattern:"solid",fgColor:{argb:"FF"+h.replace("#","").toUpperCase()}});
-const OT=4+dm,SH=5+dm,AR=6+dm,SU=7+dm,TO=8+dm,EX=9+dm,IQ=10+dm,NC=IQ,L=c=>sx.getColumn(c).letter;
-const widths=[7.8,27.7,14.7,...Array.from({length:dm},()=>4.6),11.2,7.1,7.8,34.6,16.9,13,9.3];widths.forEach((w,i)=>sx.getColumn(i+1).width=w);
+const OT=4+dm,SH=5+dm,AR=6+dm,SU=7+dm,TO=8+dm,EX=9+dm,DL=10+dm,IQ=11+dm,NC=IQ,L=c=>sx.getColumn(c).letter;
+const widths=[7.8,27.7,14.7,...Array.from({length:dm},()=>4.6),11.2,7.1,7.8,34.6,16.9,13,10.5,9.3];widths.forEach((w,i)=>sx.getColumn(i+1).width=w);
 const num=v=>isNum(v)?Number(v):v;
-const heads=["ID","Name of employee","iD/PASSPORT",...Array.from({length:dm},(_,i)=>String(i+1)),"over time","Shift","AREA","Supervisor","Department","expiry date","IQAMA"];
+const heads=["ID","Name of employee","iD/PASSPORT",...Array.from({length:dm},(_,i)=>String(i+1)),"over time","Shift","AREA","Supervisor","Department","expiry date","Days left","IQAMA"];
 const hr=sx.addRow(heads);hr.height=18;
 for(let c=1;c<=NC;c++){const x=hr.getCell(c),k=c-3,gold=c===OT||(k>=1&&k<=dm&&fri(k));x.fill=fl(gold?"FFC000":"C0C0C0");x.font={name:"Calibri",size:c===1?14:11,bold:true,color:{argb:"FF000000"}};x.alignment={horizontal:"center",vertical:"middle",wrapText:true};x.border=bd}
 ws.forEach((w,i)=>{const r=a[mo+"_"+w.id]||{},rn=i+2,st=iqS(w.iqama);
-const vals=[w.sn!==undefined&&w.sn!==""?num(w.sn):i+1,w.name||"",w.id,...Array.from({length:dm},(_,j)=>{const v=r["d"+(j+1)];return v===undefined?null:num(v)}),otShow(d,w,r),w.shift||null,w.area===undefined?null:num(w.area),w.sup||null,w.tot===undefined?null:num(w.tot),w.iqama?new Date(Date.UTC(+w.iqama.slice(0,4),+w.iqama.slice(5,7)-1,+w.iqama.slice(8,10))):null,{formula:'IF('+L(EX)+rn+'="","ADD DATE",IF('+L(EX)+rn+'>TODAY(),"Valid","Expired"))',result:st}];
+const vals=[w.sn!==undefined&&w.sn!==""?num(w.sn):i+1,w.name||"",w.id,...Array.from({length:dm},(_,j)=>{const v=r["d"+(j+1)];return v===undefined?null:num(v)}),otShow(d,w,r),w.shift||null,w.area===undefined?null:num(w.area),w.sup||null,w.tot===undefined?null:num(w.tot),w.iqama?new Date(Date.UTC(+w.iqama.slice(0,4),+w.iqama.slice(5,7)-1,+w.iqama.slice(8,10))):null,{formula:'IF('+L(EX)+rn+'="","",'+L(EX)+rn+'-TODAY())',result:daysLeft(w.iqama)},{formula:'IF('+L(EX)+rn+'="","ADD DATE",IF('+L(EX)+rn+'>TODAY(),"Valid","Expired"))',result:st}];
 const row=sx.addRow(vals);row.height=18;
 for(let c=1;c<=NC;c++){const x=row.getCell(c),k=c-3,v=(k>=1&&k<=dm)?r["d"+k]:undefined;let bg="FFFFFF";
 if(c===2)bg=(w.bc||"#9DC3E6");else if(c===OT)bg="#FFFF00";else if(c===TO)bg=(w.tc||"#A9D18E");else if(k>=1&&k<=dm)bg=r["c"+k]||CC[v]||(fri(k)?"#FFC000":"#FFFFFF");
 x.fill=fl(bg);x.border=bd;x.font={name:c===EX?"Arial Unicode MS":"Calibri",size:c===1?14:(c===EX?10:11),color:{argb:isDark(bg)?"FFFFFFFF":"FF000000"},bold:(k>=1&&k<=dm&&fri(k)&&!CC[v])};
-x.alignment={horizontal:(c===SH||c===SU||c===IQ)?(c===IQ?"center":"left"):"center",vertical:"middle"};if(c===EX)x.numFmt="yyyy\\-mm\\-dd;@"}});
+x.alignment={horizontal:(c===SH||c===SU||c===IQ)?(c===IQ?"center":"left"):"center",vertical:"middle"};if(c===EX)x.numFmt="yyyy\\-mm\\-dd;@";if(c===DL)x.numFmt="0"}});
 if(n)sx.autoFilter={from:{row:1,column:1},to:{row:n+1,column:NC}};
 const r1=n+2,HH=hrsOf(coOf(d.co||curCo),mo);
 const lab=(r,t)=>{sx.mergeCells("B"+r+":C"+r);const x=sx.getCell("B"+r);x.value=t;x.fill=fl("F8CBAD");x.font={name:"Calibri",size:11,color:{argb:"FF000000"}};x.alignment={horizontal:"center"};x.border=bd;sx.getCell("C"+r).border=bd;sx.getRow(r).height=15.6};
@@ -792,6 +795,7 @@ const set=(r,val)=>{const x=sx.getCell(Lk+r);x.value=val;x.fill=fl("DDEBF7");x.b
 O["h"+k]!==undefined?set(r1,O["h"+k]):set(r1,{formula:"SUBTOTAL(109,"+Lk+"2:"+Lk+(n+1)+")",result:hrs});O["w"+k]!==undefined?set(r1+1,O["w"+k]):set(r1+1,{formula:Lk+r1+"/"+HH,result:hrs/HH});set(r1+2,emp);O["a"+k]!==undefined?set(r1+3,O["a"+k]):set(r1+3,{formula:Lk+(r1+2)+"-"+Lk+(r1+1),result:emp-hrs/HH})}
 {const O=L(4+dm);[r1,r1+1,r1+3].forEach((r,i)=>{const f=i?"SUM(D"+r+":"+L(3+dm)+r+")":"SUBTOTAL(109,"+O+"2:"+O+(n+1)+")";const x=sx.getCell(O+r);x.value={formula:f};x.border=bd})}
 LEG.forEach((l0,i)=>{const l=l0[0]===1?[1,l0[1],String(HH),l0[3]]:l0,r=r1+5+i;[["A",l[0],null],["B",l[1],null],["C",isNum(l[2])?Number(l[2]):l[2],l[3]]].forEach(([c,v,bg])=>{const x=sx.getCell(c+r);x.value=v;x.border=bd;x.alignment={horizontal:"center"};x.font={name:"Calibri",size:11,color:{argb:"FF000000"}};if(bg)x.fill=fl(bg)})});
+sx.addConditionalFormatting({ref:L(DL)+"2:"+L(DL)+(n+1),rules:[{type:"expression",priority:3,formulae:["AND(ISNUMBER("+L(DL)+"2),"+L(DL)+"2<0)"],style:{fill:{type:"pattern",pattern:"solid",bgColor:{argb:"FFFFC7CE"}},font:{color:{argb:"FF9C0006"}}}},{type:"expression",priority:4,formulae:["AND(ISNUMBER("+L(DL)+"2),"+L(DL)+"2<=30)"],style:{fill:{type:"pattern",pattern:"solid",bgColor:{argb:"FFFFEB9C"}},font:{color:{argb:"FF7F6000"}}}}]});
 sx.addConditionalFormatting({ref:L(IQ)+"2:"+L(IQ)+(n+1),rules:[
 {type:"containsText",operator:"containsText",text:"E",priority:1,style:{fill:{type:"pattern",pattern:"solid",bgColor:{argb:"FFFFC7CE"}},font:{color:{argb:"FF9C0006"}}}},
 {type:"containsText",operator:"containsText",text:"VALID",priority:2,style:{fill:{type:"pattern",pattern:"solid",bgColor:{argb:"FFC6EFCE"}},font:{color:{argb:"FF006100"}}}}]});
