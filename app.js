@@ -1126,7 +1126,7 @@ async function payData(co){const[w,a,p]=await Promise.all([getWorkers(co),month(
 const J=(p.exists()&&p.data().adj)||{};
 return w.map(x=>{const r=a[payMo+"_"+x.id]||{},q=R[x.id]||{},g=J[x.id]||{},k=calc(coOf(co),x,r,payMo),days0=k.days,ot0=+(q.ot??k.ot)||0,days=Math.max(0,days0+(+g.d||0)),ot=Math.max(0,ot0+(+g.o||0)),sal=+S[x.id]||0,rate=sal/dm,oh=k.nw?k.wh:10,otp=ot*(rate/oh)*1.5,ded=+q.ded||0;return{x,q,g,k,sal,dm,days0,ot0,days,rate,ot,oh,otp,ded,net:days*rate+otp-ded}})}
 const payEd=co=>["admin","acc","hr","it"].includes(role)||(role==="rep"&&mineCos().includes(co));
-const payPage=co=>async()=>{const ed=role==="acc",ad=payEd(co),nw=payMo>=NEWMO,L=await payData(co),tot=L.reduce((s,r)=>s+r.net,0);
+const payPage=co=>async()=>{const ed=role==="acc"||role==="hr"||(role==="rep"&&mineCos().includes(co)),ad=payEd(co),nw=payMo>=NEWMO,L=await payData(co),tot=L.reduce((s,r)=>s+r.net,0);
 const inp=(r,f,v)=>ed?'<input class="pin" inputmode="decimal" data-w="'+esc(r.x.id)+'" data-f="'+f+'" data-co="'+esc(co)+'" value="'+v+'">':v;
 const adj=(r,f,v,b)=>ad?'<input class="pin" inputmode="decimal" data-w="'+esc(r.x.id)+'" data-j="'+f+'" data-b="'+b+'" data-co="'+esc(co)+'" value="'+v+'">'+(+r.g[f]?'<br><small class="lock">الأصل '+b+'</small>':""):v;
 const hd=["الاسم","ID","الراتب الشهري","أيام الشهر",...(nw?["الحضور","الجمع","ساعات العامل"]:[]),"أيام العمل","سعر اليوم","ساعات أوفر تايم","إجمالي الأوفر تايم","الخصومات","إجمالي الراتب"];
