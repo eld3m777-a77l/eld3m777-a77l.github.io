@@ -1101,7 +1101,7 @@ hm.innerHTML=O.map(([c,n])=>'<button class="card rowb" data-a="wkgo" data-co="'+
 const coList=async()=>{const L=seeCos();return{t:"الشركات",h:'<div class="gr">'+L.map((c,i)=>card("k-co",i,"coopen",IC.co,esc(c.name),"المندوب: "+esc(repsOf(c.id)),"",'data-co="'+esc(c.id)+'"')).join("")+'</div>'+(L.length?"":'<div class="card empty">لا توجد شركات</div>')+((role==="admin"||role==="it")?'<button class="btn" data-a="coadd">+ إضافة شركة</button>':"")}};
 const BOX=[["sheet","الشيت","حضور الشهر نسخة الإكسل"],["po","أمر الشراء","الفواتير ومراحلها"],["pay","الرواتب","الأيام والأسعار والصافي"],["close","إغلاق الأسبوع","كل سبت 10 صباحاً: يكتب A للخانات الفارغة"],["reg","تسجيل عامل جديد","الاسم والـ ID والصورة"],["abs","الغيابات","من غاب أكثر من يومين"],["late","تأخير العمال","دقائق التأخير هذا الشهر"]];
 const coPage=co=>async()=>{const c=coOf(co),L=BOX.filter(b=>{const p=perm(co,b[0]);return p&&!((b[0]==="close"||b[0]==="reg")&&p!=="edit")});
-return{t:c.name,h:'<p class="sub">'+esc(c.sheet||c.name)+' · المندوب: '+esc(repsOf(co))+'</p><div class="gr">'+L.map((b,i)=>card("k-"+b[0],i,"cobox",IC[b[0]],b[1],b[2],'<span class="md">'+(perm(co,b[0])==="edit"&&b[0]!=="abs"&&b[0]!=="late"?"✎ تعديل":"👁 مشاهدة")+'</span>','data-k="'+b[0]+'" data-co="'+esc(co)+'"')).join("")+'</div>'+((role==="admin"||role==="it")?'<button class="btn g" data-a="coedit" data-co="'+esc(co)+'">تعديل اسم الشركة والشيت</button>':"")}};
+return{t:c.name,h:'<p class="sub">'+esc(c.sheet||c.name)+' · المندوب: '+esc(repsOf(co))+'</p><div class="gr">'+L.map((b,i)=>card("k-"+b[0],i,"cobox",IC[b[0]],b[1],b[2],'<span class="md">'+((perm(co,b[0])==="edit"&&b[0]!=="abs"&&b[0]!=="late")||(b[0]==="pay"&&payEd(co))?"✎ تعديل":"👁 مشاهدة")+'</span>','data-k="'+b[0]+'" data-co="'+esc(co)+'"')).join("")+'</div>'+((role==="admin"||role==="it")?'<button class="btn g" data-a="coedit" data-co="'+esc(co)+'">تعديل اسم الشركة والشيت</button>':"")}};
 /* ---------- notes data (also used by the company boxes) ---------- */
 async function ndLoad(){const rep=role==="rep",cs=mineCos();
 const wsn=rep?await Promise.all(cs.map(c=>q1("workers","company",c))):[await getDocs(collection(db,"workers"))],nm={},wc={};
@@ -1223,7 +1223,7 @@ return{t:(part==="not"?"النوتة":"الإنجازات")+" · "+e.name,h:part
 /* ---------- notepad (messages) ---------- */
 let msgs=[],padTo=new Set(),pseg="in";
 const recName=to=>(to||[]).includes("*")?"الجميع":(to||[]).map(nameOf).join("، ");
-function msgCard(x,ro){const my=myId(),st=x.st||{},ks=Object.keys(st),mine=st[my]&&st[my].s,can=!ro&&!x.draft&&x.by!==my&&((x.to||[]).includes("*")||(x.to||[]).includes(my)||isGM(role)||role==="admin");
+function msgCard(x,ro){const my=myId(),st=x.st||{},ks=Object.keys(st),mine=st[my]&&st[my].s,can=!ro&&!x.draft&&x.by!==my&&((x.to||[]).includes("*")||(x.to||[]).includes(my)||isGM(role))&&role!=="admin";
 return'<div class="card"><b>'+esc(x.byName||x.by)+'</b> <small class="lock">→ '+esc(recName(x.draft?x.dto:x.to))+' · '+esc(fdt(x.t))+(x.draft?" · مسودة":"")+'</small><div>'+esc(x.text)+'</div>'+(ks.length?'<div>'+ks.map(k=>'<span class="'+(st[k].s==="done"?"st1":"st2")+'">'+(st[k].s==="done"?"✓ تم":"⏳ متابعة")+'</span> <small class="lock">'+esc(nameOf(k))+'</small>').join(" · ")+'</div>':"")+
 (can?'<div class="pa"><button class="btn'+(mine==="done"?"":" g")+'" data-a="mst" data-id="'+esc(x.id)+'" data-v="done">تم</button><button class="btn'+(mine==="follow"?"":" g")+'" data-a="mst" data-id="'+esc(x.id)+'" data-v="follow">متابعة</button></div>':"")+
 (!ro&&x.by===my?'<div class="pa">'+(x.draft?'<button class="btn" data-a="msend" data-id="'+esc(x.id)+'">إرسال المسودة</button>':"")+'<button class="ib" data-a="mdel" data-id="'+esc(x.id)+'" aria-label="حذف">'+ICO.d+'</button></div>':"")+'</div>'}
@@ -1235,14 +1235,14 @@ const isIn=x=>!x.draft&&x.by!==myId()&&((x.to||[]).includes("*")||(x.to||[]).inc
 function padBadge(){const k="mseen:"+myId(),my=myId(),b=$("#pdb");let seen=0;try{seen=+localStorage.getItem(k)||0}catch(e){}
 const last=x=>Math.max(isIn(x)?tsec(x):0,...(x.chat||[]).filter(c=>c.by!==my).map(c=>c.at/1000)),open=$("#pad").classList.contains("on");
 const n=open?0:msgs.filter(x=>!x.draft&&last(x)>seen).length;if(open){try{localStorage.setItem(k,String(Math.max(seen,...msgs.map(last))))}catch(e){}}if(b){b.hidden=!n;b.textContent=n}}
-function drawPrc(){const ids=EMPS.filter(e=>e.id!==myId()).map(e=>[e.id,e.name]);if(role!=="admin")ids.unshift(["admin","الأدمن"]);
+function drawPrc(){const ids=EMPS.filter(e=>e.id!==myId()).map(e=>[e.id,e.name]);$("#padw").hidden=role==="admin";
 $("#prc").innerHTML=[["*","الجميع"],["__ceo","المديرين"],...ids].map(x=>'<button data-a="prt" data-v="'+esc(x[0])+'"'+((x[0]==="*"&&padTo.has("*"))||(x[0]!=="*"&&x[0]!=="__ceo"&&padTo.has(x[0]))?' class="on"':"")+'>'+esc(x[1])+'</button>').join("")}
 function drawMsgs(){const l=$("#pl");if(!l)return;const q=($("#pq").value||"").trim().toLowerCase(),my=myId();
-$("#psall").hidden=!(role==="admin"||isGM(role));$$("#pseg [data-ps]").forEach(b=>b.classList.toggle("on",b.dataset.ps===pseg));
+$("#psall").hidden=!(role==="admin"||isGM(role));$$("#pseg [data-ps]").forEach(b=>{if(b.dataset.ps!=="all")b.hidden=role==="admin"});if(role==="admin")pseg="all";$$("#pseg [data-ps]").forEach(b=>b.classList.toggle("on",b.dataset.ps===pseg));
 let L=msgs.filter(x=>pseg==="in"?isIn(x):pseg==="out"?!x.draft&&x.by===my:pseg==="dr"?x.draft&&x.by===my:!x.draft);
 L=L.filter(x=>!q||String(x.text).toLowerCase().includes(q)||String(x.byName||"").toLowerCase().includes(q));
 l.innerHTML=L.length?L.map(x=>msgCard(x)+chatHtml(x)).join(""):'<div class="card empty">لا توجد نوتات</div>'}
-const chatHtml=x=>x.draft?"":'<div class="card" style="margin-top:-8px">'+(x.chat||[]).map(c=>'<div><b>'+esc(c.name)+':</b> '+esc(c.text)+' <small class="lock">'+esc(new Date(c.at).toLocaleString("ar-SA-u-nu-latn-ca-gregory",{day:"numeric",month:"numeric",hour:"2-digit",minute:"2-digit"}))+'</small></div>').join("")+'<div class="edr"><input id="ch_'+esc(x.id)+'" maxlength="900" placeholder="اكتب رداً" autocomplete="off"><button class="btn" data-a="mchat" data-id="'+esc(x.id)+'">إرسال</button></div></div>';
+const chatHtml=x=>x.draft||(role==="admin"&&!(x.chat||[]).length)?"":'<div class="card" style="margin-top:-8px">'+(x.chat||[]).map(c=>'<div><b>'+esc(c.name)+':</b> '+esc(c.text)+' <small class="lock">'+esc(new Date(c.at).toLocaleString("ar-SA-u-nu-latn-ca-gregory",{day:"numeric",month:"numeric",hour:"2-digit",minute:"2-digit"}))+'</small></div>').join("")+(role==="admin"?"</div>":'<div class="edr"><input id="ch_'+esc(x.id)+'" maxlength="900" placeholder="اكتب رداً" autocomplete="off"><button class="btn" data-a="mchat" data-id="'+esc(x.id)+'">إرسال</button></div></div>');
 $("#pq").oninput=drawMsgs;$$("#pseg [data-ps]").forEach(b=>b.onclick=()=>{pseg=b.dataset.ps;drawMsgs()});
 /* ---------- supervisor: read and export, own company only ---------- */
 async function supBoot(){curCo=mineCos()[0];$("#supm").value=ym();go("sup");try{const c=await getDoc(doc(db,"companies",curCo));COS=[{name:curCo,sheet:curCo,...c.data(),id:curCo}]}catch(e){}supShow("sheet")}
@@ -1366,7 +1366,7 @@ async psend(){return A.pput(false)},
 async pdraft(){return A.pput(true)},
 async pput(dr){const t=$("#pt").value.trim();if(!t)return toast("اكتب الملاحظة أولاً");if(!padTo.size)return toast("اختر المستلمين أولاً");
 try{const mr=await addDoc(collection(db,"msgs"),{by:myId(),byName:nameOf(myId()),text:t,t:serverTimestamp(),...(dr?{to:[],dto:[...padTo],draft:true}:{to:[...padTo]})});if(!dr)ring("msgs",mr.id,"new");$("#pt").value="";padTo=new Set();drawPrc();pseg=dr?"dr":"out";await loadMsgs();toast(dr?"تم حفظ المسودة":"تم الإرسال")}catch(e){toast(fail(e))}},
-async msend(b){try{await setDoc(doc(db,"msgs",b.dataset.id),{to:(msgs.find(x=>x.id===b.dataset.id)||{}).dto||[],dto:deleteField(),draft:deleteField(),t:serverTimestamp()},{merge:true});ring("msgs",b.dataset.id,"new");pseg="out";await loadMsgs();toast("تم الإرسال")}catch(e){toast(fail(e))}},
+async msend(b){try{await setDoc(doc(db,"msgs",b.dataset.id),{to:((msgs.find(x=>x.id===b.dataset.id)||{}).dto||[]).filter(i=>i!=="admin"),dto:deleteField(),draft:deleteField(),t:serverTimestamp()},{merge:true});ring("msgs",b.dataset.id,"new");pseg="out";await loadMsgs();toast("تم الإرسال")}catch(e){toast(fail(e))}},
 async mst(b){try{await setDoc(doc(db,"msgs",b.dataset.id),{st:{[myId()]:{s:b.dataset.v,t:serverTimestamp()}}},{merge:true});ring("msgs",b.dataset.id,"st");await loadMsgs();if(pgs.length)pgDraw()}catch(e){toast(fail(e))}},
 async mdel(b){try{await deleteDoc(doc(db,"msgs",b.dataset.id));await loadMsgs();if(pgs.length)pgDraw()}catch(e){toast(fail(e))}},
 mtp(b){const v=b.dataset.v;mtTo.has(v)?mtTo.delete(v):mtTo.add(v);b.classList.toggle("on",mtTo.has(v))},
