@@ -638,12 +638,19 @@ async function wkBlank(co,k){const days=Array.from({length:6},(_,i)=>isoU(Date.p
 return w.map(x=>({id:x.id,name:x.name,d:days.filter(d=>{const m=d.slice(0,7),r=R[m][m+"_"+x.id]||{},n=+d.slice(8);return !r["d"+n]&&n>=joinDay(x,r,m)})})).filter(x=>x.d.length)}
 async function lateOf(v){const mo=v.slice(0,7),d=v.length>7?+v.slice(8):0,a=await month(mo),wc=(nd&&nd.wc)||{};return Object.keys(a).map(id=>({id,k:Object.keys(a[id]).filter(k=>/^l\d+$/.test(k)&&(!d||k==="l"+d))})).filter(x=>x.k.length&&(!ncoSel||wc[x.id.split("_")[1]]===ncoSel))}
 /* ---------- working hours, Fridays and overtime: these rules start with January 2027, older months keep the old sums ---------- */
-const NEWMO="2027-01",hrsOf=(co,mo)=>mo<NEWMO?11:+(co&&co.hrs)||11;
+const NEWMO="2027-01",MO30="2026-12",/* from December 2026 every month is 30 days */hrsOf=(co,mo)=>mo<NEWMO?11:+(co&&co.hrs)||11;
 /* one worker's month. c = company, x = worker, r = attendance record */
 function calc(c,x,r,mo){const[Y,M]=mo.split("-").map(Number),dm=new Date(Y,M,0).getDate(),nw=mo>=NEWMO,H=hrsOf(c,mo),wh=nw?+x.hrs||H:H,t=new Date(Date.now()+108e5),td=t.toISOString().slice(0,7),last=mo<td?dm:mo>td?0:t.getUTCDate();
 const val=k=>r["d"+k],on=k=>isNum(val(k))&&+val(k)>0,all=Array.from({length:dm},(_,i)=>i+1);
-if(!nw){const d=all.filter(on).length;return{dm,H,wh,nw,present:d,fri:0,days:d,poDays:d,ot:+r.ot||0,poOt:0}}
-const fr=k=>new Date(Y,M-1,k).getDay()===5,wk=all.filter(k=>!fr(k)),F=all.filter(fr);let po=0,pay=0;
+const fr=k=>new Date(Y,M-1,k).getDay()===5,wk=all.filter(k=>!fr(k)),F=all.filter(fr);
+/* he stopped working: absent, replaced (or not in the sheet) on every working day of the month's last five days */
+const l5=all.slice(-5),stop=!l5.some(on)&&l5.filter(k=>!fr(k)).every(k=>["A","REP"].includes(val(k))||(!nw&&!val(k)));
+if(!nw){const d=all.filter(on).length,o={dm,H,wh,nw,present:d,fri:0,days:d,poDays:d,ot:+r.ot||0,poOt:0};if(mo<MO30)return o;
+/* December 2026: everything is read from the sheet itself, as it is when the order is issued; an empty cell is a day he was not there */
+const p=wk.filter(on).length,f=all.find(k=>val(k)),jd=!f?1:f>1&&fr(f-1)?f-1:f;o.days0=d;o.poOt=+r.ot||0;
+if(p>20)o.days=last>=dm?30-(wk.length-p):Math.min(30,p+F.filter(k=>k<=last).length);
+if(c.wd==="month"&&!stop&&p)o.poDays=Math.max(p,30-(jd-1)-wk.filter(k=>k>=jd&&k<=last&&!on(k)).length);return o}
+let po=0,pay=0;
 for(const k of all){if(!on(k))continue;let h=+val(k);const i=tms(r["i"+k]),o=tms(r["o"+k]);
 /* extra time is read from the punches only when nobody changed the number by hand */
 if(String(val(k))===String(H)&&i&&o){const st=Date.UTC(Y,M-1,k,x.shift==="Night"?18:6)-108e5,late=(o-st)/6e4-(H+1)*60,early=(st-i)/6e4;if(late>=55)h+=Math.floor((late+5)/60);if(early>=60)h+=Math.floor(early/60)}
@@ -655,10 +662,11 @@ const typed=r.ot!==undefined&&r.ot!==null&&r.ot!=="",poOt=typed?+r.ot||0:po,
 ot=typed?Math.max(0,(+r.ot||0)-(wh-H)*wk.filter(on).length):pay;
 const jd=joinDay(x,r,mo),blank=wk.filter(k=>k>=jd&&k<last+(mo<td?1:0)&&!val(k)).length;
 /* monthly company: every Friday is counted, only the missed working days (and the days before he joined) are taken off; an empty cell is not an absence until the week is closed */
-let poDays=present;/* he stopped working: absent on every working day of the month's last five days (a Friday among them does not count) - then only the days he attended are billed, without Fridays */
-const l5=all.slice(-5),stop=!l5.some(on)&&l5.filter(k=>!fr(k)).every(k=>val(k)==="A");
+let poDays=present;/* he stopped working: only the days he attended are billed, without Fridays */
 if(c.wd==="month"&&!stop)poDays=present?Math.max(present,30-(jd-1)-wk.filter(k=>k>=jd&&k<=last&&val(k)&&!on(k)).length):0;
-return{dm,H,wh,nw,blank,present,fri,days:present+fri,poDays,ot,poOt}}
+/* salaries: every month is 30 days, whether it has 28, 29, 30 or 31; a whole month is 30 and each missed working day takes one off. While the month is running, what he has so far */
+const days=present>20?last>=dm?30-(wk.length-present):Math.min(30,present+fri):present;
+return{dm,H,wh,nw,blank,present,fri,days,poDays,ot,poOt}}
 const otShow=(d,x,r)=>d.mo<NEWMO?r.ot??0:calc(coOf(d.co),x,r,d.mo).poOt;
 
 /* ---------- sheet (looks and behaves like the Excel file) ---------- */
@@ -1130,16 +1138,16 @@ return{t:"أمر الشراء · "+coOf(co).name,h:'<div class="seg">'+sg.map(x=
 async function pofHtml(co){const L=(await q1("pof","co",co)).docs.map(d=>d.data());return'<div class="card"><b>ملفات أوامر الشراء PDF</b> '+(["admin","acc","sup"].includes(role)||(role==="rep"&&mineCos().includes(co))?'<button class="btn g" data-a="pofup" data-co="'+esc(co)+'">استيراد PDF</button>':"")+L.map(x=>'<div><a download="'+esc(x.name)+'" href="'+(String(x.file).startsWith("data:application/pdf")?esc(x.file):"#")+'">تحميل '+esc(x.name)+'</a></div>').join("")+'</div>'}
 /* ---------- salary ---------- */
 let payMo=ym();
-async function payData(co){const[w,a,p]=await Promise.all([getWorkers(co),month(payMo),getDoc(doc(db,"pay",co+"_"+payMo))]),R=(p.exists()?p.data().rows:null)||{},S=Object.fromEntries(await Promise.all(w.map(async x=>{const d=await getDoc(doc(db,"wsal",x.id));return[x.id,d.exists()?d.data().salary:x.salary]}))),[Y,M]=payMo.split("-").map(Number),dm=new Date(Y,M,0).getDate();
+async function payData(co){const[w,a,p]=await Promise.all([getWorkers(co),month(payMo),getDoc(doc(db,"pay",co+"_"+payMo))]),R=(p.exists()?p.data().rows:null)||{},S=Object.fromEntries(await Promise.all(w.map(async x=>{const d=await getDoc(doc(db,"wsal",x.id));return[x.id,d.exists()?d.data().salary:x.salary]}))),[Y,M]=payMo.split("-").map(Number),dm=payMo>=MO30?30:new Date(Y,M,0).getDate();
 const J=(p.exists()&&p.data().adj)||{};
-return w.map(x=>{const r=a[payMo+"_"+x.id]||{},q=R[x.id]||{},g=J[x.id]||{},k=calc(coOf(co),x,r,payMo),days0=k.days,ot0=+(q.ot??k.ot)||0,days=Math.max(0,days0+(+g.d||0)),ot=Math.max(0,ot0+(+g.o||0)),sal=+S[x.id]||0,rate=sal/dm,oh=k.nw?k.wh:10,otp=ot*(rate/oh)*1.5,ded=+q.ded||0;return{x,q,g,k,sal,dm,days0,ot0,days,rate,ot,oh,otp,ded,net:days*rate+otp-ded}})}
+return w.map(x=>{const r=a[payMo+"_"+x.id]||{},q=R[x.id]||{},g=J[x.id]||{},k=calc(coOf(co),x,r,payMo),days0=k.days0??k.days,ot0=+(q.ot??k.ot)||0,days=k.days0!==undefined&&g.d===undefined?k.days:Math.max(0,days0+(+g.d||0)),ot=Math.max(0,ot0+(+g.o||0)),sal=+S[x.id]||0,rate=sal/dm,oh=k.nw?k.wh:10,otp=ot*(rate/oh)*1.5,ded=+q.ded||0;return{x,q,g,k,sal,dm,days0,ot0,days,rate,ot,oh,otp,ded,net:days*rate+otp-ded}})}
 const payEd=co=>["admin","acc","hr"].includes(role)||(role==="rep"&&mineCos().includes(co));
 const payPage=co=>async()=>{const ed=role==="acc"||role==="hr"||(role==="rep"&&mineCos().includes(co)),ad=payEd(co),nw=payMo>=NEWMO,L=await payData(co),tot=L.reduce((s,r)=>s+r.net,0);
 const inp=(r,f,v)=>ed?'<input class="pin" inputmode="decimal" data-w="'+esc(r.x.id)+'" data-f="'+f+'" data-co="'+esc(co)+'" value="'+v+'">':v;
 const adj=(r,f,v,b)=>ad?'<input class="pin" inputmode="decimal" data-w="'+esc(r.x.id)+'" data-j="'+f+'" data-b="'+b+'" data-co="'+esc(co)+'" value="'+v+'">'+(+r.g[f]?'<br><small class="lock">الأصل '+b+'</small>':""):v;
 const hd=["الاسم","ID","الراتب الشهري","أيام الشهر",...(nw?["الحضور","الجمع","ساعات العامل"]:[]),"أيام العمل","سعر اليوم","ساعات أوفر تايم","إجمالي الأوفر تايم","الخصومات","إجمالي الراتب"];
 const noH=nw?L.filter(r=>!+r.x.hrs).length:0;
-return{t:"الرواتب · "+coOf(co).name,h:(noH?'<div class="card"><b>'+noH+' عامل بدون ساعات عمل متفق عليها</b><p class="lock">اكتبها في خانة «ساعات العامل». حتى تكتبها يُحسب راتبه على ساعات الشركة.</p></div>':"")+'<input type="month" id="pmo" value="'+payMo+'" style="width:auto"> <button class="btn g" data-a="payxl" data-co="'+esc(co)+'">تصدير Excel</button><div class="tw"><table><thead><tr>'+hd.map(t=>'<th>'+t+'</th>').join("")+'</tr></thead><tbody>'+L.map(r=>'<tr><td class="n">'+esc(r.x.name)+'</td><td>'+esc(r.x.id)+'</td><td>'+money(r.sal)+'</td><td>'+r.dm+'</td>'+(nw?'<td>'+r.k.present+'</td><td>'+r.k.fri+'</td><td>'+(ad?'<input class="pin" inputmode="decimal" data-w="'+esc(r.x.id)+'" data-h="1" value="'+(+r.x.hrs||"")+'" placeholder="'+r.k.wh+'"'+(+r.x.hrs?"":' style="border-color:var(--rd)"')+'>':r.k.wh)+'</td>':"")+'<td>'+adj(r,"d",r.days,r.days0)+'</td><td>'+money(r.rate)+'</td><td>'+adj(r,"o",r.ot,r.ot0)+'</td><td>'+money(r.otp)+'</td><td>'+inp(r,"ded",r.ded)+'</td><td><b>'+money(r.net)+'</b></td></tr>').join("")+'<tr><td class="n"><b>الإجمالي</b></td><td colspan="'+(nw?11:8)+'"></td><td><b>'+money(tot)+'</b></td></tr></tbody></table></div><p class="lock">سعر اليوم = الراتب ÷ أيام الشهر · الأوفر تايم = الساعات × (سعر اليوم ÷ '+(nw?"ساعات عمل العامل":"10")+') × 1.5 · الإجمالي = أيام العمل × سعر اليوم + الأوفر − الخصومات.'+(nw?" الجمع تُحسب لمن حضر أكثر من 20 يوماً غير الجمعة، وساعات حضور الجمعة كلها أوفر تايم.":"")+(ad?" يمكنك تعديل أيام العمل وساعات الأوفر تايم بالزيادة أو الخصم.":"")+' الخصومات يكتبها المحاسب والموارد البشرية والمندوب لشركاته.</p>'}};
+return{t:"الرواتب · "+coOf(co).name,h:(noH?'<div class="card"><b>'+noH+' عامل بدون ساعات عمل متفق عليها</b><p class="lock">اكتبها في خانة «ساعات العامل». حتى تكتبها يُحسب راتبه على ساعات الشركة.</p></div>':"")+'<input type="month" id="pmo" value="'+payMo+'" style="width:auto"> <button class="btn g" data-a="payxl" data-co="'+esc(co)+'">تصدير Excel</button><div class="tw"><table><thead><tr>'+hd.map(t=>'<th>'+t+'</th>').join("")+'</tr></thead><tbody>'+L.map(r=>'<tr><td class="n">'+esc(r.x.name)+'</td><td>'+esc(r.x.id)+'</td><td>'+money(r.sal)+'</td><td>'+r.dm+'</td>'+(nw?'<td>'+r.k.present+'</td><td>'+r.k.fri+'</td><td>'+(ad?'<input class="pin" inputmode="decimal" data-w="'+esc(r.x.id)+'" data-h="1" value="'+(+r.x.hrs||"")+'" placeholder="'+r.k.wh+'"'+(+r.x.hrs?"":' style="border-color:var(--rd)"')+'>':r.k.wh)+'</td>':"")+'<td>'+adj(r,"d",r.days,r.days0)+'</td><td>'+money(r.rate)+'</td><td>'+adj(r,"o",r.ot,r.ot0)+'</td><td>'+money(r.otp)+'</td><td>'+inp(r,"ded",r.ded)+'</td><td><b>'+money(r.net)+'</b></td></tr>').join("")+'<tr><td class="n"><b>الإجمالي</b></td><td colspan="'+(nw?11:8)+'"></td><td><b>'+money(tot)+'</b></td></tr></tbody></table></div><p class="lock">سعر اليوم = الراتب ÷ '+(payMo>=MO30?"30":"أيام الشهر")+' · الأوفر تايم = الساعات × (سعر اليوم ÷ '+(nw?"ساعات عمل العامل":"10")+') × 1.5 · الإجمالي = أيام العمل × سعر اليوم + الأوفر − الخصومات.'+(payMo>=MO30?" كل شهر يُحسب 30 يوماً سواء كان 28 أو 30 أو 31: من حضر الشهر كاملاً يأخذ راتبه كاملاً، وكل يوم غياب يخصم يوماً.":"")+(nw?" الجمع تُحسب لمن حضر أكثر من 20 يوماً غير الجمعة، وساعات حضور الجمعة كلها أوفر تايم.":"")+(ad?" يمكنك تعديل أيام العمل وساعات الأوفر تايم بالزيادة أو الخصم.":"")+' الخصومات يكتبها المحاسب والموارد البشرية والمندوب لشركاته.</p>'}};
 async function xlTable(name,head,rows,w){await lib(EXJS,"ExcelJS");const wb=new ExcelJS.Workbook(),s=wb.addWorksheet(name.slice(0,30)),b={style:"thin",color:{argb:"FF000000"}},bd={top:b,left:b,bottom:b,right:b};
 const hr=s.addRow(head);hr.eachCell(c=>{c.font={bold:true};c.fill={type:"pattern",pattern:"solid",fgColor:{argb:"FFC0C0C0"}};c.border=bd;c.alignment={horizontal:"center"}});
 rows.forEach(r=>{const x=s.addRow(r);x.eachCell(c=>{c.border=bd;c.alignment={horizontal:"center"}})});s.columns.forEach((c,i)=>c.width=(w||[])[i]||16);
@@ -1355,17 +1363,17 @@ async postage(b){try{await setDoc(doc(db,"pos",b.dataset.id),{stage:b.dataset.v,
 podel(b){show('<h2 style="margin-top:0">حذف أمر الشراء؟</h2><p>لا يمكن التراجع.</p><div class="acts"><button class="btn g" data-a="hide">إلغاء</button><button class="btn" style="background:var(--rd)" data-a="podo" data-id="'+esc(b.dataset.id)+'">نعم، احذف</button></div>')},
 async podo(b){try{await deleteDoc(doc(db,"pos",b.dataset.id));hide();await pgDraw();toast("تم الحذف")}catch(e){toast(fail(e))}},
 async popdf(b){try{const co=b.dataset.co,c=coOf(co),mo=$(role==="sup"?"#supm":"#imo").value||ym(),price=+c.price||0;if(!price)return toast("أدخل سعر اليوم في بيانات الشركة أولاً");
-const[w,a]=await Promise.all([getWorkers(co),month(mo)]),nw=mo>=NEWMO,hp=price/hrsOf(c,mo),L=w.map(x=>{const k=calc(c,x,a[mo+"_"+x.id]||{},mo);return[x.name,k.poDays,k.poOt,k.poDays*price+k.poOt*hp]}).filter(x=>x[1]||x[2]),days=L.reduce((t,x)=>t+x[1],0),ots=L.reduce((t,x)=>t+x[2],0),sum=L.reduce((t,x)=>t+x[3],0),emp0=w.reduce((t,x)=>t+(calc(c,x,a[mo+"_"+x.id]||{},mo).blank||0),0);
+const[w,a]=await Promise.all([getWorkers(co),month(mo)]),nw=mo>=MO30,hr=mo<NEWMO?+c.hrs||11:hrsOf(c,mo),hp=price/hr,L=w.map(x=>{const k=calc(c,x,a[mo+"_"+x.id]||{},mo);return[x.name,k.poDays,k.poOt,k.poDays*price+k.poOt*hp]}).filter(x=>x[1]||x[2]),days=L.reduce((t,x)=>t+x[1],0),ots=L.reduce((t,x)=>t+x[2],0),sum=L.reduce((t,x)=>t+x[3],0),emp0=w.reduce((t,x)=>t+(calc(c,x,a[mo+"_"+x.id]||{},mo).blank||0),0);
 if(!days&&!ots)return toast("لا توجد أيام عمل في هذا الشهر");
 await lib("https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js","jspdf");
 const pdf=new window.jspdf.jsPDF({unit:"px",format:[1240,1754],hotfixes:["px_scaling"]}),P=35;
 for(let p=0;p*P<L.length;p++){const cv=document.createElement("canvas");cv.width=1240;cv.height=1754;const g=cv.getContext("2d");g.fillStyle="#fff";g.fillRect(0,0,1240,1754);g.fillStyle="#000";g.direction="rtl";g.textAlign="right";
 const line=(y,n,d,o,v)=>{g.fillText(n,1160,y);g.fillText(d,640,y);if(nw)g.fillText(o,480,y);g.fillText(v,280,y);g.fillRect(80,y+12,1080,1)};
-g.font="bold 36px sans-serif";g.fillText("AGC · أمر الشراء الشهري",1160,90);g.font="26px sans-serif";g.fillText(c.name+" · "+mo+" · سعر اليوم "+money(price)+(nw?" · ساعات العمل "+hrsOf(c,mo)+" · "+(c.wd==="month"?"شهري (30 يوم)":"يومي (بدون الجمع)"):""),1160,140);line(210,"العامل","الأيام","أوفر تايم","المبلغ (ريال)");
+g.font="bold 36px sans-serif";g.fillText("AGC · أمر الشراء الشهري",1160,90);g.font="26px sans-serif";g.fillText(c.name+" · "+mo+" · سعر اليوم "+money(price)+(nw?" · ساعات العمل "+hr+" · "+(c.wd==="month"?"شهري (30 يوم)":"يومي (بدون الجمع)"):""),1160,140);line(210,"العامل","الأيام","أوفر تايم","المبلغ (ريال)");
 let y=250;for(const[n,d,o,v]of L.slice(p*P,(p+1)*P)){line(y,n,String(d),String(o),money(v));y+=40}
 if((p+1)*P>=L.length){g.font="bold 30px sans-serif";line(y+20,"الإجمالي",String(days),String(ots),money(sum))}
 if(p)pdf.addPage([1240,1754]);pdf.addImage(cv.toDataURL("image/jpeg",.92),"JPEG",0,0,1240,1754)}
-pdf.save("PO-"+c.name+"-"+mo+".pdf");if(emp0)toast("انتبه: "+emp0+" خانة فارغة لم تُحسب غياباً لأن أسبوعها لم يُغلق",8000)}catch(e){toast(fail(e))}},
+pdf.save("PO-"+c.name+"-"+mo+".pdf");const wn=[];if(emp0)wn.push(emp0+" خانة فارغة لم تُحسب غياباً لأن أسبوعها لم يُغلق");const nk=L.map(x=>String(x[0]).trim().toLowerCase().replace(/\s+/g," ")),dp=[...new Set(L.map(x=>x[0]).filter((_,i)=>nk.indexOf(nk[i])!==i))];if(dp.length)wn.push("اسم مكرر برقمين مختلفين وقد يُحسب مرتين: "+dp.join("، "));if(wn.length)toast("انتبه: "+wn.join(" · "),10000)}catch(e){toast(fail(e))}},
 async payxl(b){const co=b.dataset.co,L=await payData(co);xlTable("Salary-"+coOf(co).name+"-"+payMo,["الاسم","ID","الراتب الشهري","أيام الشهر","أيام العمل","سعر اليوم","ساعات أوفر تايم","إجمالي الأوفر تايم","الخصومات","إجمالي الراتب","ساعات اليوم"],L.map((r,i)=>{const n=i+2;return[r.x.name,r.x.id,r.sal,r.dm,r.days,{formula:"C"+n+"/D"+n,result:r.rate},r.ot,{formula:"G"+n+"*F"+n+"/K"+n+"*1.5",result:r.otp},r.ded,{formula:"E"+n+"*F"+n+"+H"+n+"-I"+n,result:r.net},r.oh]}),[26,16,14,11,11,12,14,16,12,14,12]).catch(e=>toast(fail(e)))},
 emadd(){A.emform({dataset:{}})},
 gmadd(){A.emform({dataset:{gm:1}})},
