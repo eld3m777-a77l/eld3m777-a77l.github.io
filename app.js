@@ -695,7 +695,7 @@ tot=f=>P.length?Math.max(P.length,P.length+f+(last>=dm&&!left&&lw>=la?30-dm:0)):
 poF=()=>F.filter(k=>!nw&&on(k)||k<=last&&begun(k)&&own(k)&&(!left||k<la)).length,payF=F.filter(k=>!nw&&on(k)||k<=last&&begun(k)&&own(k)&&away(k)<5).length;
 if(!nw){const d=all.filter(on).length,o={dm,H,wh,nw,present:d,fri:0,days:d,poDays:d,ot:+r.ot||0,poOt:0};if(mo<MO30)return o;
 /* December 2026: everything is read from the sheet itself, as it is when the order is issued; an empty cell is a day he was not there */
-const p=wk.filter(on).length,f=all.find(k=>val(k)),jd=!f?1:f>1&&fr(f-1)?f-1:f;o.days0=d;o.poOt=+r.ot||0;
+const p=wk.filter(on).length,f=all.find(k=>val(k)),jd=f||1;o.days0=d;o.poOt=+r.ot||0;
 o.days=tot(payF);
 if(c.wd==="month"&&!stop&&p)o.poDays=Math.max(p,30-(jd-1)-wk.filter(k=>k>=jd&&k<=last&&!on(k)).length);if(c.wd==="month"&&(x.sp||stop))o.poDays=tot(poF());return o}
 let po=0,pay=0;
@@ -711,7 +711,7 @@ ot=typed?Math.max(0,(+r.ot||0)-(wh-H)*wk.filter(on).length):pay;
 const f0=x.mv&&all.find(k=>val(k)),jd=f0?(f0>1&&fr(f0-1)?f0-1:f0):joinDay(x,r,mo),blank=x.mv?0:wk.filter(k=>k>=jd&&k<last+(mo<td?1:0)&&!val(k)).length;
 /* monthly company: every Friday is counted, only the missed working days (and the days before he joined) are taken off; an empty cell is not an absence until the week is closed */
 let poDays=present;
-if(c.wd==="month"&&(stop||x.sp))poDays=tot(poF());else if(c.wd==="month")poDays=present?Math.max(present,30-(jd-1)-wk.filter(k=>k>=jd&&k<=last&&(val(k)||x.mv)&&!on(k)).length):0;
+if(c.wd==="month"&&(stop||x.sp))poDays=tot(poF());else if(c.wd==="month")poDays=present?Math.max(present,30-((jd>1&&fr(jd)?jd+1:jd)-1)-wk.filter(k=>k>=jd&&k<=last&&(val(k)||x.mv)&&!on(k)).length):0;
 /* salaries: every month is 30 days, whether it has 28, 29, 30 or 31. While the month is running, what he has so far */
 const days=Math.min(30,tot(payF)),fri=Math.max(0,days-present);
 return{dm,H,wh,nw,blank,present,fri,days,poDays,ot,poOt}}
