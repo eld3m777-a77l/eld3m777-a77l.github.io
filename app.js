@@ -391,7 +391,7 @@ pendUI();if($("#cam").classList.contains("on")&&role==="worker"&&me)status()}cat
 async function handleUser(u){
 if(!u){stopCam();geoOff();me=null;delete document.body.dataset.sec;$("#login").hidden=false;$("#app").hidden=true;$("#nv").hidden=true;$("#sv").hidden=true;return}
 const isA=u.uid===ADMIN;let m=null,em=null,gone=false;
-if(!isA){const id=idOf(u.email),ck=lsg(PK(id),null);try{const s=await net(()=>getDoc(doc(db,"workers",id)),ck?7000:90000);if(s.exists()){m=s.data();lss(PK(id),{id:m.id,name:m.name,shift:m.shift,role:m.role,desc:m.desc,company:m.company,kind:m.kind})}else{try{localStorage.removeItem(PK(id))}catch(e){}const es=await net(()=>getDoc(doc(db,"employees",id)),20000);if(es.exists())em=es.data();else gone=true}}catch(e){if(ck&&isNetErr(e))m=ck}}
+if(!isA){const id=idOf(u.email),ck=lsg(PK(id),null);try{const s=await net(()=>getDoc(doc(db,"workers",id)),ck?7000:90000);if(s.exists()){m=s.data();lss(PK(id),{id:m.id,name:m.name,shift:m.shift,role:m.role,desc:m.desc,company:m.company,kind:m.kind,hc:m.hc,pm:m.pm,end:m.end});if(m.kind!=="sup"){if(outOf(m,ym())){m=null;gone=true;pnApi("/unsub",{all:1}).catch(()=>{});try{localStorage.removeItem(PK(id))}catch(e){}}}}else{try{localStorage.removeItem(PK(id))}catch(e){}const es=await net(()=>getDoc(doc(db,"employees",id)),20000);if(es.exists())em=es.data();else gone=true}}catch(e){if(ck&&isNetErr(e))m=ck}if(m&&m.kind!=="sup")m={...m,company:punchCo(m,ym())}}
 if(!isA){try{const l=await net(()=>getDoc(doc(db,"logins",idOf(u.email))),6000);if(l.exists()){if(l.data().uid!==u.uid){await signOut(auth);$("#lm").textContent=T("e1");return}if(l.data().tmp){delete document.body.dataset.sec;$("#app").hidden=true;$("#nv").hidden=true;$("#login").hidden=false;$("#lgf").hidden=true;$("#fgd").hidden=true;$("#tpd").hidden=false;return}}}catch(e){}}
 $("#tpd").hidden=true;$("#lgf").hidden=false;$("#fgd").hidden=true;
 if(gone){await signOut(auth);$("#lm").textContent=T("rem");return}
@@ -418,7 +418,7 @@ show('<h2 style="margin-top:0">استيراد العهدة</h2><p>سيُضاف <
 async function custDraw(){const box=$("#cul"),boss=role==="acc"||isGM(role),all=boss||role==="admin",col=collection(db,"custody");
 try{const q=await getDocs(all?col:query(col,where("to","==",me.id))),L=q.docs.map(d=>({k:d.id,...d.data()})).sort((a,b)=>b.date.localeCompare(a.date));
 const form=(send,P)=>'<div class="card"><b>'+(send?"إرسال عهدة":"طلب عهدة")+'</b>'+(send?'<label>المستلم</label><input id="cusr" placeholder="ابحث بالاسم أو ID" autocomplete="off"><select id="cuto">'+P.map(p=>'<option value="'+esc(p.id)+'">'+esc(p.name)+' · '+esc(p.id)+'</option>').join("")+'</select>':"")+'<label>النوع</label><select id="cuty"><option>أموال</option><option>ملابس</option><option>أحذية</option><option>أخرى</option></select><label>الكمية أو المبلغ</label><input id="cuq" type="number" min="0"><label>ملاحظة</label><input id="cun"><label>مرفق (PDF أو Excel أو صورة)</label><input id="cuf" type="file" accept=".pdf,.xlsx,.xls,image/*"><button class="btn" id="cuadd">'+(send?"إرسال":"إرسال الطلب")+'</button></div>';
-let f="";if(boss){const[w,e]=await Promise.all([getDocs(collection(db,"workers")),getDocs(collection(db,"employees"))]);f=form(true,[...w.docs,...e.docs].map(d=>d.data()))}else if(role!=="admin")f=form(false);
+let f="";if(boss){const[w,e]=await Promise.all([getDocs(collection(db,"workers")),getDocs(collection(db,"employees"))]);f=form(true,[...w.docs.filter(d=>!outOf(d.data(),ym())),...e.docs].map(d=>d.data()))}else if(role!=="admin")f=form(false);
 const ST={done:"تم",wait:"انتظار"};
 box.innerHTML='<h2>العهدة</h2>'+f+'<button class="btn g" id="cux">تصدير Excel</button> <button class="btn g" id="cup">تصدير PDF</button>'+(role!=="admin"?' <button class="btn g" id="cui">استيراد Excel</button>':"")+(L.map(x=>'<div class="card"><b>'+(x.kind==="req"?"طلب: ":"")+esc(x.item)+' · '+esc(x.qty)+'</b><br><small>'+(all?esc(x.name)+' · ':"")+esc(x.date)+(x.note?' · '+esc(x.note):"")+(x.kind==="req"?' · '+(ST[x.status]||"بدون رد"):"")+'</small>'+(x.file&&String(x.file).startsWith("data:")?'<br><a download="'+esc(x.fname)+'" href="'+esc(safeUrl(x.file))+'">تحميل المرفق</a>':"")+(boss?'<br>'+(x.kind==="req"?'<button class="btn g" data-st="done" data-k="'+esc(x.k)+'">تم</button><button class="btn g" data-st="wait" data-k="'+esc(x.k)+'">انتظار</button>':"")+'<button class="btn g" data-del="'+esc(x.k)+'">حذف</button>':"")+'</div>').join("")||'<div class="card empty">لا توجد عهدة مسجلة</div>');
 $("#cux").onclick=()=>xlTable("Custody",["الاسم","ID","النوع","الكمية","التاريخ","ملاحظة","طلب أو إرسال","الرد"],L.map(x=>[x.name,x.to,x.item,x.qty,x.date,x.note,x.kind==="req"?"طلب":"إرسال",ST[x.status]||""]),[24,16,12,10,12,30,14,10]).catch(e=>toast(fail(e)));
@@ -477,22 +477,24 @@ const earlyMin=(sf,mo,dk,out,h)=>{const[Y,M]=mo.split("-").map(Number);return Ma
 /* ---------- offline punches: saved on the phone first, uploaded when the internet is back ---------- */
 const QK=()=>"q:"+(auth.currentUser?wid():""),BK=()=>"qb:"+(auth.currentUser?wid():""),RK=mo=>"rec:"+(auth.currentUser?wid():"")+":"+mo;
 const qget=()=>lsg(QK(),[]),qset=a=>lss(QK(),a);
+/* his own record of a month: with the company in it when he moved in that month */
+const myRec=mo=>mo+"_"+wid()+(me&&me.pm&&me.pm[mo]?"_"+me.pm[mo]:"");
 const hv=mo=>mo<NEWMO?"11":String(+(lsg("site_"+((me&&me.company)||"apyat"),null)||{}).hrs||11);
 function slim(d){const o={};for(const k in d){if(/^[dlv]\d+$/.test(k))o[k]=d[k];else if(/^[io]\d+$/.test(k)){const x=tms(d[k]);if(x!==null)o[k]=x}}return o}
 /* month record of this worker: server copy when reachable (and cached), otherwise the cached copy; pending punches are laid on top */
 async function getRec(mo){let d;
-try{const s=await net(()=>getDoc(doc(db,"att",mo+"_"+wid())),6000);d=s.exists()?s.data():{};lss(RK(mo),slim(d))}
+try{const s=await net(()=>getDoc(doc(db,"att",myRec(mo))),6000);d=s.exists()?s.data():{};lss(RK(mo),slim(d))}
 catch(e){if(!isNetErr(e))throw e;d=lsg(RK(mo),{})}
 const r={...d};for(const p of qget()){if(p.mo!==mo)continue;if(p.mode==="in"){r["d"+p.k]=p.h||"11";r["i"+p.k]=p.ts;r["v"+p.k]=did}else r["o"+p.k]=p.ts}
 return r}
 function cacheApply(p){const c=lsg(RK(p.mo),{}),k=p.k;if(p.mode==="in"){c["d"+k]=p.h||"11";c["i"+k]=p.ts;c["v"+k]=did;if(p.late>0)c["l"+k]=p.late}else c["o"+k]=p.ts;lss(RK(p.mo),c)}
-async function sendPunch(p){const rid=p.mo+"_"+wid(),k=p.k,t0=Timestamp.fromMillis(p.ts),wb=writeBatch(db),pr={img:p.img,t:serverTimestamp(),m:p.m,score:p.score,ts:t0};
+async function sendPunch(p){const rid=p.mo+"_"+wid(),ra=myRec(p.mo),k=p.k,t0=Timestamp.fromMillis(p.ts),wb=writeBatch(db),pr={img:p.img,t:serverTimestamp(),m:p.m,score:p.score,ts:t0};
 if(p.mode==="in"){const d={["d"+k]:p.h||"11",["v"+k]:did,["i"+k]:t0,["s"+k]:serverTimestamp()};if(p.late>0)d["l"+k]=p.late;
-wb.set(doc(db,"att",rid),d,{merge:true});wb.set(doc(db,"proofs",rid+"_"+k),pr)}
-else{wb.set(doc(db,"att",rid),{["o"+k]:t0,["u"+k]:serverTimestamp()},{merge:true});wb.set(doc(db,"proofs",rid+"_"+k+"_o"),pr)}
+wb.set(doc(db,"att",ra),d,{merge:true});wb.set(doc(db,"proofs",rid+"_"+k),pr)}
+else{wb.set(doc(db,"att",ra),{["o"+k]:t0,["u"+k]:serverTimestamp()},{merge:true});wb.set(doc(db,"proofs",rid+"_"+k+"_o"),pr)}
 await net(()=>wb.commit(),20000)}
 /* a rejected write may still have landed once before (connection lost after sending): then the stored phone time equals ours */
-async function landed(p){const s=await net(()=>getDoc(doc(db,"att",p.mo+"_"+wid())),8000);return s.exists()&&tms(s.data()[(p.mode==="in"?"i":"o")+p.k])===p.ts}
+async function landed(p){const s=await net(()=>getDoc(doc(db,"att",myRec(p.mo))),8000);return s.exists()&&tms(s.data()[(p.mode==="in"?"i":"o")+p.k])===p.ts}
 let flushing=false;
 async function flush(quiet){const out={sent:0,bad:[]};if(flushing||isAdmin||!auth.currentUser)return out;flushing=true;
 try{for(;;){const p=qget()[0];if(!p)break;let ok=false;
@@ -511,12 +513,12 @@ window.addEventListener("online",()=>{pendUI();flush(true)});window.addEventList
 document.addEventListener("visibilitychange",()=>{if(document.hidden)geoOff();else if($("#cam").classList.contains("on"))geoOn();if(!document.hidden){pendUI();flush(true)}});
 setInterval(()=>{if(auth.currentUser&&!isAdmin&&qget().length)flush(true)},45000);
 /* decides whether the next punch is a check-in or a check-out; a night worker leaves the morning after the check-in day */
-async function plan(){const n=new Date(),tk=String(n.getDate()),mo=ym(n),dt=await getRec(mo),r=doc(db,"att",mo+"_"+wid()),dv=dt["d"+tk];
+async function plan(){const n=new Date(),tk=String(n.getDate()),mo=ym(n),dt=await getRec(mo),r=doc(db,"att",myRec(mo)),dv=dt["d"+tk];
 if(dv&&dv!=="A"){if(dt["o"+tk])return{mode:"done"};return{mode:"out",r,tk,mo,rec:dt}}
 const y=new Date(n.getFullYear(),n.getMonth(),n.getDate()-1),yk=String(y.getDate()),ymo=ym(y);let yd=dt;
 if(ymo!==mo)yd=await getRec(ymo);
 const yin=tsd(yd["i"+yk]);
-if(isNum(yd["d"+yk])&&!yd["o"+yk]&&(yin?n-yin<20*36e5:!!(me&&me.shift==="Night")))return{mode:"out",r:doc(db,"att",ymo+"_"+wid()),tk:yk,mo:ymo,rec:yd};
+if(isNum(yd["d"+yk])&&!yd["o"+yk]&&(yin?n-yin<20*36e5:!!(me&&me.shift==="Night")))return{mode:"out",r:doc(db,"att",myRec(ymo)),tk:yk,mo:ymo,rec:yd};
 return{mode:"in",r,tk,mo,rec:dt}}
 async function status(){pendUI();$("#cs").textContent="";$("#act").textContent="";if(role!=="worker")return;try{const p=await plan();$("#act").textContent=p.mode==="out"?T("aout"):p.mode==="in"?T("ain"):"";if(p.mode==="done")$("#cs").textContent=T("alrout")}catch(e){}}
 /* liveness: one head turn to the right, then a frontal frame is returned for matching */
@@ -616,7 +618,42 @@ const daysLeft=d=>/^\d{4}-\d{2}-\d{2}$/.test(d||"")?Math.round((Date.parse(d)-Da
 const dlCls=n=>n===""?"":n<0?"ie":n<=30?"iw":"";
 const isNum=v=>/^\d+(\.\d+)?$/.test(String(v));
 const mname=mo=>{const[Y,M]=mo.split("-").map(Number);return new Date(Y,M-1,1).toLocaleDateString(loc(),{month:"long",year:"numeric"})};
-async function month(mo){mo=mo||ym();if(role==="sup"){const o={},w=await getWorkers(mineCos()[0]);(await Promise.all(w.map(x=>getDoc(doc(db,"att",mo+"_"+x.id))))).forEach(d=>{if(d.exists())o[d.id]=d.data()});return o}const s=await getDocs(query(collection(db,"att"),where(documentId(),">=",mo+"_"),where(documentId(),"<",mo+"~"))),o={};s.forEach(x=>o[x.id]=x.data());return o}
+/* ---------- every company has its own sheet for every month ----------
+ros/{company}_{month}.w = the workers of that sheet with what is written beside their names; 0 = taken out of it. A month without a list starts with the list of the month before it,
+and gets its own at the first change. One man may be in several companies in the same month: att/{month}_{id} belongs to his home company (where his phone punches go),
+att/{month}_{id}_{company} to every other one.
+worker.hc = his home company from a month on ("0" = before), worker.pm = the company his punches of one month go to when he moved in the middle of it */
+const nextMo=mo=>{const[y,m]=mo.split("-").map(Number);return m>11?(y+1)+"-01":y+"-"+pad(m+1)},prevMo=mo=>{const[y,m]=mo.split("-").map(Number);return m<2?(y-1)+"-12":y+"-"+pad(m-1)},ROS0="2026-11",RF=["name","sn","area","sup","tot","bc","tc"],
+rosRef=(co,mo)=>doc(db,"ros",co+"_"+mo),
+homeAt=(x,mo)=>{const h=x.hc,k=h&&Object.keys(h).filter(q=>q<=mo).sort().pop();return k?h[k]:wco(x)},
+punchCo=(x,mo)=>(x.pm&&x.pm[mo])||homeAt(x,mo),
+outOf=(x,mo)=>!!x.end&&mo>=x.end,worked=r=>Object.keys(r).some(k=>/^d\d+$/.test(k)&&isNum(r[k])&&+r[k]>0),phoned=r=>Object.keys(r).some(k=>/^[io]\d+$/.test(k));
+/* the records of one company's sheet, keyed month_id as the sheet reads them; key() = the real document */
+function coRecs(raw,co,mo,W){const a={},k={},el={};for(const pass of[0,1])for(const id in raw){const[m,w,c]=id.split("_");if(m!==mo||!!c!==!!pass)continue;const mine=c?c===co:!!W[w]&&homeAt(W[w],mo)===co;
+if(mine){a[mo+"_"+w]=raw[id];k[w]=id}else if((c||W[w])&&worked(raw[id]))el[w]=1}
+return{a,el,key:w=>k[w]||mo+"_"+w+(W[w]?homeAt(W[w],mo)===co?"":"_"+co:"_"+co)}}
+async function rosList(co,mo){for(let m=mo;m>=ROS0;m=prevMo(m)){const d=await getDoc(rosRef(co,m));if(d.exists())return{w:d.data().w||{},own:m===mo}}return null}
+async function coMonth(co,mo){const[L,raw,ro]=await Promise.all([rawWorkers(co),month(mo,co),rosList(co,mo)]),W=Object.fromEntries(L.map(x=>[x.id,x])),R=coRecs(raw,co,mo,W),ids=new Set(),w=ro&&ro.w;
+if(w)for(const id in w)if(w[id])ids.add(id);
+for(const x of L){if(x.kind==="sup"||ids.has(x.id))continue;const rec=R.a[mo+"_"+x.id];
+/* somebody who punched from his phone is always shown, unless he was taken out of this very month */
+if(w){if(rec&&phoned(rec)&&!(ro.own&&w[x.id]===0))ids.add(x.id);continue}
+const born=x.created>1e12?isoU(x.created+108e5).slice(0,7):"";if(rec||(homeAt(x,mo)===co&&(!x.from||mo>=x.from)&&(!born||mo>=born)))ids.add(x.id)}
+const ws=[...ids].map((id,i)=>{const e=(w&&w[id])||{},x=W[id]||{},o={...x};for(const f of RF)if(e.in)delete o[f];Object.assign(o,e);o.id=id;o.name=o.name||x.name||id;if(R.el[id]||(ro&&ro.own&&e.mv)||(role==="sup"&&Object.keys(x.pl||{}).length))o.mv=1;else delete o.mv;o.no=e.o??(x.created||i);return o}).sort((p,q)=>p.no-q.no);
+return{ws,W,raw,own:!!(ro&&ro.own),a:R.a,key:R.key,co,mo}}
+const rosOf=ws=>Object.fromEntries(ws.map((x,i)=>{const e={in:1,o:i};for(const f of RF)if(x[f]!==undefined&&x[f]!==null)e[f]=x[f];return[x.id,e]}));
+/* gives the month its own list, so that changes in another month cannot reach it */
+async function rosOwn(co,mo,M){const d=M||await coMonth(co,mo);if(!d.own){await setDoc(rosRef(co,mo),{w:rosOf(d.ws.filter(x=>!x.gone)),t:serverTimestamp()});d.own=true}return d}
+/* writes workers into one month's list; F = {id: fields}. An added worker goes on to the following months only when they follow this one */
+async function rosPut(co,mo,F,M){if(mo<ym())await rosOwn(co,nextMo(mo));const d=await rosOwn(co,mo,M),n=Date.now(),U={};let i=0;for(const id in F){const old=d.ws.find(x=>x.id===id&&!x.gone);U[id]={in:1,...(old?{}:{o:n+i++}),...F[id]}}await setDoc(rosRef(co,mo),{w:U},{merge:true})}
+/* where his phone punches go: company nc from month mo on */
+async function moveHome(id,x,nc,mo){const cur=ym(),first=mo<cur?cur:mo,hc={"0":(x.hc&&x.hc["0"])||wco(x)},pm={};for(const k in x.hc||{})if(k<first)hc[k]=x.hc[k];else hc[k]=deleteField();for(const k in x.pm||{})pm[k]=k<first?x.pm[k]:deleteField();
+let m=first;for(let i=0;i<3;i++,m=nextMo(m)){const old=homeAt(x,m),[p,q]=await Promise.all([getDoc(doc(db,"att",m+"_"+id)),getDoc(doc(db,"att",m+"_"+id+"_"+nc))]);
+/* a month that already has records: they stay with the company they belong to */
+if(q.exists()||(p.exists()&&old!==nc)){hc[m]=old;pm[m]=nc}else hc[m]=nc}
+hc[m]=nc;const a=punchCo(x,first),d={hc,pm,end:deleteField()};if(first===cur)d.company=nc;if(a!==nc)d.pl={[a]:1};
+await setDoc(doc(db,"workers",id),d,{merge:true})}
+async function month(mo,co){mo=mo||ym();if(role==="sup"){const o={},c=co||mineCos()[0],[w,ro]=await Promise.all([rawWorkers(c),rosList(c,mo)]),ids=[...new Set([...w.map(x=>x.id),...Object.keys((ro&&ro.w)||{})])];(await Promise.all(ids.flatMap(i=>[mo+"_"+i,mo+"_"+i+"_"+c]).map(i=>getDoc(doc(db,"att",i)).catch(()=>null)))).forEach(d=>{if(d&&d.exists())o[d.id]=d.data()});return o}const s=await getDocs(query(collection(db,"att"),where(documentId(),">=",mo+"_"),where(documentId(),"<",mo+"~"))),o={};s.forEach(x=>o[x.id]=x.data());return o}
 let vm=null,sh=null,sel=null,imp=null;
 const show=(h,w)=>{$("#sh").className="sheet"+(w?" wide":"");$("#sh").innerHTML=h;$("#ov").classList.add("on")},hide=()=>{stopRs();$("#ov").classList.remove("on")};
 $("#ov").onclick=e=>{if(e.target.id==="ov")hide()};
@@ -634,9 +671,9 @@ const wkNext=()=>{let t=Date.parse(WK0)+7*DAY;while(t+36e6<=Date.now()+108e5)t+=
 const canClose=co=>perm(co,"close")==="edit";
 /* the first day a worker counts from: the day he was registered, or his first record if that is earlier */
 const joinDay=(x,r,mo)=>{const c=x.created>1e12?isoU(x.created+108e5):"";if(!c||c.slice(0,7)<mo)return 1;let d=c.slice(0,7)>mo?32:+c.slice(8);const d0=d;for(let k=1;k<d&&k<32;k++)if(r["d"+k])d=k;if(d<d0&&d>1&&new Date(mo+"-"+pad(d-1)+"T00:00:00Z").getUTCDay()===5)d--;return d};
-async function wkBlank(co,k){const days=Array.from({length:6},(_,i)=>isoU(Date.parse(k)+i*DAY)),ms=[...new Set(days.map(d=>d.slice(0,7)))],[w,...a]=await Promise.all([getWorkers(co),...ms.map(m=>month(m))]),R={};ms.forEach((m,i)=>R[m]=a[i]);
-return w.map(x=>({id:x.id,name:x.name,d:days.filter(d=>{const m=d.slice(0,7),r=R[m][m+"_"+x.id]||{},n=+d.slice(8);return !r["d"+n]&&n>=joinDay(x,r,m)})})).filter(x=>x.d.length)}
-async function lateOf(v){const mo=v.slice(0,7),d=v.length>7?+v.slice(8):0,a=await month(mo),wc=(nd&&nd.wc)||{};return Object.keys(a).map(id=>({id,k:Object.keys(a[id]).filter(k=>/^l\d+$/.test(k)&&(!d||k==="l"+d))})).filter(x=>x.k.length&&(!ncoSel||wc[x.id.split("_")[1]]===ncoSel))}
+async function wkBlank(co,k){const days=Array.from({length:6},(_,i)=>isoU(Date.parse(k)+i*DAY)),ms=[...new Set(days.map(d=>d.slice(0,7)))],a=await Promise.all(ms.map(m=>coMonth(co,m))),R={},P={},N={};ms.forEach((m,i)=>{R[m]=a[i].a;P[m]=a[i].key;for(const x of a[i].ws)if(!x.mv)(N[x.id]=N[x.id]||{x,m:{}}).m[m]=1});
+return Object.values(N).map(({x,m:on})=>({id:x.id,name:x.name,key:P,d:days.filter(d=>{const m=d.slice(0,7),r=R[m][m+"_"+x.id]||{},n=+d.slice(8);return on[m]&&!r["d"+n]&&n>=joinDay(x,r,m)})})).filter(x=>x.d.length)}
+async function lateOf(v){const mo=v.slice(0,7),d=v.length>7?+v.slice(8):0,a=await month(mo),wc=(nd&&nd.wc)||{};return Object.keys(a).map(id=>({id,k:Object.keys(a[id]).filter(k=>/^l\d+$/.test(k)&&(!d||k==="l"+d))})).filter(x=>x.k.length&&(!ncoSel||(x.id.split("_")[2]||(nd&&nd.W&&nd.W[x.id.split("_")[1]]?homeAt(nd.W[x.id.split("_")[1]],mo):wc[x.id.split("_")[1]]))===ncoSel))}
 /* ---------- working hours, Fridays and overtime: these rules start with January 2027, older months keep the old sums ---------- */
 const NEWMO="2027-01",MO30="2026-12",/* from December 2026 every month is 30 days */hrsOf=(co,mo)=>mo<NEWMO?11:+(co&&co.hrs)||11;
 /* one worker's month. c = company, x = worker, r = attendance record */
@@ -644,7 +681,7 @@ function calc(c,x,r,mo){const[Y,M]=mo.split("-").map(Number),dm=new Date(Y,M,0).
 const val=k=>r["d"+k],on=k=>isNum(val(k))&&+val(k)>0,all=Array.from({length:dm},(_,i)=>i+1);
 const fr=k=>new Date(Y,M-1,k).getDay()===5,wk=all.filter(k=>!fr(k)),F=all.filter(fr);
 /* he stopped working: absent, replaced (or not in the sheet) on every working day of the month's last five days */
-const l5=all.slice(-5),stop=!l5.some(on)&&l5.filter(k=>!fr(k)).every(k=>["A","REP"].includes(val(k))||(!nw&&!val(k)));
+const l5=all.slice(-5),stop=!l5.some(on)&&l5.filter(k=>!fr(k)).every(k=>["A","REP"].includes(val(k))||((!nw||x.mv)&&!val(k)));
 if(!nw){const d=all.filter(on).length,o={dm,H,wh,nw,present:d,fri:0,days:d,poDays:d,ot:+r.ot||0,poOt:0};if(mo<MO30)return o;
 /* December 2026: everything is read from the sheet itself, as it is when the order is issued; an empty cell is a day he was not there */
 const p=wk.filter(on).length,f=all.find(k=>val(k)),jd=!f?1:f>1&&fr(f-1)?f-1:f;o.days0=d;o.poOt=+r.ot||0;
@@ -660,10 +697,10 @@ const present=wk.filter(on).length,fri=present>20?F.filter(k=>k<=last).length:0;
 const typed=r.ot!==undefined&&r.ot!==null&&r.ot!=="",poOt=typed?+r.ot||0:po,
 /* the company's hours count for the purchase order, the worker's own agreed hours for his salary: typed hours are moved from one base to the other */
 ot=typed?Math.max(0,(+r.ot||0)-(wh-H)*wk.filter(on).length):pay;
-const jd=joinDay(x,r,mo),blank=wk.filter(k=>k>=jd&&k<last+(mo<td?1:0)&&!val(k)).length;
+const f0=x.mv&&all.find(k=>val(k)),jd=f0?(f0>1&&fr(f0-1)?f0-1:f0):joinDay(x,r,mo),blank=x.mv?0:wk.filter(k=>k>=jd&&k<last+(mo<td?1:0)&&!val(k)).length;
 /* monthly company: every Friday is counted, only the missed working days (and the days before he joined) are taken off; an empty cell is not an absence until the week is closed */
 let poDays=present;/* he stopped working: only the days he attended are billed, without Fridays */
-if(c.wd==="month"&&!stop)poDays=present?Math.max(present,30-(jd-1)-wk.filter(k=>k>=jd&&k<=last&&val(k)&&!on(k)).length):0;
+if(c.wd==="month"&&!stop)poDays=present?Math.max(present,30-(jd-1)-wk.filter(k=>k>=jd&&k<=last&&(val(k)||x.mv)&&!on(k)).length):0;
 /* salaries: every month is 30 days, whether it has 28, 29, 30 or 31; a whole month is 30 and each missed working day takes one off. While the month is running, what he has so far */
 const days=present>20?last>=dm?30-(wk.length-present):Math.min(30,present+fri):present;
 return{dm,H,wh,nw,blank,present,fri,days,poDays,ot,poOt}}
@@ -671,22 +708,28 @@ const otShow=(d,x,r)=>d.mo<NEWMO?r.ot??0:calc(coOf(d.co),x,r,d.mo).poOt;
 
 /* ---------- sheet (looks and behaves like the Excel file) ---------- */
 async function buildSheet(mo){const d=await buildSheet0(mo),c=await getDoc(doc(db,"companies",curCo)).catch(()=>null);d.tot=c&&c.exists()&&(c.data().tot||{})[mo]||{};return d}
-async function buildSheet0(mo){const[raw,a]=await Promise.all([role==="rep"||role==="sup"?getDocs(query(collection(db,"workers"),where("company","==",curCo))):getDocs(collection(db,"workers")),month(mo)]),[Y,M]=mo.split("-").map(Number),all=new Set(raw.docs.map(x=>x.id)),ws=raw.docs.map(x=>({...x.data(),id:x.id})).filter(x=>wco(x)===curCo&&x.kind!=="sup").sort((p,q)=>(p.created||0)-(q.created||0)),have=new Set(ws.map(x=>x.id));
-if(role!=="rep")Object.keys(a).forEach(k=>{const id=k.split("_")[1];if(!have.has(id)&&!all.has(id)){have.add(id);ws.push({name:T("delw"),id,created:0,gone:1})}});
-return{ws,a,tpl:await tplLoad(curCo,mo).catch(()=>null),dm:new Date(Y,M,0).getDate(),mo,co:curCo,edit:perm(curCo,"sheet")==="edit"}}
+async function buildSheet0(mo){const[M,t]=await Promise.all([coMonth(curCo,mo),tplLoad(curCo,mo).catch(()=>null)]),[Y,m]=mo.split("-").map(Number),have=new Set(M.ws.map(x=>x.id));
+if(role!=="rep"&&role!=="sup"&&!M.own)Object.keys(M.raw).forEach(k=>{const[,id,c]=k.split("_");if(!c&&!have.has(id)&&!M.W[id]&&(!t||t.ids.has(id))){have.add(id);M.a[k]=M.raw[k];M.ws.push({name:T("delw"),id,created:0,gone:1})}});
+return{...M,tpl:t,dm:new Date(Y,m,0).getDate(),edit:perm(curCo,"sheet")==="edit"}}
 /* ---------- the uploaded Excel file is the sheet: same layout, names and order ---------- */
 function tplRead(wb){const sx=wb.worksheets[0];for(let r=1;r<=15;r++){const days={};let ic=0,id=0,nc=0,ot=0,ex=0,dl=0;sx.getRow(r).eachCell((c,i)=>{const v=c.value,k=v instanceof Date?v.getUTCDate():Number(String(v).trim()),t=String(v).trim().toLowerCase();
 if(Number.isInteger(k)&&k>=1&&k<=31)days[i]=k;else if(/passport|هوية|id\s*\//.test(t))ic=i;else if(t==="id")id=i;else if(/name|الاسم/.test(t))nc=i;else if(/over\s*time/.test(t))ot=i;else if(/expiry/.test(t))ex=i;else if(t==="days left")dl=i});
-if(Object.keys(days).length>=20&&(ic||id))return{wb,sx,hr:r,days,ic:ic||id,nc,ot,ex,dl}}return null}
+if(Object.keys(days).length>=20&&(ic||id)){const ids=new Set();for(let q=r+1;q<=sx.rowCount;q++)ids.add(String(sx.getRow(q).getCell(ic||id).value??"").trim().toLowerCase());return{wb,sx,hr:r,days,ic:ic||id,nc,ot,ex,dl,ids}}}return null}
 const tplPaint=(e,h)=>{if(h)e.style={...e.style,fill:{type:"pattern",pattern:"solid",fgColor:{argb:"FF"+h.slice(1)}},...(isDark(h)?{font:{...e.font,color:{argb:"FFFFFFFF"}}}:{})}};
-function tplFill(t,d){const seen=new Set();for(let r=t.hr+1;r<=t.sx.rowCount;r++){const row=t.sx.getRow(r),id=String(row.getCell(t.ic).value??"").trim().toLowerCase(),x=d.ws.find(w=>w.id===id);if(!x)continue;seen.add(id);row._w=id;const a=d.a[d.mo+"_"+id]||{};
+function tplFill(t,d){const seen=new Set();for(let r=t.hr+1;r<=t.sx.rowCount;r++){const row=t.sx.getRow(r),id=String(row.getCell(t.ic).value??"").trim().toLowerCase(),x=d.ws.find(w=>w.id===id);
+/* he was taken out of this month: his row of the uploaded file is emptied and hidden */
+if(!x){if(/^[a-z]{0,3}\d{6,}$/.test(id)||row._h){row._h=1;row.hidden=true;for(let c=1;c<=t.sx.columnCount;c++){const e=row.getCell(c);if(c!==t.ic&&!e.isMerged)e.value=null}}continue}seen.add(id);row._w=id;const a=d.a[d.mo+"_"+id]||{};
 if(t.nc&&x.name)row.getCell(t.nc).value=x.name;if(t.ot&&(a.ot!==undefined||d.mo>=NEWMO))row.getCell(t.ot).value=otShow(d,x,a);
 for(const c in t.days){const e=row.getCell(+c);if(e.formula)continue;const v=a["d"+t.days[c]];e.value=v===undefined?null:(isNum(v)?Number(v):v);tplPaint(e,a["c"+t.days[c]]||CC[v])}
 if(t.nc&&a.cn)tplPaint(row.getCell(t.nc),a.cn)}
-for(let r=t.hr+1;r<=t.sx.rowCount;r++){const row=t.sx.getRow(r);if(row._w)continue;let l="";for(let c=1;c<=4;c++)l+=" "+String(row.getCell(c).value??"").toLowerCase();
+for(let r=t.hr+1;r<=t.sx.rowCount;r++){const row=t.sx.getRow(r);if(row._w||row._h)continue;let l="";for(let c=1;c<=4;c++)l+=" "+String(row.getCell(c).value??"").toLowerCase();
 const p=/actual working hours/.test(l)?"h":/actual working days/.test(l)?"w":/total number of employees/.test(l)?"n":/number of absences/.test(l)?"a":"";if(!p)continue;row._t=p;
 for(const c in t.days){const v=(d.tot||{})[tkey(p,t.days[c])];if(v!==undefined)row.getCell(+c).value=v}}
-tplOver(t,d);return d.ws.filter(w=>!seen.has(w.id))}
+tplOver(t,d);const nw=d.ws.filter(w=>!seen.has(w.id));if(!nw.length)return[];tplAdd(t,nw);return tplFill(t,d)}
+/* workers added in the app after the file was uploaded: a row like the last worker's, and the totals count it */
+function tplAdd(t,nw){const sx=t.sx;let z=t.hr;for(let r=t.hr+1;r<=sx.rowCount;r++)if(sx.getRow(r)._w&&!sx.getRow(r)._x)z=r;const a=sx.rowCount+1,b=a+nw.length-1,C=sx.columnCount,m=sx.getRow(z>t.hr?z:t.hr+1);
+nw.forEach((x,i)=>{const row=sx.getRow(a+i);row._x=1;t.last=z;if(m.height)row.height=m.height;for(let c=1;c<=C;c++)row.getCell(c).style={...m.getCell(c).style};row.getCell(t.ic).value=x.id;if(t.nc)row.getCell(t.nc).value=x.name;if(t.ex&&x.iqama)row.getCell(t.ex).value=x.iqama});
+for(let r=t.hr+1;r<a;r++)for(let c=1;c<=C;c++){const e=sx.getCell(r,c),f=e.formula,L=sx.getColumn(c).letter;if(!f||e.isMerged&&e.master.address!==e.address)continue;const g=f.match(new RegExp("(?:SUM\\(|SUBTOTAL\\(109,)"+L+"(\\d+):"+L+"(\\d+)\\)"));if(g&&+g[1]<=z&&+g[2]>=z)e.value={formula:f.replace(g[0],"("+g[0]+"+SUM("+L+a+":"+L+b+"))")}}}
 const tplOver=(t,d)=>{for(const k in d.tot||{})if(k[0]==="@")t.sx.getCell(k.slice(1)).value=d.tot[k]};
 const tkey=(p,k)=>p==="n"?String(k):p+k;
 const THEME=["FFFFFF","000000","E7E6E6","44546A","4472C4","ED7D31","A5A5A5","FFC000","5B9BD5","70AD47"];
@@ -699,7 +742,8 @@ return c.result??""}
 function tplHtml(d){const t=d.tpl,sx=t.sx,extra=tplFill(t,d),span={},R=sx.rowCount,C=sx.columnCount;
 for(let r=1;r<=R;r++)for(let c=1;c<=C;c++){const x=sx.getCell(r,c);if(x.isMerged){const s=span[x.master.address]||(span[x.master.address]=[r,c,r,c]);s[2]=Math.max(s[2],r);s[3]=Math.max(s[3],c)}}
 let h='<table id="gt" style="width:max-content"><colgroup>'+Array.from({length:C},(_,i)=>(i+1===t.dl?"":'<col style="width:'+Math.round((sx.getColumn(i+1).width||9)*7+5)+'px">')+(i+1===t.ex?'<col style="width:80px">':"")).join("")+'</colgroup><tbody>';
-for(let r=1;r<=R;r++){const w=sx.getRow(r)._w,tp=sx.getRow(r)._t;h+=r===t.hr?"<tr data-h>":w?'<tr data-r="'+esc(w)+'">':"<tr>";for(let c=1;c<=C;c++){const x=sx.getCell(r,c);if(c===t.dl)continue;if(x.isMerged&&x.master.address!==x.address){if(c===t.ex&&!(span[x.master.address][3]>c))h+="<td></td>";continue}const s=span[x.address],wide=s&&s[1]<=t.ex&&s[3]>t.ex;let v=tplVal(sx,x.address);if(v instanceof Date)v=v.toISOString().slice(0,10);
+const ord=[],ad=[];for(let r=1;r<=R;r++)(sx.getRow(r)._x?ad:ord).push(r);if(ad.length)ord.splice(t.last,0,...ad);
+for(const r of ord){const w=sx.getRow(r)._w,tp=sx.getRow(r)._t;h+=r===t.hr?"<tr data-h>":sx.getRow(r)._h?"<tr hidden>":w?'<tr data-r="'+esc(w)+'">':"<tr>";for(let c=1;c<=C;c++){const x=sx.getCell(r,c);if(c===t.dl)continue;if(x.isMerged&&x.master.address!==x.address){if(c===t.ex&&!(span[x.master.address][3]>c))h+="<td></td>";continue}const s=span[x.address],wide=s&&s[1]<=t.ex&&s[3]>t.ex;let v=tplVal(sx,x.address);if(v instanceof Date)v=v.toISOString().slice(0,10);
 const k=t.days[c],col=k?"d"+k:c===t.nc?"name":c===t.ot?"ot":"",bg=tplColor(x.fill);
 h+='<td data-x="'+c+'"'+(s?' colspan="'+(s[3]-s[1]+1+(wide&&!t.dl?1:0))+'" rowspan="'+(s[2]-s[0]+1)+'"':"")+(bg?' style="background:'+bg+'"':"")+(w&&col&&d.edit?' data-a="pick" data-w="'+esc(w)+'" data-c="'+col+'"':"")+(tp&&k&&d.edit?' data-a="tcell" data-k="'+tkey(tp,k)+'"':d.edit&&!(w&&col)?' data-a="tcell" data-k="@'+x.address+'"':"")+">"+esc(v)+"</td>";if(c===t.ex&&!wide){let q="",k2="";if(r===t.hr)q="Days left";else if(w){const e=x.value,o=(d.ws.find(z=>z.id===w)||{}).iqama;q=daysLeft(e instanceof Date?e.toISOString().slice(0,10):toIso(e)||o||"");k2=dlCls(q)}h+='<td class="dl '+k2+'" data-x="'+(c+.5)+'"'+(r===t.hr?' style="background:'+(bg||"#C0C0C0")+'"':"")+">"+q+"</td>"}}h+="</tr>"}
 return h+"</tbody></table>"}
@@ -733,11 +777,11 @@ $("#edp").hidden=true;$("#edwb").hidden=true;$("#edb").hidden=false}
 const colKey=c=>/^d\d+$/.test(c)?"c"+c.slice(1):c==="name"?(sh.tpl?"cn":"bc"):c==="tot"&&!sh.tpl?"tc":"";
 const colBtn=ok=>ok?'<button class="pbt" data-a="pal"><span class="pdot"></span> لون الخلية ▾</button>':"";
 /* writes the same value or colour to all selected cells: one record per worker, remembered so it can be taken back */
-async function putMany(f){const U={};for(const k of ms){const[w,c]=k.split("|"),x=sh.ws.find(z=>z.id===w);if(!x)continue;const o=f(c,x);if(!o)continue;const day=/^(d|c|l|ot|cn)\d*$/.test(Object.keys(o)[0])&&!("tc"in o)&&!("bc"in o),id=day?"att/"+sh.mo+"_"+w:"workers/"+w;U[id]=Object.assign(U[id]||{},o)}
+async function putMany(f){const U={};for(const k of ms){const[w,c]=k.split("|"),x=sh.ws.find(z=>z.id===w);if(!x)continue;const o=f(c,x);if(!o)continue;const day=/^(d|c|l|ot|cn)\d*$/.test(Object.keys(o)[0])&&!("tc"in o)&&!("bc"in o),id=day?"att/"+w:RF.includes(Object.keys(o)[0])?"ros/"+w:"workers/"+w;U[id]=Object.assign(U[id]||{},o)}
 const ids=Object.keys(U);if(!ids.length)return;await writeSet(U,true)}
-async function writeSet(U,keep){const ids=Object.keys(U),CH=(role==="admin"||role==="it")?300:4,mem=id=>{const[c,k]=id.split("/");return c==="att"?sh.a[k]||(sh.a[k]={}):sh.ws.find(z=>z.id===k)||{}},back={},mo=sh.mo;
+async function writeSet(U,keep){const ids=Object.keys(U),CH=(role==="admin"||role==="it")?300:4,mem=id=>{const[c,k]=id.split("/");return c==="att"?sh.a[sh.mo+"_"+k]||(sh.a[sh.mo+"_"+k]={}):sh.ws.find(z=>z.id===k)||{}},back={},mo=sh.mo;
 for(const id of ids){const m=mem(id);back[id]={};for(const k in U[id])back[id][k]=m[k]===undefined?null:m[k]}
-let done=[];try{for(let i=0;i<ids.length;i+=CH){const b=writeBatch(db),p=ids.slice(i,i+CH);p.forEach(id=>{const[c,k]=id.split("/");b.set(doc(db,c,k),Object.fromEntries(Object.entries(U[id]).map(([q,v])=>[q,v===null?deleteField():v])),{merge:true})});await b.commit();done.push(...p)}}catch(e){toast(fail(e))}
+let done=[];try{if(ids.some(i=>i.startsWith("ros/")))await rosOwn(sh.co,sh.mo,sh);const S=sh;for(let i=0;i<ids.length;i+=CH){const b=writeBatch(db),p=ids.slice(i,i+CH);p.forEach(id=>{const[c,k]=id.split("/"),v0=Object.fromEntries(Object.entries(U[id]).map(([q,v])=>[q,v===null?deleteField():v]));if(c==="ros")b.set(rosRef(S.co,mo),{w:{[k]:v0}},{merge:true});else b.set(doc(db,c,c==="att"?S.key(k):k),v0,{merge:true})});await b.commit();done.push(...p)}}catch(e){toast(fail(e))}
 if(sh.mo!==mo)return;for(const id of done){const m=mem(id);for(const k in U[id])if(U[id][k]===null)delete m[k];else m[k]=U[id][k]}
 if(done.length)undo=keep?{mo,co:sh.co,U:Object.fromEntries(done.map(id=>[id,back[id]])),n:ms.size}:null;$("#edu").hidden=!undo;renderGrid()}
 /* a typed value for a cell; null means "leave this cell out" */
@@ -776,15 +820,15 @@ $("#edp").hidden=!(isDay&&isNum(val));$("#edb").hidden=false}
 async function putCell(w,c,raw){const x=sh.ws.find(z=>z.id===w);if(!x)return;let v=String(raw??"").trim();
 try{
 if(/^d\d+$/.test(c)){v=isNum(v)?v:v.toUpperCase();const o={[c]:v||deleteField(),["c"+c.slice(1)]:deleteField()};if(!isNum(v))o["l"+c.slice(1)]=deleteField();
-await setDoc(doc(db,"att",sh.mo+"_"+w),o,{merge:true});const k=sh.mo+"_"+w,r=sh.a[k]||(sh.a[k]={});if(v)r[c]=v;else delete r[c];if(!isNum(v))delete r["l"+c.slice(1)];delete r["c"+c.slice(1)]}
-else if(/^c\d+$/.test(c)){await setDoc(doc(db,"att",sh.mo+"_"+w),{[c]:v||deleteField()},{merge:true});const k=sh.mo+"_"+w,r=sh.a[k]||(sh.a[k]={});if(v)r[c]=v;else delete r[c]}
+await setDoc(doc(db,"att",sh.key(w)),o,{merge:true});const k=sh.mo+"_"+w,r=sh.a[k]||(sh.a[k]={});if(v)r[c]=v;else delete r[c];if(!isNum(v))delete r["l"+c.slice(1)];delete r["c"+c.slice(1)]}
+else if(/^c\d+$/.test(c)){await setDoc(doc(db,"att",sh.key(w)),{[c]:v||deleteField()},{merge:true});const k=sh.mo+"_"+w,r=sh.a[k]||(sh.a[k]={});if(v)r[c]=v;else delete r[c]}
 else if(c==="ot"){const n=v===""?null:Number(v);if(n!==null&&!isFinite(n))return toast(T("needn"));
-await setDoc(doc(db,"att",sh.mo+"_"+w),{ot:n===null?deleteField():n},{merge:true});const k=sh.mo+"_"+w,r=sh.a[k]||(sh.a[k]={});if(n===null)delete r.ot;else r.ot=n}
+await setDoc(doc(db,"att",sh.key(w)),{ot:n===null?deleteField():n},{merge:true});const k=sh.mo+"_"+w,r=sh.a[k]||(sh.a[k]={});if(n===null)delete r.ot;else r.ot=n}
 else{if(c==="name"&&!v)return toast(T("needname"));
 if(c==="shift"){const s=v.toLowerCase();if(s==="day")v="Day";else if(s==="night")v="Night";else return toast(T("shifterr"))}
 if(c==="iqama"&&v&&!/^\d{4}-\d{2}-\d{2}$/.test(v))return toast(T("baddate"));
 if(c==="tot"&&v!==""&&isFinite(Number(v)))v=Number(v);
-await setDoc(doc(db,"workers",w),{[c]:v===""?deleteField():v},{merge:true});if(v==="")delete x[c];else x[c]=v}
+if(RF.includes(c)){await rosOwn(sh.co,sh.mo,sh);await setDoc(rosRef(sh.co,sh.mo),{w:{[w]:{[c]:v===""?deleteField():v}}},{merge:true})}else await setDoc(doc(db,"workers",w),{[c]:v===""?deleteField():v},{merge:true});if(v==="")delete x[c];else x[c]=v}
 renderGrid();if(sel&&sel.w===w&&sel.c===c&&!many()&&$("#edv").value===selV)openEd(w,c)}catch(e){toast(fail(e))}}
 /* keyboard in the sheet, like Excel: arrows, Enter and Tab move between cells and save what was typed; typing starts editing */
 function moveSel(dx,dy,ent){if(many()){const v=$("#edv").value;if(v!==selV&&!$("#edv").disabled){selV=v;putMany(c=>cellVal(c,v.trim()));return}if(ent)return}const cur=$$("#gt td[data-c]").find(t=>t.dataset.w===sel.w&&t.dataset.c===sel.c);if(!cur)return;let to=null;
@@ -818,7 +862,7 @@ if(!inE&&!btn&&!i.disabled&&e.key.length===1&&e.key!==" "&&!i.disabled&&i.type!=
 
 /* ---------- Excel export (same look as the original sheet) and import ---------- */
 async function exportSheet(d){try{toast(T("prep"));await lib(EXJS,"ExcelJS");
-if(d.tpl){const x=tplFill(d.tpl,d);if(!d.tpl.sx.autoFilter){const tx=d.tpl.sx;let z=0;for(let i=d.tpl.hr+1;i<=tx.rowCount;i++)if(tx.getRow(i)._w)z=i;if(z)tx.autoFilter={from:{row:d.tpl.hr,column:1},to:{row:z,column:tx.columnCount}}}d.tpl.wb.calcProperties.fullCalcOnLoad=true;const u=URL.createObjectURL(new Blob([await d.tpl.wb.xlsx.writeBuffer()],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"})),el=document.createElement("a");el.href=u;el.download="attendance-"+d.mo+".xlsx";document.body.appendChild(el);el.click();el.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);try{localStorage.setItem("exp-"+d.mo,"1")}catch(e){}return toast(x.length?"تم التصدير، وعمال غير موجودين في الملف: "+x.length:"تم تصدير الملف")}
+if(d.tpl){const x=tplFill(d.tpl,d);if(!d.tpl.sx.autoFilter){const tx=d.tpl.sx;let z=0;for(let i=d.tpl.hr+1;i<=tx.rowCount;i++)if(tx.getRow(i)._w)z=i;if(z)tx.autoFilter={from:{row:d.tpl.hr,column:1},to:{row:z,column:tx.columnCount}}}d.tpl.wb.calcProperties.fullCalcOnLoad=true;const u=URL.createObjectURL(new Blob([await d.tpl.wb.xlsx.writeBuffer()],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"})),el=document.createElement("a");el.href=u;el.download="attendance-"+d.mo+".xlsx";document.body.appendChild(el);el.click();el.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);try{localStorage.setItem("exp-"+d.mo,"1")}catch(e){}return toast("تم تصدير الملف")}
 const{ws,a,dm,mo}=d,[Y,M]=mo.split("-").map(Number),n=ws.length,fri=k=>new Date(Y,M-1,k).getDay()===5;
 const wb=new ExcelJS.Workbook(),sx=wb.addWorksheet((coOf(d.co||"apyat").sheet||"APYAT").slice(0,30)),thin={style:"thin",color:{argb:"FF000000"}},bd={top:thin,left:thin,bottom:thin,right:thin};
 const fl=h=>({type:"pattern",pattern:"solid",fgColor:{argb:"FF"+h.replace("#","").toUpperCase()}});
@@ -881,7 +925,7 @@ async function readImport(f){if(!f)return;try{toast(T("rdfile"));await lib(SJS,"
 const buf=await f.arrayBuffer(),wb=XLSX.read(buf,{type:"array",cellStyles:true,sheetStubs:true}),rows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,raw:true,defval:""}),p=parseImport(rows);
 if(p.err)return toast(p.err);
 readColors(wb.Sheets[wb.SheetNames[0]],p);
-const have=new Set(sh.ws.map(x=>x.id)),nw=p.rows.filter(x=>!have.has(x.id)).length,cells=p.rows.reduce((s,x)=>s+x.cells,0);
+const have=new Set(sh.ws.filter(x=>!x.gone).map(x=>x.id)),nw=p.rows.filter(x=>!have.has(x.id)).length,cells=p.rows.reduce((s,x)=>s+x.cells,0);
 let b64="";if(buf.byteLength<=700*1024&&/\.xlsx$/i.test(f.name)){const u=new Uint8Array(buf);let t="";for(let i=0;i<u.length;i+=8192)t+=String.fromCharCode(...u.subarray(i,i+8192));b64=btoa(t)}else toast("لن يُحفظ شكل الملف: المطلوب xlsx بحجم 700KB كحد أقصى");
 imp={mo:sh.mo,rows:p.rows,tot:p.tot,b64};
 show('<h2 style="margin-top:0">'+T("imptit")+' '+esc(mname(imp.mo))+'</h2><p>'+T("rows")+': <b>'+p.rows.length+'</b> · '+T("newws")+': <b>'+nw+'</b> · '+T("cellsl")+': <b>'+cells+'</b></p>'+(p.bad.length?'<p class="msg">'+T("impbad")+' ('+p.bad.length+'): '+esc(p.bad.slice(0,10).join(", "))+'</p>':"")+(nw?'<p class="lock">'+T("impn1")+'</p>':"")+'<p class="lock">'+T("impn2")+'</p><div class="acts"><button class="btn g" data-a="hide">'+T("cancel")+'</button><button class="btn" data-a="doimp">'+T("imptit")+'</button></div>')}catch(e){toast(T("rdfail"))}}
@@ -900,8 +944,8 @@ if(x&&x.kind)$("#rr").value=x.kind;
 $("#rp").onchange=e=>{const f=e.target.files[0];f&&createImageBitmap(f).then(useImg)}},
 async save(){const n=$("#rn").value.trim(),i=$("#ri").value.trim().toLowerCase();if(!n||!i)return $("#rm").textContent=T("nid");if(/[\/_@+\s]/.test(i))return $("#rm").textContent=T("badid");
 try{const old=await getDoc(doc(db,"workers",i)),has=old.exists(),oldDesc=has&&old.data().desc;if(!desc&&!oldDesc&&$("#rr").value!=="sup")return $("#rm").textContent=T("needph");
-const d={name:n,id:i,shift:$("#rs").value,role:"worker",kind:$("#rr").value};const hh=$("#rhr").value;if(hh===""?!has&&$("#rr").value!=="sup":!(+hh>=1&&+hh<=24))return $("#rm").textContent=T("lhrs")+": 1 - 24";if(hh!=="")d.hrs=Number(hh);else if(has)d.hrs=deleteField();const sal=$("#rsal").value;if(sal!==""&&has)d.salary=deleteField();if($("#rd").value)d.iqama=$("#rd").value;if(desc){d.photo=photo;d.desc=desc}if(!has){d.created=Date.now();d.company=curCo}
-await setDoc(doc(db,"workers",i),d,{merge:true});if(sal!=="")await setDoc(doc(db,"wsal",i),{salary:Number(sal),co:has?wco(old.data()):curCo});hide();toast(T("wsaved"));await refresh()}catch(e){$("#rm").textContent=fail(e)}},
+const d={name:n,id:i,shift:$("#rs").value,role:"worker",kind:$("#rr").value};const hh=$("#rhr").value;if(hh===""?!has&&$("#rr").value!=="sup":!(+hh>=1&&+hh<=24))return $("#rm").textContent=T("lhrs")+": 1 - 24";if(hh!=="")d.hrs=Number(hh);else if(has)d.hrs=deleteField();const sal=$("#rsal").value;if(sal!==""&&has)d.salary=deleteField();if($("#rd").value)d.iqama=$("#rd").value;if(desc){d.photo=photo;d.desc=desc}const rmo=$("#sv").hidden?ym():vm,od=has?old.data():null,wk=$("#rr").value!=="sup";if(!has){d.created=Date.now();d.company=curCo;if(wk)d.from=rmo}else if(wk&&homeAt(od,rmo)!==curCo)d.pl={[curCo]:1}
+await setDoc(doc(db,"workers",i),d,{merge:true});if(wk)await rosPut(curCo,rmo,{[i]:{name:n,...(has&&homeAt(od,rmo)!==curCo?{mv:1}:{})}});if(wk&&od&&od.end)await moveHome(i,od,curCo,rmo);if(sal!=="")await setDoc(doc(db,"wsal",i),{salary:Number(sal),co:has?wco(od):curCo});hide();toast(T("wsaved"));await refresh()}catch(e){$("#rm").textContent=fail(e)}},
 async rswap(){swapSide();await A.rcam()},
 async rcam(){try{stopRs();const sd=camSide();rs=await navigator.mediaDevices.getUserMedia({video:{facingMode:sd}});$("#rm").textContent="";$("#rv").innerHTML='<video id="rvid" autoplay playsinline muted style="width:100%;border-radius:16px'+(sd==="user"?";transform:scaleX(-1)":"")+'"></video><button class="btn g" data-a="rswap">'+T("cswap")+'</button><button class="btn" style="width:100%;margin:10px 0" data-a="rsnap">'+T("rsnap")+'</button>';$("#rvid").srcObject=rs}catch(e){$("#rm").textContent=T("allowcam")}},
 rsnap(){const v=$("#rvid");if(!v||!v.videoWidth)return;const c=document.createElement("canvas");c.width=v.videoWidth;c.height=v.videoHeight;c.getContext("2d").drawImage(v,0,0);stopRs();useImg(c)},
@@ -910,7 +954,7 @@ async close(){try{const co=curCo,s0=await getDoc(doc(db,"companies",co)),c={...(
 show('<h2 style="margin-top:0">إغلاق الأسبوع · '+esc(c.name||co)+'</h2>'+(W.length?'<p>كل خانة فارغة من السبت إلى الخميس تصبح غياباً (A). الجمعة والخانات المكتوبة لا تتغير.</p>'+W.map(k=>'<button class="btn" style="width:100%;margin-bottom:8px" data-a="wkask" data-co="'+esc(co)+'" data-k="'+k+'">'+wkName(k)+'</button>').join(""):'<div class="card empty">كل الأسابيع مغلقة. الإغلاق القادم: السبت '+wkNext()+' الساعة 10 صباحاً</div>')+'<div class="acts"><button class="btn g" data-a="hide">رجوع</button></div>')}catch(e){toast(fail(e))}},
 async wkask(b){const co=b.dataset.co,k=b.dataset.k;b.disabled=true;try{const L=await wkBlank(co,k),n=L.reduce((t,x)=>t+x.d.length,0);
 show('<h2 style="margin-top:0">'+wkName(k)+'</h2><p>'+(n?'سيُكتب غياب في <b>'+n+'</b> خانة لـ <b>'+L.length+'</b> عامل:':"لا توجد خانات فارغة.")+'</p>'+L.map(x=>'<div class="card"><b>'+esc(x.name)+'</b><br><small>'+x.d.map(d=>+d.slice(8)+"/"+ +d.slice(5,7)).join("، ")+'</small></div>').join("")+'<p class="lock">لو أحدهم كان حاضراً، ارجع واكتب حضوره في الشيت أولاً.</p><div class="acts"><button class="btn g" data-a="close">رجوع</button><button class="btn" data-a="wkdo" data-co="'+esc(co)+'" data-k="'+k+'">إغلاق الأسبوع</button></div>')}catch(e){b.disabled=false;toast(fail(e))}},
-async wkdo(b){const co=b.dataset.co,k=b.dataset.k;b.disabled=true;try{const U=[];for(const x of await wkBlank(co,k)){const g={};for(const d of x.d)(g[d.slice(0,7)]=g[d.slice(0,7)]||{})["d"+ +d.slice(8)]="A";for(const m in g)U.push([m+"_"+x.id,g[m]])}
+async wkdo(b){const co=b.dataset.co,k=b.dataset.k;b.disabled=true;try{const U=[];for(const x of await wkBlank(co,k)){const g={};for(const d of x.d)(g[d.slice(0,7)]=g[d.slice(0,7)]||{})["d"+ +d.slice(8)]="A";for(const m in g)U.push([x.key[m](x.id),g[m]])}
 const CH=(role==="admin"||role==="it")?300:4;for(let i=0;i<U.length;i+=CH){const w=writeBatch(db);U.slice(i,i+CH).forEach(u=>w.set(doc(db,"att",u[0]),u[1],{merge:true}));await w.commit()}
 await setDoc(doc(db,"companies",co),{wk:{[k]:{by:myId(),t:Date.now()}}},{merge:true});await loadOrg();renderHome();toast("تم إغلاق الأسبوع");await A.close();await refresh()}catch(e){b.disabled=false;toast(fail(e))}},
 wkgo(b){curCo=b.dataset.co;A.close()},
@@ -992,14 +1036,21 @@ edw(){if(sel)A.wk({dataset:{w:sel.w}})},
 edp(){if(sel)A.proof({dataset:{w:sel.w,d:sel.c.slice(1)}})},
 imp(){$("#xf").click()},
 async shdel(b){if(!b.dataset.armed){b.dataset.armed=1;b.textContent="تأكيد حذف شيت "+sh.mo+"؟";return}
-try{for(const w of sh.ws)if(sh.a[sh.mo+"_"+w.id])await deleteDoc(doc(db,"att",sh.mo+"_"+w.id));const r=doc(db,"companies",curCo);if((await getDoc(r)).exists())await setDoc(r,{tot:{[sh.mo]:{}}},{merge:true});await deleteDoc(doc(db,"pay",curCo+"_"+sh.mo)).catch(()=>{});await deleteDoc(doc(db,"tpl",curCo+"_"+sh.mo));b.textContent="حذف الشيت";await refresh();toast("تم حذف الشيت")}catch(e){toast(fail(e))}},
+try{for(const w of sh.ws)if(sh.a[sh.mo+"_"+w.id])await deleteDoc(doc(db,"att",sh.key(w.id)));const r=doc(db,"companies",curCo);if((await getDoc(r)).exists())await setDoc(r,{tot:{[sh.mo]:{}}},{merge:true});await deleteDoc(doc(db,"pay",curCo+"_"+sh.mo)).catch(()=>{});await deleteDoc(doc(db,"tpl",curCo+"_"+sh.mo));b.textContent="حذف الشيت";await refresh();toast("تم حذف الشيت")}catch(e){toast(fail(e))}},
 async doimp(){try{try{const r=doc(db,"companies",curCo);if((await getDoc(r)).exists()){await setDoc(r,{tot:{[imp.mo]:{}}},{merge:true});await setDoc(r,{tot:{[imp.mo]:imp.tot}},{merge:true})}}catch(e){}
 const tr=doc(db,"tpl",curCo+"_"+imp.mo);if(imp.b64)await setDoc(tr,{b64:imp.b64,t:serverTimestamp()});else await deleteDoc(tr);
-const base=Date.now(),have=new Set(sh.ws.map(x=>x.id)),u=imp.rows,CH=(role==="admin"||role==="it")?200:4;
-for(let i=0;i<u.length;i+=CH){const b=writeBatch(db);u.slice(i,i+CH).forEach((e,j)=>{const wo={...e.w};
-if(!have.has(e.id)){wo.id=e.id;wo.company=curCo;wo.role="worker";wo.created=base+i+j;if(!wo.name)wo.name=e.id;if(!wo.shift)wo.shift="Day"}
-if(Object.keys(wo).length)b.set(doc(db,"workers",e.id),wo,{merge:true});
-const ao={...e.d};if(e.ot!==null&&(imp.mo<NEWMO||e.ot!==0&&e.ot!==otShow({mo:imp.mo,co:curCo},{...(sh.ws.find(z=>z.id===e.id)||{}),...e.w},{...(sh.a[imp.mo+"_"+e.id]||{}),...e.d,ot:undefined})))ao.ot=e.ot;if(Object.keys(ao).length){const od=sh.a[imp.mo+"_"+e.id]||{};for(const k in od)if(/^c(n|\d+)$/.test(k)&&!(k in ao))ao[k]=deleteField();b.set(doc(db,"att",imp.mo+"_"+e.id),ao,{merge:true})}});await b.commit()}
+const base=Date.now(),have=new Set(sh.ws.filter(x=>!x.gone).map(x=>x.id)),u=imp.rows,CH=(role==="admin"||role==="it")?200:4,F={},HM={};
+/* a rep cannot see workers of other reps: such a man gets his line in this sheet only */
+const seen=sh.W,deny=new Set();if(role==="rep")for(const e of u)if(!seen[e.id])try{const q=await getDoc(doc(db,"workers",e.id));if(q.exists())deny.add(e.id)}catch(x){deny.add(e.id)}
+for(const e of u){const f={};for(const k of RF)if(e.w[k]!==undefined)f[k]=e.w[k];const x=seen[e.id];if(!f.name&&!have.has(e.id))f.name=(x&&x.name)||e.id;if(deny.has(e.id)||(x&&homeAt(x,imp.mo)!==curCo))f.mv=1;F[e.id]=f;if(x&&x.kind!=="sup"&&x.end&&imp.mo>=ym())HM[e.id]=x}
+await rosPut(curCo,imp.mo,F,sh);
+const kOf=id=>deny.has(id)?imp.mo+"_"+id+"_"+curCo:seen[id]?sh.key(id):imp.mo+"_"+id;
+for(let i=0;i<u.length;i+=CH){const b=writeBatch(db);u.slice(i,i+CH).forEach((e,j)=>{const wo={},x=seen[e.id];for(const k of["shift","iqama"])if(e.w[k]!==undefined)wo[k]=e.w[k];
+if(!x){Object.assign(wo,e.w);wo.id=e.id;wo.company=curCo;wo.role="worker";wo.created=base+i+j;wo.from=imp.mo;if(!wo.name)wo.name=e.id;if(!wo.shift)wo.shift="Day"}
+else if(!x.company){wo.company=curCo;wo.id=e.id;wo.role="worker"}else if(homeAt(x,imp.mo)!==curCo)wo.pl={[curCo]:1};
+if(Object.keys(wo).length&&!deny.has(e.id))b.set(doc(db,"workers",e.id),wo,{merge:true});
+const ao={...e.d};if(e.ot!==null&&(imp.mo<NEWMO||e.ot!==0&&e.ot!==otShow({mo:imp.mo,co:curCo},{...(sh.ws.find(z=>z.id===e.id)||{}),...e.w},{...(sh.a[imp.mo+"_"+e.id]||{}),...e.d,ot:undefined})))ao.ot=e.ot;if(Object.keys(ao).length){const od=sh.a[imp.mo+"_"+e.id]||{};for(const k in od)if(/^c(n|\d+)$/.test(k)&&!(k in ao))ao[k]=deleteField();b.set(doc(db,"att",kOf(e.id)),ao,{merge:true})}});await b.commit()}
+for(const id in HM)await moveHome(id,HM[id],curCo,imp.mo);
 hide();toast(T("impdone"));await refresh()}catch(e){toast(fail(e))}},
 xl(){if(sh)exportSheet(sh)},
 async xlprev(){try{exportSheet(await buildSheet($("#pb").dataset.m))}catch(e){toast(fail(e))}},
@@ -1014,10 +1065,18 @@ if(so.exists()){const ox=so.data(),to=tsd(ox.ts||ox.t);h+=blk(T("pout"),ox);
 if(ti&&to){h+='<p><b>'+T("pwork")+': '+HM(Math.round((to-ti)/6e4))+'</b>';const er=earlyMin(wo&&wo.shift,mo,dk,to.getTime(),hrsOf(coOf(sh?sh.co:curCo),mo)+1);if(er>EARLY_TOL)h+=' · '+T("pearly")+': '+er+' '+T("pmin");h+='</p>'}}
 show(h+'<button class="btn g" data-a="hide">'+T("back")+'</button>')}catch(e){toast(fail(e))}},
 async wk(b){try{const id=b.dataset.w,[w,d]=await Promise.all([getDoc(doc(db,"workers",id)),getDoc(doc(db,"devices",id))]);if(!w.exists())return toast(T("nwk"));const x=w.data(),nt=x.shift==="Night";
-show('<h2 style="margin-top:0">'+esc(x.name)+' · '+esc(id)+'</h2><p>'+T("fprt")+': '+(x.desc?T("enr"):T("nenr"))+' · '+T("devk")+': '+(d.exists()?T("bnd"):T("nbnd"))+'</p><label>'+T("lsh")+'</label><select id="es"><option value="Day"'+(nt?"":" selected")+'>'+T("shd")+'</option><option value="Night"'+(nt?" selected":"")+'>'+T("shn")+'</option></select><label>'+T("liq")+'</label><input id="ed" type="date" value="'+esc(x.iqama||"")+'"><div class="acts" style="flex-wrap:wrap"><button class="btn" data-a="wsave" data-w="'+esc(id)+'">'+T("wsv")+'</button><button class="btn g" data-a="reg" data-w="'+esc(id)+'">'+T("updf")+'</button>'+(d.exists()?'<button class="btn" style="background:var(--c2)" data-a="unbind" data-w="'+esc(id)+'">'+T("unb")+'</button>':"")+'<button class="btn" style="background:var(--rd)" data-a="delask" data-w="'+esc(id)+'">'+T("delwk")+'</button><button class="btn g" data-a="hide">'+T("back")+'</button></div>')}catch(e){toast(fail(e))}},
-async wsave(b){try{const d={role:"worker",shift:$("#es").value};if($("#ed").value)d.iqama=$("#ed").value;else d.iqama=deleteField();await setDoc(doc(db,"workers",b.dataset.w),d,{merge:true});hide();toast(T("saved"));await refresh()}catch(e){toast(fail(e))}},
-delask(b){show('<h2 style="margin-top:0">'+esc(TF("delq",{w:b.dataset.w}))+'</h2><p>'+T("delp")+'</p><div class="acts"><button class="btn g" data-a="hide">'+T("cancel")+'</button><button class="btn" style="background:var(--rd)" data-a="del" data-w="'+esc(b.dataset.w)+'">'+T("yesdel")+'</button></div>')},
-async del(b){try{await deleteDoc(doc(db,"workers",b.dataset.w));pnApi("/drop",{id:b.dataset.w}).catch(()=>{});try{await deleteDoc(doc(db,"devices",b.dataset.w))}catch(e){}hide();sel=null;$("#edb").hidden=true;toast(T("wdel"));await refresh()}catch(e){toast(fail(e))}},
+show('<h2 style="margin-top:0">'+esc(x.name)+' · '+esc(id)+'</h2><p>'+T("fprt")+': '+(x.desc?T("enr"):T("nenr"))+' · '+T("devk")+': '+(d.exists()?T("bnd"):T("nbnd"))+'</p><label>'+T("lsh")+'</label><select id="es"><option value="Day"'+(nt?"":" selected")+'>'+T("shd")+'</option><option value="Night"'+(nt?" selected":"")+'>'+T("shn")+'</option></select><label>'+T("liq")+'</label><input id="ed" type="date" value="'+esc(x.iqama||"")+'">'+(()=>{const h=punchCo(x,ym()),L=[...new Set([h,sh?sh.co:h,...Object.keys(x.pl||{})])].filter(c=>c===h||perm(c,"sheet")==="edit");return L.length>1&&x.kind!=="sup"&&["admin","it","hr","rep"].includes(role)?'<label>بصمة الموبايل تُسجل في شركة</label><select id="epc" data-h="'+esc(h)+'">'+L.map(c=>'<option value="'+esc(c)+'"'+(c===h?" selected":"")+'>'+esc(coOf(c).name)+'</option>').join("")+'</select>':""})()+'<div class="acts" style="flex-wrap:wrap"><button class="btn" data-a="wsave" data-w="'+esc(id)+'">'+T("wsv")+'</button><button class="btn g" data-a="reg" data-w="'+esc(id)+'">'+T("updf")+'</button>'+(d.exists()?'<button class="btn" style="background:var(--c2)" data-a="unbind" data-w="'+esc(id)+'">'+T("unb")+'</button>':"")+'<button class="btn" style="background:var(--rd)" data-a="delask" data-w="'+esc(id)+'">'+T("delwk")+'</button><button class="btn g" data-a="hide">'+T("back")+'</button></div>')}catch(e){toast(fail(e))}},
+async wsave(b){try{const d={role:"worker",shift:$("#es").value};if($("#ed").value)d.iqama=$("#ed").value;else d.iqama=deleteField();await setDoc(doc(db,"workers",b.dataset.w),d,{merge:true});const pc=$("#epc");if(pc&&pc.value!==pc.dataset.h){const s=await getDoc(doc(db,"workers",b.dataset.w));await moveHome(b.dataset.w,s.data(),pc.value,ym())}hide();toast(T("saved"));await refresh()}catch(e){toast(fail(e))}},
+delask(b){const x=sh&&sh.ws.find(z=>z.id===b.dataset.w),m=esc(mname(vm)),bt=(t,o)=>'<button class="btn" style="width:100%;margin-bottom:8px;background:var(--rd)" data-a="del" data-w="'+esc(b.dataset.w)+'"'+(o?' data-o="1"':"")+'>'+t+'</button>';
+show('<h2 style="margin-top:0">حذف '+esc((x&&x.name)||b.dataset.w)+'</h2><p>من شيت <b>'+esc(coOf(curCo).name)+'</b> فقط. الشركات الأخرى والشهور السابقة لا تتغير.</p>'+bt("حذف من "+m+" فقط",1)+bt("حذف من "+m+" وكل الشهور بعده")+'<button class="btn g" data-a="hide">إلغاء</button>')},
+async del(b){const id=b.dataset.w,only=!!b.dataset.o,co=curCo,mo=vm,cur=ym();b.disabled=true;try{
+if(only)await rosOwn(co,nextMo(mo));await rosOwn(co,mo);await setDoc(rosRef(co,mo),{w:{[id]:0}},{merge:true});
+if(!only){for(let m=nextMo(mo),i=0;i<24&&m<=nextMo(nextMo(mo<cur?cur:mo));i++,m=nextMo(m)){const d=await getDoc(rosRef(co,m));if(d.exists())await setDoc(rosRef(co,m),{w:{[id]:0}},{merge:true})}
+/* his phone: goes to another company where he still works, otherwise the app closes for him from that month */
+const s=await getDoc(doc(db,"workers",id)).catch(()=>null),x=s&&s.exists()?s.data():null,at=mo<cur?cur:mo;
+if(x&&(punchCo(x,at)===co||homeAt(x,at)===co)){let nc="";for(const c of Object.keys(x.pl||{}))if(c!==co&&!nc)try{if((await coMonth(c,at)).ws.some(z=>z.id===id))nc=c}catch(e){}
+if(nc)await moveHome(id,x,nc,at);else await setDoc(doc(db,"workers",id),{end:at},{merge:true})}}
+hide();sel=null;$("#edb").hidden=true;toast(T("wdel"));await refresh()}catch(e){b.disabled=false;toast(fail(e))}},
 async unbind(b){try{await deleteDoc(doc(db,"devices",b.dataset.w));hide();toast(T("unbd"))}catch(e){toast(fail(e))}},
 hide};
 document.addEventListener("click",e=>{const b=e.target.closest("[data-a]");if(b&&A[b.dataset.a])A[b.dataset.a](b)});
@@ -1030,15 +1089,15 @@ async function loadNotes(){const box=$("#nl");box.innerHTML='<p class="sub">'+T(
 try{nd=await ndLoad();badge();drawNotes()}catch(e){box.innerHTML='<p class="msg">'+esc(fail(e))+'</p>'}}
 function badge(){let seen=0;try{seen=+localStorage.getItem("seen")||0}catch(e){}const n=nd.iss.filter(x=>tsec(x)>seen).length;$("#nb").hidden=!n;$("#nb").textContent=n}
 function markSeen(){const m=Math.max(0,...nd.iss.map(tsec));try{localStorage.setItem("seen",String(m))}catch(e){}badge()}
-function drawNotes(){if(!nd)return;const{late,abs,off,nm,wc,iss,po}=nd,card=t=>'<div class="card">'+t+'</div>',n=i=>esc(nm[i]||i)+' <small>· '+esc(i)+'</small>',box=$("#nl"),q=($("#nq").value||"").trim().toLowerCase(),inC=w=>!ncoSel||wc[w]===ncoSel,hit=w=>inC(w)&&(!q||String(w).toLowerCase().includes(q)||String(nm[w]||"").toLowerCase().includes(q));
+function drawNotes(){if(!nd)return;const{late,abs,off,nm,wc,iss,po}=nd,card=t=>'<div class="card">'+t+'</div>',n=i=>esc(nm[i]||i)+' <small>· '+esc(i)+'</small>',box=$("#nl"),q=($("#nq").value||"").trim().toLowerCase(),inC=(w,c)=>!ncoSel||(c||wc[w])===ncoSel,hit=(w,c)=>inC(w,c)&&(!q||String(w).toLowerCase().includes(q)||String(nm[w]||"").toLowerCase().includes(q));
 if(seg==="po"){const L=po.filter(x=>(!ncoSel||x.co===ncoSel)&&(!q||String(x.no||"").toLowerCase().includes(q)||String(x.desc||"").toLowerCase().includes(q)));box.innerHTML=Object.keys(STG).map(k=>{const g=L.filter(x=>(x.stage||"office")===k);return'<h3 class="dh">'+STG[k][0]+' ('+g.length+') · '+money(g.reduce((a2,x)=>a2+(+x.amount||0),0))+'</h3>'+g.map(x=>card("<b>"+esc(x.no||"—")+"</b> <small>· "+esc(coOf(x.co).name)+" · "+esc(x.date||"")+"</small><br>"+esc(x.desc||"")+"<br><b>"+money(x.amount)+"</b>")).join("")}).join("");return}
 if(seg==="iss"){const L=iss.filter(x=>(!ncoSel||x.co===ncoSel)&&(!q||String(x.name).toLowerCase().includes(q)||String(x.id).toLowerCase().includes(q)||String(x.text).toLowerCase().includes(q)));
 box.innerHTML=L.length?L.map(x=>card("<b>"+esc(x.name)+" <small>· "+esc(x.id)+"</small></b><br>"+esc(x.text)+'<br><small class="lock">'+esc(x.t&&x.t.toDate?x.t.toDate().toLocaleString(loc()):"")+"</small>"+(x.reply?'<div class="st1">الرد: '+esc(x.reply)+' <small>· '+esc(x.rby||"")+'</small></div>':"")+(x.rid?'<div class="pa">'+(canReset(x.rid)?'<button class="btn" data-a="rsgo" data-id="'+esc(x.rid)+'" data-n="'+esc(x.name)+'">إصدار كلمة مرور مؤقتة</button>':'<small class="lock">هذا الحساب يعيده الأدمن فقط</small>')+'<button class="ib" data-a="rsdel" data-id="'+esc(x.rid)+'" aria-label="حذف">'+ICO.d+'</button></div>':"")+((role==="admin"||role==="it")&&x.iid?'<div class="pa"><button class="btn g" data-a="irep" data-n="'+esc(x.iid)+'">رد</button></div>':""))).join(""):'<div class="card empty">'+T("noiss")+'</div>';markSeen();return}
-if(seg==="late"){const L=late.filter(x=>hit(x.w));let sum="";const del=role==="admin"?'<div class="card"><b>حذف سجل التأخير</b><div class="acts" style="margin-top:8px;align-items:center"><select id="ldt" style="margin:0"><option value="date">يوم</option><option value="month">شهر</option></select><input id="ldv" type="date" value="'+todayIso()+'" style="margin:0"></div><button class="btn" style="background:var(--rd);margin-top:10px" data-a="ldask">حذف</button></div>':"";
+if(seg==="late"){const L=late.filter(x=>hit(x.w,x.c));let sum="";const del=role==="admin"?'<div class="card"><b>حذف سجل التأخير</b><div class="acts" style="margin-top:8px;align-items:center"><select id="ldt" style="margin:0"><option value="date">يوم</option><option value="month">شهر</option></select><input id="ldv" type="date" value="'+todayIso()+'" style="margin:0"></div><button class="btn" style="background:var(--rd);margin-top:10px" data-a="ldask">حذف</button></div>':"";
 if(q&&L.length){const g={},c={};L.forEach(x=>{g[x.w]=(g[x.w]||0)+x.m;c[x.w]=(c[x.w]||0)+1});sum=Object.entries(g).sort((x,y)=>y[1]-x[1]).map(([w,m])=>card("<b>"+n(w)+"</b><br>"+T("latetot")+": <b>"+fm(m)+"</b> ("+c[w]+" "+T("tms")+")")).join("")}
 box.innerHTML=del+sum+(L.length?L.map(x=>card("<b>"+n(x.w)+"</b><br>"+T("dayl")+" "+x.d+" · "+TF("lateby",{n:x.m}))).join(""):'<div class="card empty">'+T("nolate")+" ("+T(q?"forq":"thism")+")"+'.</div>');return}
-if(seg==="off"){const boss=bossView(),L=[...(boss&&offF==="e"?[]:off.filter(x=>hit(x.w))),...(boss&&offF!=="w"?nd.eoff.filter(x=>(!ncoSel||x.cos.includes(ncoSel))&&(!q||x.w.toLowerCase().includes(q)||String(x.name).toLowerCase().includes(q))):[])].sort((x,y)=>y.at-x.at);box.innerHTML=(boss?'<div class="seg" id="offs">'+[["","الكل"],["e","الموظفون والمناديب"],["w","العمال"]].map(z=>'<button data-a="offf" data-v="'+z[0]+'"'+(offF===z[0]?' class="on"':"")+'>'+z[1]+'</button>').join("")+'</div>':"")+(L.length?L.map(x=>x.due?card("<b>"+esc(x.name)+"</b> <small>· "+esc(ROLES[x.role]||"")+"</small><br>يوم "+x.d+" · "+{in:"حضور",mid:"متابعة",out:"انصراف"}[x.k]+" الساعة "+new Date(x.at+108e5).toISOString().slice(11,16)+" · بعد الموعد ("+pad(Math.floor(x.due/60))+":"+pad(x.due%60)+") بـ "+fm(x.g)):card("<b>"+n(x.w)+"</b><br>"+TF("offrow",{d:x.d,k:T(x.k),t:new Date(x.at).toLocaleTimeString(loc(),{hour:"2-digit",minute:"2-digit"}),g:fm(x.g)}))).join(""):'<div class="card empty">'+(boss&&offF!=="w"?"لا توجد بصمات متأخرة هذا الشهر":T("noff"))+'</div>');return}
-const L=abs.filter(x=>hit(x.w));box.innerHTML=L.length?L.map(x=>card("<b>"+n(x.w)+"</b><br>"+TF("absd",{n:x.days.length,l:x.days.join(", ")}))).join(""):'<div class="card empty">'+T("noabs2")+" ("+T(q?"forq":"thism")+")"+'.</div>'}
+if(seg==="off"){const boss=bossView(),L=[...(boss&&offF==="e"?[]:off.filter(x=>hit(x.w,x.c))),...(boss&&offF!=="w"?nd.eoff.filter(x=>(!ncoSel||x.cos.includes(ncoSel))&&(!q||x.w.toLowerCase().includes(q)||String(x.name).toLowerCase().includes(q))):[])].sort((x,y)=>y.at-x.at);box.innerHTML=(boss?'<div class="seg" id="offs">'+[["","الكل"],["e","الموظفون والمناديب"],["w","العمال"]].map(z=>'<button data-a="offf" data-v="'+z[0]+'"'+(offF===z[0]?' class="on"':"")+'>'+z[1]+'</button>').join("")+'</div>':"")+(L.length?L.map(x=>x.due?card("<b>"+esc(x.name)+"</b> <small>· "+esc(ROLES[x.role]||"")+"</small><br>يوم "+x.d+" · "+{in:"حضور",mid:"متابعة",out:"انصراف"}[x.k]+" الساعة "+new Date(x.at+108e5).toISOString().slice(11,16)+" · بعد الموعد ("+pad(Math.floor(x.due/60))+":"+pad(x.due%60)+") بـ "+fm(x.g)):card("<b>"+n(x.w)+"</b><br>"+TF("offrow",{d:x.d,k:T(x.k),t:new Date(x.at).toLocaleTimeString(loc(),{hour:"2-digit",minute:"2-digit"}),g:fm(x.g)}))).join(""):'<div class="card empty">'+(boss&&offF!=="w"?"لا توجد بصمات متأخرة هذا الشهر":T("noff"))+'</div>');return}
+const L=abs.filter(x=>hit(x.w,x.c));box.innerHTML=L.length?L.map(x=>card("<b>"+n(x.w)+"</b><br>"+TF("absd",{n:x.days.length,l:x.days.join(", ")}))).join(""):'<div class="card empty">'+T("noabs2")+" ("+T(q?"forq":"thism")+")"+'.</div>'}
 $$(".seg [data-s]").forEach(b=>b.onclick=()=>{$$(".seg button").forEach(x=>x.classList.toggle("on",x===b));seg=b.dataset.s;drawNotes()});
 $("#nq").oninput=drawNotes;$("#nco").onchange=e=>{ncoSel=e.target.value;drawNotes()};
 
@@ -1085,8 +1144,10 @@ if(!COS.length&&role==="admin"){const b=writeBatch(db);b.set(doc(db,"companies",
 COS=[{id:"apyat",name:"APYAT",sheet:"APYAT",order:1},{id:"afac",name:"AFAC Food",sheet:"AFAC Food",order:2}];
 const w=await getDocs(collection(db,"workers")),miss=w.docs.filter(x=>!x.data().company);for(let i=0;i<miss.length;i+=400){const bb=writeBatch(db);miss.slice(i,i+400).forEach(x=>bb.set(doc(db,"workers",x.id),{company:"apyat"},{merge:true}));await bb.commit()}}
 const e=await getDocs(collection(db,"employees"));EMPS=e.docs.map(d=>({id:d.id,...d.data()}));sortCos();if($("#prc")&&auth.currentUser)drawPrc()}
-async function getWorkers(co){const s=role==="rep"||role==="sup"?await getDocs(query(collection(db,"workers"),where("company","==",co))):await getDocs(collection(db,"workers"));
-return s.docs.map(x=>({...x.data(),id:x.id})).filter(x=>wco(x)===co&&x.kind!=="sup").sort((p,q)=>(p.created||0)-(q.created||0))}
+async function rawWorkers(co){const L=role==="rep"||role==="sup"?await Promise.all([...new Set([co,...mineCos()])].map(c=>getDocs(query(collection(db,"workers"),where("company","==",c))))):[await getDocs(collection(db,"workers"))];const o=L.flatMap(s=>s.docs.map(x=>({...x.data(),id:x.id})));
+/* a move planned for this month: the company field follows it */
+if(["admin","it","hr","rep"].includes(role))for(const x of o)if(x.hc&&x.kind!=="sup"&&x.company!==punchCo(x,ym())){x.company=punchCo(x,ym());setDoc(doc(db,"workers",x.id),{company:x.company},{merge:true}).catch(()=>{})}
+return o}
 const q1=(col,f,v)=>getDocs(query(collection(db,col),where(f,"==",v)));
 /* ---------- pages ---------- */
 let pgs=[];
@@ -1116,16 +1177,16 @@ const coPage=co=>async()=>{const c=coOf(co),L=BOX.filter(b=>{const p=perm(co,b[0
 return{t:c.name,h:'<p class="sub">'+esc(c.sheet||c.name)+' · المندوب: '+esc(repsOf(co))+'</p><div class="gr">'+L.map((b,i)=>card("k-"+b[0],i,"cobox",IC[b[0]],b[1],b[2],'<span class="md">'+((perm(co,b[0])==="edit"&&b[0]!=="abs"&&b[0]!=="late")||(b[0]==="pay"&&payEd(co))?"✎ تعديل":"👁 مشاهدة")+'</span>','data-k="'+b[0]+'" data-co="'+esc(co)+'"')).join("")+'</div>'+((role==="admin"||role==="it")?'<button class="btn g" data-a="coedit" data-co="'+esc(co)+'">تعديل اسم الشركة والشيت</button>':"")}};
 /* ---------- notes data (also used by the company boxes) ---------- */
 async function ndLoad(){const rep=role==="rep",cs=mineCos();
-const wsn=rep?await Promise.all(cs.map(c=>q1("workers","company",c))):[await getDocs(collection(db,"workers"))],nm={},wc={};
-wsn.forEach(s=>s.forEach(x=>{const d=x.data();nm[x.id]=d.name;wc[x.id]=wco(d)}));
+const wsn=rep?await Promise.all(cs.map(c=>q1("workers","company",c))):[await getDocs(collection(db,"workers"))],nm={},wc={},W={};
+wsn.forEach(s=>s.forEach(x=>{const d=x.data();nm[x.id]=d.name;wc[x.id]=homeAt(d,ym());W[x.id]=d}));
 const a=await month(),late=[],abs=[],off=[];
-for(const id in a){const wk=id.split("_")[1];if(!(wk in wc))continue;const d=a[id],aa=[];for(const k in d){if(k[0]==="l")late.push({w:wk,d:+k.slice(1),m:d[k]});else if(k[0]==="d"&&d[k]==="A")aa.push(+k.slice(1));else if(/^[su]\d+$/.test(k)){const dn=k.slice(1),b0=tms(d[(k[0]==="s"?"i":"o")+dn]),b1=tms(d[k]);if(b0&&b1&&b1-b0>=OFFMIN*6e4)off.push({w:wk,d:+dn,k:k[0]==="s"?"kin":"kout",at:b0,g:Math.round((b1-b0)/6e4)})}}if(aa.length>2)abs.push({w:wk,days:aa.sort((x,y)=>x-y)})}
+for(const id in a){const[,wk,c2]=id.split("_");if(!(wk in wc)||outOf(W[wk],ym()))continue;const c=c2||wc[wk],d=a[id],aa=[];if(rep&&!cs.includes(c))continue;for(const k in d){if(k[0]==="l")late.push({w:wk,c,d:+k.slice(1),m:d[k]});else if(k[0]==="d"&&d[k]==="A")aa.push(+k.slice(1));else if(/^[su]\d+$/.test(k)){const dn=k.slice(1),b0=tms(d[(k[0]==="s"?"i":"o")+dn]),b1=tms(d[k]);if(b0&&b1&&b1-b0>=OFFMIN*6e4)off.push({w:wk,c,d:+dn,k:k[0]==="s"?"kin":"kout",at:b0,g:Math.round((b1-b0)/6e4)})}}if(aa.length>2)abs.push({w:wk,c,days:aa.sort((x,y)=>x-y)})}
 late.sort((x,y)=>y.d-x.d);
 let iss=[];if(role==="admin"||role==="it")iss=[...(await getDocs(collection(db,"issues"))).docs.map(x=>({iid:x.id,...x.data()})),...(await getDocs(collection(db,"resets")).catch(()=>({docs:[]}))).docs.map(x=>({rid:x.id,id:x.id,name:nm[x.id]||nameOf(x.id),co:wc[x.id],text:"نسيت كلمة المرور",t:x.data().t}))];else if(rep)iss=(await Promise.all(cs.map(c=>q1("issues","co",c)))).flatMap(s=>s.docs.map(x=>x.data()));
 iss.sort((p,r)=>tsec(r)-tsec(p));
 const po=rep?(await Promise.all(cs.map(c=>q1("pos","co",c)))).flatMap(s=>s.docs.map(x=>({id:x.id,...x.data()}))):(await getDocs(collection(db,"pos"))).docs.map(x=>({id:x.id,...x.data()}));
 const eoff=bossView()?await epLate().catch(()=>[]):[];
-return{late,abs,off,eoff,nm,wc,iss,po}}
+return{late,abs,off,eoff,nm,wc,W,iss,po}}
 /* employees punch online only, so theirs are the punches made half an hour or more after their time (reps: three times a day since 31 December 2026) */
 async function epLate(){const mo=ym(),q=await getDocs(query(collection(db,"eatt"),where(documentId(),">=",mo+"-"),where(documentId(),"<",mo+"-~"))),L=[];
 q.docs.forEach(x=>{const[dt,id]=x.id.split("_"),r=x.data(),e=EMPS.find(z=>z.id===id),rep=!!e&&e.role==="rep";if(!e||isGM(e.role))return;for(const[k,due]of rep&&dt>="2026-12-31"?RS.map(z=>[z[0],z[2]]):[["in",540]]){const t=tms(r[k]);if(!t)continue;const g=Math.floor((t+108e5)%864e5/6e4)-due;if(g>=OFFMIN)L.push({w:id,name:e.name,role:e.role,cos:e.companies||[],d:+dt.slice(8),k,due,at:t,g})}});return L}
@@ -1138,7 +1199,7 @@ return{t:"أمر الشراء · "+coOf(co).name,h:'<div class="seg">'+sg.map(x=
 async function pofHtml(co){const L=(await q1("pof","co",co)).docs.map(d=>d.data());return'<div class="card"><b>ملفات أوامر الشراء PDF</b> '+(["admin","acc","sup"].includes(role)||(role==="rep"&&mineCos().includes(co))?'<button class="btn g" data-a="pofup" data-co="'+esc(co)+'">استيراد PDF</button>':"")+L.map(x=>'<div><a download="'+esc(x.name)+'" href="'+(String(x.file).startsWith("data:application/pdf")?esc(x.file):"#")+'">تحميل '+esc(x.name)+'</a></div>').join("")+'</div>'}
 /* ---------- salary ---------- */
 let payMo=ym();
-async function payData(co){const[w,a,p]=await Promise.all([getWorkers(co),month(payMo),getDoc(doc(db,"pay",co+"_"+payMo))]),R=(p.exists()?p.data().rows:null)||{},S=Object.fromEntries(await Promise.all(w.map(async x=>{const d=await getDoc(doc(db,"wsal",x.id));return[x.id,d.exists()?d.data().salary:x.salary]}))),[Y,M]=payMo.split("-").map(Number),dm=payMo>=MO30?30:new Date(Y,M,0).getDate();
+async function payData(co){const[{ws:w,a},p]=await Promise.all([coMonth(co,payMo),getDoc(doc(db,"pay",co+"_"+payMo))]),R=(p.exists()?p.data().rows:null)||{},S=Object.fromEntries(await Promise.all(w.map(async x=>{const d=await getDoc(doc(db,"wsal",x.id)).catch(()=>null);return[x.id,d&&d.exists()?d.data().salary:x.salary]}))),[Y,M]=payMo.split("-").map(Number),dm=payMo>=MO30?30:new Date(Y,M,0).getDate();
 const J=(p.exists()&&p.data().adj)||{};
 return w.map(x=>{const r=a[payMo+"_"+x.id]||{},q=R[x.id]||{},g=J[x.id]||{},k=calc(coOf(co),x,r,payMo),days0=k.days0??k.days,ot0=+(q.ot??k.ot)||0,days=k.days0!==undefined&&g.d===undefined?k.days:Math.max(0,days0+(+g.d||0)),ot=Math.max(0,ot0+(+g.o||0)),sal=+S[x.id]||0,rate=sal/dm,oh=k.nw?k.wh:10,otp=ot*(rate/oh)*1.5,ded=+q.ded||0;return{x,q,g,k,sal,dm,days0,ot0,days,rate,ot,oh,otp,ded,net:days*rate+otp-ded}})}
 const payEd=co=>["admin","acc","hr"].includes(role)||(role==="rep"&&mineCos().includes(co));
@@ -1269,7 +1330,7 @@ async function supShow(v){supV=v;const box=$("#supb"),mo=$("#supm").value||ym(),
 try{let h="";
 if(v==="sheet"){const d=await buildSheet(mo);h='<button class="btn g" data-a="svx">تصدير Excel</button><div style="direction:ltr;overflow:auto">'+gridHtml(d)+'</div>'}
 else if(v==="po"){const L=(await q1("pos","co",curCo)).docs.map(x=>({id:x.id,...x.data()})).sort((a,b)=>tsec(b)-tsec(a));poL[curCo]=L;h='<button class="btn" data-a="poedit" data-co="'+esc(curCo)+'">+ أمر شراء</button> <button class="btn g" data-a="popdf" data-co="'+esc(curCo)+'">تصدير PDF للشهر</button>'+await pofHtml(curCo)+L.map(x=>card("<b>"+esc(x.no||"—")+"</b> · "+esc(x.date||"")+"<br>"+esc(x.desc||"")+"<br><b>"+money(x.amount)+'</b><span class="chip" style="background:'+STG[x.stage||"office"][1]+'">'+STG[x.stage||"office"][0]+'</span><div class="pa">'+Object.keys(STG).filter(k=>k!==(x.stage||"office")).map(k=>'<button class="btn g" data-a="postage" data-id="'+esc(x.id)+'" data-v="'+k+'">'+STG[k][0]+'</button>').join("")+'<button class="ib" data-a="poedit" data-id="'+esc(x.id)+'" data-co="'+esc(curCo)+'" aria-label="تعديل">'+ICO.e+'</button></div>')).join("")}
-else{const w=await getWorkers(curCo),a=v==="abs"?await month(mo):{};h=w.map(x=>{const n="<b>"+esc(x.name)+"</b> · "+esc(x.id)+"<br>";if(v==="w")return card((x.photo?'<img src="'+esc(x.photo)+'" alt="" style="width:64px;height:64px;object-fit:cover;border-radius:14px;float:left">':"")+n+"الإقامة: "+esc(x.iqama||"—")+(x.iqama?daysLeft(x.iqama)<0?" · منتهية":" · باقي "+esc(daysLeft(x.iqama))+" يوم":"")+"<br>الوردية: "+(x.shift==="Night"?"ليل":"نهار")+" · النوع: "+(x.kind==="sub"?"بديل":"عامل")+(x.area?" · المنطقة: "+esc(x.area):""));const r=a[mo+"_"+x.id]||{},ds=Array.from({length:31},(_,i)=>i+1).filter(i=>r["d"+i]==="A");return ds.length?card(n+"غياب "+ds.length+": "+ds.join("، ")):""}).join("")}
+else{const{ws:w,a}=await coMonth(curCo,mo);h=w.map(x=>{const n="<b>"+esc(x.name)+"</b> · "+esc(x.id)+"<br>";if(v==="w")return card((x.photo?'<img src="'+esc(x.photo)+'" alt="" style="width:64px;height:64px;object-fit:cover;border-radius:14px;float:left">':"")+n+"الإقامة: "+esc(x.iqama||"—")+(x.iqama?daysLeft(x.iqama)<0?" · منتهية":" · باقي "+esc(daysLeft(x.iqama))+" يوم":"")+"<br>الوردية: "+(x.shift==="Night"?"ليل":"نهار")+" · النوع: "+(x.kind==="sub"?"بديل":"عامل")+(x.area?" · المنطقة: "+esc(x.area):""));const r=a[mo+"_"+x.id]||{},ds=Array.from({length:31},(_,i)=>i+1).filter(i=>r["d"+i]==="A");return ds.length?card(n+"غياب "+ds.length+": "+ds.join("، ")):""}).join("")}
 if(supV===v)box.innerHTML=h||card("لا توجد بيانات")}catch(e){box.innerHTML=card(esc(fail(e)))}}
 $("#supm").addEventListener("change",()=>{if(role==="sup")supShow(supV)});
 
@@ -1363,7 +1424,7 @@ async postage(b){try{await setDoc(doc(db,"pos",b.dataset.id),{stage:b.dataset.v,
 podel(b){show('<h2 style="margin-top:0">حذف أمر الشراء؟</h2><p>لا يمكن التراجع.</p><div class="acts"><button class="btn g" data-a="hide">إلغاء</button><button class="btn" style="background:var(--rd)" data-a="podo" data-id="'+esc(b.dataset.id)+'">نعم، احذف</button></div>')},
 async podo(b){try{await deleteDoc(doc(db,"pos",b.dataset.id));hide();await pgDraw();toast("تم الحذف")}catch(e){toast(fail(e))}},
 async popdf(b){try{const co=b.dataset.co,c=coOf(co),mo=$(role==="sup"?"#supm":"#imo").value||ym(),price=+c.price||0;if(!price)return toast("أدخل سعر اليوم في بيانات الشركة أولاً");
-const[w,a]=await Promise.all([getWorkers(co),month(mo)]),nw=mo>=MO30,hr=mo<NEWMO?+c.hrs||11:hrsOf(c,mo),hp=price/hr,L=w.map(x=>{const k=calc(c,x,a[mo+"_"+x.id]||{},mo);return[x.name,k.poDays,k.poOt,k.poDays*price+k.poOt*hp]}).filter(x=>x[1]||x[2]),days=L.reduce((t,x)=>t+x[1],0),ots=L.reduce((t,x)=>t+x[2],0),sum=L.reduce((t,x)=>t+x[3],0),emp0=w.reduce((t,x)=>t+(calc(c,x,a[mo+"_"+x.id]||{},mo).blank||0),0);
+const{ws:w,a}=await coMonth(co,mo),nw=mo>=MO30,hr=mo<NEWMO?+c.hrs||11:hrsOf(c,mo),hp=price/hr,L=w.map(x=>{const k=calc(c,x,a[mo+"_"+x.id]||{},mo);return[x.name,k.poDays,k.poOt,k.poDays*price+k.poOt*hp]}).filter(x=>x[1]||x[2]),days=L.reduce((t,x)=>t+x[1],0),ots=L.reduce((t,x)=>t+x[2],0),sum=L.reduce((t,x)=>t+x[3],0),emp0=w.reduce((t,x)=>t+(calc(c,x,a[mo+"_"+x.id]||{},mo).blank||0),0);
 if(!days&&!ots)return toast("لا توجد أيام عمل في هذا الشهر");
 await lib("https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js","jspdf");
 const pdf=new window.jspdf.jsPDF({unit:"px",format:[1240,1754],hotfixes:["px_scaling"]}),P=35;
@@ -1411,8 +1472,8 @@ async mtr(b){try{const id=b.dataset.id,v=b.dataset.v,m=mts.find(x=>x.id===id),my
 if(v==="yes"&&(await busyWith(my,m.when,id)||await busyWith(m.by,m.when,id)))return toast("يوجد اجتماع مقبول آخر في نفس المدة");
 wb.set(doc(db,"meets",id),{resp:{[my]:v}},{merge:true});v==="yes"?wb.set(bz,{mid:id,who:[m.by,my],when:m.when}):wb.delete(bz);await wb.commit();ring("meets",id,"resp");await pgDraw()}catch(e){toast(fail(e))}},
 async mtdel(b){try{const id=b.dataset.id,wb=writeBatch(db);(await getDocs(query(collection(db,"busy"),where("mid","==",id)))).forEach(d=>wb.delete(d.ref));wb.delete(doc(db,"meets",id));await wb.commit();await pgDraw()}catch(e){toast(fail(e))}}});
-async function coLists(co,k){try{const d=await ndLoad(),nm=d.nm,mine=w=>d.wc[w]===co,n=i=>esc(nm[i]||i)+' <small>· '+esc(i)+'</small>',cd=t=>'<div class="card">'+t+'</div>';
-const L=k==="late"?d.late.filter(x=>mine(x.w)).map(x=>cd("<b>"+n(x.w)+"</b><br>يوم "+x.d+" · تأخر "+fm(x.m))):d.abs.filter(x=>mine(x.w)).map(x=>cd("<b>"+n(x.w)+"</b><br>غاب "+x.days.length+" أيام: "+x.days.join("، ")));
+async function coLists(co,k){try{const d=await ndLoad(),nm=d.nm,mine=(w,c)=>(c||d.wc[w])===co,n=i=>esc(nm[i]||i)+' <small>· '+esc(i)+'</small>',cd=t=>'<div class="card">'+t+'</div>';
+const L=k==="late"?d.late.filter(x=>mine(x.w,x.c)).map(x=>cd("<b>"+n(x.w)+"</b><br>يوم "+x.d+" · تأخر "+fm(x.m))):d.abs.filter(x=>mine(x.w,x.c)).map(x=>cd("<b>"+n(x.w)+"</b><br>غاب "+x.days.length+" أيام: "+x.days.join("، ")));
 show('<h2 style="margin-top:0">'+(k==="late"?"تأخير العمال":"الغيابات")+' · '+esc(coOf(co).name)+'</h2>'+(L.length?L.join(""):'<div class="card empty">لا يوجد</div>')+'<div class="acts"><button class="btn g" data-a="hide">إغلاق</button></div>')}catch(e){toast(fail(e))}}
 document.addEventListener("change",e=>{const t=e.target;if(t.id==="ldt"){const i=$("#ldv"),v=i.value||todayIso();i.type=t.value;i.value=t.value==="month"?v.slice(0,7):(v+"-01").slice(0,10)}else if(t.id==="emmo"){emMo=t.value||emMo;pgDraw()}else if(t.id==="pmo"){payMo=t.value||payMo;pgDraw()}else if(t.id==="shd"){shotsDay=t.value||shotsDay;pgDraw()}else if(t.id==="enr"&&window._enTg)window._enTg();
 else if(t.classList&&t.classList.contains("pin")&&t.dataset.h){const v=t.value.trim();if(v!==""&&!(+v>=1&&+v<=24)){toast("اكتب الساعات من 1 إلى 24");return}
