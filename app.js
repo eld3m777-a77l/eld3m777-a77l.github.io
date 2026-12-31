@@ -627,10 +627,10 @@ const nextMo=mo=>{const[y,m]=mo.split("-").map(Number);return m>11?(y+1)+"-01":y
 rosRef=(co,mo)=>doc(db,"ros",co+"_"+mo),
 homeAt=(x,mo)=>{const h=x.hc,k=h&&Object.keys(h).filter(q=>q<=mo).sort().pop();return k?h[k]:wco(x)},
 punchCo=(x,mo)=>(x.pm&&x.pm[mo])||homeAt(x,mo),
-outOf=(x,mo)=>!!x.end&&mo>=x.end,worked=r=>Object.keys(r).some(k=>/^d\d+$/.test(k)&&isNum(r[k])&&+r[k]>0),phoned=r=>Object.keys(r).some(k=>/^[io]\d+$/.test(k));
+outOf=(x,mo)=>!!x.end&&mo>=x.end,workDays=r=>Object.keys(r).filter(k=>/^d\d+$/.test(k)&&isNum(r[k])&&+r[k]>0).map(k=>+k.slice(1)),worked=r=>Object.keys(r).some(k=>/^d\d+$/.test(k)&&isNum(r[k])&&+r[k]>0),phoned=r=>Object.keys(r).some(k=>/^[io]\d+$/.test(k));
 /* the records of one company's sheet, keyed month_id as the sheet reads them; key() = the real document */
 function coRecs(raw,co,mo,W){const a={},k={},el={};for(const pass of[0,1])for(const id in raw){const[m,w,c]=id.split("_");if(m!==mo||!!c!==!!pass)continue;const mine=c?c===co:!!W[w]&&homeAt(W[w],mo)===co;
-if(mine){a[mo+"_"+w]=raw[id];k[w]=id}else if((c||W[w])&&worked(raw[id]))el[w]=1}
+if(mine){a[mo+"_"+w]=raw[id];k[w]=id}else if((c||W[w])&&worked(raw[id]))el[w]=[...(el[w]||[]),...workDays(raw[id])]}
 return{a,el,key:w=>k[w]||mo+"_"+w+(W[w]?homeAt(W[w],mo)===co?"":"_"+co:"_"+co)}}
 async function rosList(co,mo){for(let m=mo;m>=ROS0;m=prevMo(m)){const d=await getDoc(rosRef(co,m));if(d.exists())return{w:d.data().w||{},own:m===mo}}return null}
 async function coMonth(co,mo){const[L,raw,ro]=await Promise.all([rawWorkers(co),month(mo,co),rosList(co,mo)]),W=Object.fromEntries(L.map(x=>[x.id,x])),R=coRecs(raw,co,mo,W),ids=new Set(),w=ro&&ro.w;
@@ -639,7 +639,7 @@ for(const x of L){if(x.kind==="sup"||ids.has(x.id))continue;const rec=R.a[mo+"_"
 /* somebody who punched from his phone is always shown, unless he was taken out of this very month */
 if(w){if(rec&&phoned(rec)&&!(ro.own&&w[x.id]===0))ids.add(x.id);continue}
 const born=x.created>1e12?isoU(x.created+108e5).slice(0,7):"";if(rec||(homeAt(x,mo)===co&&(!x.from||mo>=x.from)&&(!born||mo>=born)))ids.add(x.id)}
-const ws=[...ids].map((id,i)=>{const e=(w&&w[id])||{},x=W[id]||{},o={...x};for(const f of RF)if(e.in)delete o[f];Object.assign(o,e);o.id=id;o.name=o.name||x.name||id;if(R.el[id]||(ro&&ro.own&&e.mv)||(role==="sup"&&Object.keys(x.pl||{}).length))o.mv=1;else delete o.mv;o.no=e.o??(x.created||i);return o}).sort((p,q)=>p.no-q.no);
+const ws=[...ids].map((id,i)=>{const e=(w&&w[id])||{},x=W[id]||{},o={...x};for(const f of RF)if(e.in)delete o[f];Object.assign(o,e);o.id=id;o.name=o.name||x.name||id;if(R.el[id]||(ro&&ro.own&&e.mv)||(role==="sup"&&Object.keys(x.pl||{}).length))o.mv=1;else delete o.mv;delete o.sp;if(R.el[id])o.sp=R.el[id];else if(role==="sup"&&o.mv)o.sp=[];o.no=e.o??(x.created||i);return o}).sort((p,q)=>p.no-q.no);
 return{ws,W,raw,own:!!(ro&&ro.own),a:R.a,key:R.key,co,mo}}
 const rosOf=ws=>Object.fromEntries(ws.map((x,i)=>{const e={in:1,o:i};for(const f of RF)if(x[f]!==undefined&&x[f]!==null)e[f]=x[f];return[x.id,e]}));
 /* gives the month its own list, so that changes in another month cannot reach it */
@@ -682,11 +682,14 @@ const val=k=>r["d"+k],on=k=>isNum(val(k))&&+val(k)>0,all=Array.from({length:dm},
 const fr=k=>new Date(Y,M-1,k).getDay()===5,wk=all.filter(k=>!fr(k)),F=all.filter(fr);
 /* he stopped working: absent, replaced (or not in the sheet) on every working day of the month's last five days */
 const l5=all.slice(-5),stop=!l5.some(on)&&l5.filter(k=>!fr(k)).every(k=>["A","REP"].includes(val(k))||((!nw||x.mv)&&!val(k)));
+/* he worked in more than one company this month (x.sp = his days in the others): a Friday belongs to the company where he worked the Thursday before it and the Saturday after it;
+when he moved between the two days, to the company of the Thursday. The month stays 30 days: the difference is settled where he worked last */
+const split=()=>{const P=wk.filter(on),el=k=>x.sp.includes(k),lw=P[P.length-1]||0,f=F.filter(k=>k<=last&&(k===1||on(k-1))&&(k===dm||on(k+1)||(k>1&&el(k+1)))).length;return P.length?Math.max(P.length,P.length+f+(last>=dm&&!stop&&!x.sp.some(k=>k>lw)?30-dm:0)):0};
 if(!nw){const d=all.filter(on).length,o={dm,H,wh,nw,present:d,fri:0,days:d,poDays:d,ot:+r.ot||0,poOt:0};if(mo<MO30)return o;
 /* December 2026: everything is read from the sheet itself, as it is when the order is issued; an empty cell is a day he was not there */
 const p=wk.filter(on).length,f=all.find(k=>val(k)),jd=!f?1:f>1&&fr(f-1)?f-1:f;o.days0=d;o.poOt=+r.ot||0;
 if(p>20)o.days=last>=dm?30-(wk.length-p):Math.min(30,p+F.filter(k=>k<=last).length);
-if(c.wd==="month"&&!stop&&p)o.poDays=Math.max(p,30-(jd-1)-wk.filter(k=>k>=jd&&k<=last&&!on(k)).length);return o}
+if(c.wd==="month"&&!stop&&p)o.poDays=Math.max(p,30-(jd-1)-wk.filter(k=>k>=jd&&k<=last&&!on(k)).length);if(x.sp){o.days=split();if(c.wd==="month")o.poDays=o.days}return o}
 let po=0,pay=0;
 for(const k of all){if(!on(k))continue;let h=+val(k);const i=tms(r["i"+k]),o=tms(r["o"+k]);
 /* extra time is read from the punches only when nobody changed the number by hand */
@@ -703,6 +706,7 @@ let poDays=present;/* he stopped working: only the days he attended are billed, 
 if(c.wd==="month"&&!stop)poDays=present?Math.max(present,30-(jd-1)-wk.filter(k=>k>=jd&&k<=last&&(val(k)||x.mv)&&!on(k)).length):0;
 /* salaries: every month is 30 days, whether it has 28, 29, 30 or 31; a whole month is 30 and each missed working day takes one off. While the month is running, what he has so far */
 const days=present>20?last>=dm?30-(wk.length-present):Math.min(30,present+fri):present;
+if(x.sp){const q=split();if(c.wd==="month")poDays=q;return{dm,H,wh,nw,blank,present,fri:Math.max(0,q-present),days:q,poDays,ot,poOt}}
 return{dm,H,wh,nw,blank,present,fri,days,poDays,ot,poOt}}
 const otShow=(d,x,r)=>d.mo<NEWMO?r.ot??0:calc(coOf(d.co),x,r,d.mo).poOt;
 
@@ -1208,7 +1212,7 @@ const inp=(r,f,v)=>ed?'<input class="pin" inputmode="decimal" data-w="'+esc(r.x.
 const adj=(r,f,v,b)=>ad?'<input class="pin" inputmode="decimal" data-w="'+esc(r.x.id)+'" data-j="'+f+'" data-b="'+b+'" data-co="'+esc(co)+'" value="'+v+'">'+(+r.g[f]?'<br><small class="lock">الأصل '+b+'</small>':""):v;
 const hd=["الاسم","ID","الراتب الشهري","أيام الشهر",...(nw?["الحضور","الجمع","ساعات العامل"]:[]),"أيام العمل","سعر اليوم","ساعات أوفر تايم","إجمالي الأوفر تايم","الخصومات","إجمالي الراتب"];
 const noH=nw?L.filter(r=>!+r.x.hrs).length:0;
-return{t:"الرواتب · "+coOf(co).name,h:(noH?'<div class="card"><b>'+noH+' عامل بدون ساعات عمل متفق عليها</b><p class="lock">اكتبها في خانة «ساعات العامل». حتى تكتبها يُحسب راتبه على ساعات الشركة.</p></div>':"")+'<input type="month" id="pmo" value="'+payMo+'" style="width:auto"> <button class="btn g" data-a="payxl" data-co="'+esc(co)+'">تصدير Excel</button><div class="tw"><table><thead><tr>'+hd.map(t=>'<th>'+t+'</th>').join("")+'</tr></thead><tbody>'+L.map(r=>'<tr><td class="n">'+esc(r.x.name)+'</td><td>'+esc(r.x.id)+'</td><td>'+money(r.sal)+'</td><td>'+r.dm+'</td>'+(nw?'<td>'+r.k.present+'</td><td>'+r.k.fri+'</td><td>'+(ad?'<input class="pin" inputmode="decimal" data-w="'+esc(r.x.id)+'" data-h="1" value="'+(+r.x.hrs||"")+'" placeholder="'+r.k.wh+'"'+(+r.x.hrs?"":' style="border-color:var(--rd)"')+'>':r.k.wh)+'</td>':"")+'<td>'+adj(r,"d",r.days,r.days0)+'</td><td>'+money(r.rate)+'</td><td>'+adj(r,"o",r.ot,r.ot0)+'</td><td>'+money(r.otp)+'</td><td>'+inp(r,"ded",r.ded)+'</td><td><b>'+money(r.net)+'</b></td></tr>').join("")+'<tr><td class="n"><b>الإجمالي</b></td><td colspan="'+(nw?11:8)+'"></td><td><b>'+money(tot)+'</b></td></tr></tbody></table></div><p class="lock">سعر اليوم = الراتب ÷ '+(payMo>=MO30?"30":"أيام الشهر")+' · الأوفر تايم = الساعات × (سعر اليوم ÷ '+(nw?"ساعات عمل العامل":"10")+') × 1.5 · الإجمالي = أيام العمل × سعر اليوم + الأوفر − الخصومات.'+(payMo>=MO30?" كل شهر يُحسب 30 يوماً سواء كان 28 أو 30 أو 31: من حضر الشهر كاملاً يأخذ راتبه كاملاً، وكل يوم غياب يخصم يوماً.":"")+(nw?" الجمع تُحسب لمن حضر أكثر من 20 يوماً غير الجمعة، وساعات حضور الجمعة كلها أوفر تايم.":"")+(ad?" يمكنك تعديل أيام العمل وساعات الأوفر تايم بالزيادة أو الخصم.":"")+' الخصومات يكتبها المحاسب والموارد البشرية والمندوب لشركاته.</p>'}};
+return{t:"الرواتب · "+coOf(co).name,h:(noH?'<div class="card"><b>'+noH+' عامل بدون ساعات عمل متفق عليها</b><p class="lock">اكتبها في خانة «ساعات العامل». حتى تكتبها يُحسب راتبه على ساعات الشركة.</p></div>':"")+'<input type="month" id="pmo" value="'+payMo+'" style="width:auto"> <button class="btn g" data-a="payxl" data-co="'+esc(co)+'">تصدير Excel</button><div class="tw"><table><thead><tr>'+hd.map(t=>'<th>'+t+'</th>').join("")+'</tr></thead><tbody>'+L.map(r=>'<tr><td class="n">'+esc(r.x.name)+'</td><td>'+esc(r.x.id)+'</td><td>'+money(r.sal)+'</td><td>'+r.dm+'</td>'+(nw?'<td>'+r.k.present+'</td><td>'+r.k.fri+'</td><td>'+(ad?'<input class="pin" inputmode="decimal" data-w="'+esc(r.x.id)+'" data-h="1" value="'+(+r.x.hrs||"")+'" placeholder="'+r.k.wh+'"'+(+r.x.hrs?"":' style="border-color:var(--rd)"')+'>':r.k.wh)+'</td>':"")+'<td>'+adj(r,"d",r.days,r.days0)+'</td><td>'+money(r.rate)+'</td><td>'+adj(r,"o",r.ot,r.ot0)+'</td><td>'+money(r.otp)+'</td><td>'+inp(r,"ded",r.ded)+'</td><td><b>'+money(r.net)+'</b></td></tr>').join("")+'<tr><td class="n"><b>الإجمالي</b></td><td colspan="'+(nw?11:8)+'"></td><td><b>'+money(tot)+'</b></td></tr></tbody></table></div><p class="lock">سعر اليوم = الراتب ÷ '+(payMo>=MO30?"30":"أيام الشهر")+' · الأوفر تايم = الساعات × (سعر اليوم ÷ '+(nw?"ساعات عمل العامل":"10")+') × 1.5 · الإجمالي = أيام العمل × سعر اليوم + الأوفر − الخصومات.'+(payMo>=MO30?" كل شهر يُحسب 30 يوماً سواء كان 28 أو 30 أو 31: من حضر الشهر كاملاً يأخذ راتبه كاملاً، وكل يوم غياب يخصم يوماً. من عمل في أكثر من شركة: الجمعة تُحسب للشركة التي عمل فيها الخميس قبلها والسبت بعدها، وإن انتقل بينهما فلشركة الخميس.":"")+(nw?" الجمع تُحسب لمن حضر أكثر من 20 يوماً غير الجمعة، وساعات حضور الجمعة كلها أوفر تايم.":"")+(ad?" يمكنك تعديل أيام العمل وساعات الأوفر تايم بالزيادة أو الخصم.":"")+' الخصومات يكتبها المحاسب والموارد البشرية والمندوب لشركاته.</p>'}};
 async function xlTable(name,head,rows,w){await lib(EXJS,"ExcelJS");const wb=new ExcelJS.Workbook(),s=wb.addWorksheet(name.slice(0,30)),b={style:"thin",color:{argb:"FF000000"}},bd={top:b,left:b,bottom:b,right:b};
 const hr=s.addRow(head);hr.eachCell(c=>{c.font={bold:true};c.fill={type:"pattern",pattern:"solid",fgColor:{argb:"FFC0C0C0"}};c.border=bd;c.alignment={horizontal:"center"}});
 rows.forEach(r=>{const x=s.addRow(r);x.eachCell(c=>{c.border=bd;c.alignment={horizontal:"center"}})});s.columns.forEach((c,i)=>c.width=(w||[])[i]||16);
