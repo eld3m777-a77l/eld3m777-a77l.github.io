@@ -95,9 +95,10 @@ body:not(.m) #padw.mg{display:none}body.m #padw{display:none}
 #gt tr>:first-child{border-left:1px solid #000}
 #gt thead th{position:sticky;top:0;z-index:3;background:#C0C0C0;font-weight:700;border-top:1px solid #000}
 #gt thead th:first-child{font-size:14px}
-#gt .s1{position:sticky;left:0;z-index:2}#gt .s2{position:sticky;left:60px;z-index:2}#gt .s3{position:sticky;left:260px;z-index:2}
-#gt thead .s1,#gt thead .s2,#gt thead .s3{z-index:4}
-#gt tr[data-h]>td{position:sticky;top:0;z-index:3;font-weight:700}#gt td.fh,#gt th.fh{padding-right:15px}#gt .fb{position:absolute;right:0;top:0;bottom:0;width:15px;padding:0;border:0;background:rgba(255,255,255,.55);color:#000;font-size:11px;line-height:1;cursor:pointer}#gt .fb.on{background:#c8541a;color:#fff}
+/* the name column stays in view in every sheet, also in an uploaded file that has no frozen column */
+#gt .s2,#gt td.nm{position:sticky;left:0;z-index:2;box-shadow:2px 0 4px -1px rgba(0,0,0,.35)}
+#gt thead .s2,#gt tr[data-h]>td.nm{z-index:4}
+#gt tr[data-h]>td{position:sticky;top:0;z-index:3;font-weight:700}#gt tr[data-h]>td.nm{left:0;z-index:4}#gt td.fh,#gt th.fh{padding-right:15px}#gt .fb{position:absolute;right:0;top:0;bottom:0;width:15px;padding:0;border:0;background:rgba(255,255,255,.55);color:#000;font-size:11px;line-height:1;cursor:pointer}#gt .fb.on{background:#c8541a;color:#fff}
 #fbar{display:flex;align-items:center;gap:10px;padding:6px 12px;background:var(--sf);font-size:14px}#fbar[hidden]{display:none}#fbar span{flex:1}#fls{max-height:38vh;overflow:auto;border:1px solid var(--ln);border-radius:12px;padding:6px 12px;margin-bottom:12px}.fi{display:flex;align-items:center;gap:8px;padding:6px 0;margin:0;cursor:pointer}.fi[hidden]{display:none}.fi input{width:20px;height:20px;margin:0;flex:none}.fsw{min-width:44px;height:34px;color:#000!important;border:1px solid #888!important}.fsw.on{outline:3px solid #2f80ed}
 #gt td[data-c]{cursor:pointer}#gt td.sel{outline:3px solid #2f80ed;outline-offset:-3px}
 #gt .sl{background:#F8CBAD;font-weight:600}#gt .sm{background:#DDEBF7}#gt .nb{border:0!important;background:#fff}
