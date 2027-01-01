@@ -944,8 +944,10 @@ return{tot,rows:out,bad,cols:{nc,toc,dc}}}
 function xlColor(s){const c=s&&s.patternType==="solid"&&s.fgColor;return c&&c.rgb?"#"+String(c.rgb).slice(-6).toUpperCase():""}
 function readColors(ws,p){const rg=XLSX.utils.decode_range(ws["!ref"]),[Y,M]=sh.mo.split("-").map(Number),fri=k=>new Date(Y,M-1,k).getDay()===5,fill=(r,c)=>{if(c<0)return"";const x=ws[XLSX.utils.encode_cell({r:rg.s.r+r,c:rg.s.c+c})],v=x?xlColor(x.s):"";return v==="#FFFFFF"?"":v};
 p.rows.forEach(e=>{const bc=fill(e.ri,p.cols.nc),tc=fill(e.ri,p.cols.toc);if(bc)e.w.bc=bc;if(tc)e.w.tc=tc;for(const c in p.cols.dc){const n=p.cols.dc[c],col=fill(e.ri,+c),v=e.d["d"+n],def=CC[v]||(fri(n)?"#FFC000":"");if(col&&col!==def)e.d["c"+n]=col}})}
+/* SheetJS 0.20 turns every cell with a date format, text included, into a Date; without the format the stored value is read as it is */
+function sheetRows(ws){for(const k in ws)if(k[0]!=="!"&&ws[k].z!==undefined)delete ws[k].z;return XLSX.utils.sheet_to_json(ws,{header:1,raw:true,defval:""})}
 async function readImport(f){if(!f)return;try{toast(T("rdfile"));await lib(SJS,"XLSX");
-const buf=await f.arrayBuffer(),wb=XLSX.read(buf,{type:"array",cellStyles:true,sheetStubs:true}),rows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,raw:true,defval:""}),p=parseImport(rows);
+const buf=await f.arrayBuffer(),wb=XLSX.read(buf,{type:"array",cellStyles:true,sheetStubs:true}),rows=sheetRows(wb.Sheets[wb.SheetNames[0]]),p=parseImport(rows);
 if(p.err)return toast(p.err);
 readColors(wb.Sheets[wb.SheetNames[0]],p);
 const have=new Set(sh.ws.filter(x=>!x.gone).map(x=>x.id)),nw=p.rows.filter(x=>!have.has(x.id)).length,cells=p.rows.reduce((s,x)=>s+x.cells,0);
