@@ -1,19 +1,23 @@
 /* Service worker.
-   - vendor/ (Firebase bundle, face-api, face models) is cached once and served from the cache, so the app opens and the camera/face match work without internet.
-   - The rest of this site's own files are network-first (updates appear as soon as you are online); on a weak connection the cached copy is used after 4 s.
+   - The app itself (index.html, app.js, backup.js ...) opens at once from this phone, always as one complete version: the files of one version are downloaded
+     together and checked, and only then replace the old ones. The next version is fetched in the background while the app is in use.
+   - vendor/ (Firebase bundle, face-api, face models) is kept between versions, so an update downloads only what changed.
    - Cross-origin requests (Firebase servers, Excel libraries) are never touched. */
-const V="agc-v53",SHELL=["./","index.html","app.js","manifest.webmanifest","icons/icon-192.png","icons/icon-512.png"],
-VEND=["vendor/firebase.js","vendor/face-api.js","vendor/model/tiny_face_detector_model-weights_manifest.json","vendor/model/tiny_face_detector_model.bin","vendor/model/face_landmark_68_tiny_model-weights_manifest.json","vendor/model/face_landmark_68_tiny_model.bin","vendor/model/face_recognition_model-weights_manifest.json","vendor/model/face_recognition_model.bin"];
-self.addEventListener("install",e=>{e.waitUntil(caches.open(V).then(async c=>{await c.addAll(SHELL);await Promise.all(VEND.map(u=>c.add(u).catch(()=>{})))}).then(()=>self.skipWaiting()))});
-self.addEventListener("activate",e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==V).map(x=>caches.delete(x)))).then(()=>self.clients.claim()))});
-const keep=(r,res)=>{if(res&&res.ok){const cp=res.clone();caches.open(V).then(c=>c.put(r,cp))}return res};
-const stored=r=>caches.match(r,{ignoreSearch:true}).then(m=>m||(r.mode==="navigate"?caches.match("index.html"):undefined));
-function netFirst(r){return new Promise(ok=>{let done=false;const give=x=>{if(!done){done=true;ok(x)}};
-const t=setTimeout(()=>{stored(r).then(m=>{if(m)give(m)})},4000);
-fetch(r).then(res=>{clearTimeout(t);keep(r,res);give(res)}).catch(()=>{clearTimeout(t);stored(r).then(m=>give(m||Response.error()))})})}
+const V="agc-v54",VC="agc-vendor",SHELL=["./","index.html","app.js","backup.js","manifest.webmanifest","icons/icon-192.png","icons/icon-512.png"],
+VEND=["vendor/firebase-10.14.1.js","vendor/face-api.js","vendor/model/tiny_face_detector_model-weights_manifest.json","vendor/model/tiny_face_detector_model.bin","vendor/model/face_landmark_68_tiny_model-weights_manifest.json","vendor/model/face_landmark_68_tiny_model.bin","vendor/model/face_recognition_model-weights_manifest.json","vendor/model/face_recognition_model.bin"];
+const PATHS=new Set(SHELL.map(u=>new URL(u,self.location).pathname));
+self.addEventListener("install",e=>{e.waitUntil((async()=>{const c=await caches.open(V);
+await Promise.all(SHELL.map(async u=>{const r=await fetch(new Request(u,{cache:"reload"}));if(!r.ok)throw new Error(u);if(/^(\.\/|index\.html|app\.js)$/.test(u)&&!(await r.clone().text()).includes('"'+V+'"'))throw new Error("old "+u);await c.put(u,r)}));
+const v=await caches.open(VC);await Promise.all(VEND.map(async u=>{if(!(await v.match(u)))await v.add(u).catch(()=>{})}));
+await self.skipWaiting()})())});
+self.addEventListener("activate",e=>{e.waitUntil((async()=>{for(const k of await caches.keys())if(k!==V&&k!==VC)await caches.delete(k);const v=await caches.open(VC),ok=new Set(VEND.map(u=>new URL(u,self.location).href));for(const r of await v.keys())if(/\/firebase/.test(r.url)&&!ok.has(r.url))await v.delete(r);await self.clients.claim()})())});
+const net=(r,c)=>fetch(r).then(res=>{if(res&&res.ok&&c){const cp=res.clone();caches.open(c).then(x=>x.put(r,cp))}return res});
 self.addEventListener("fetch",e=>{const r=e.request,u=new URL(r.url);if(r.method!=="GET"||u.origin!==location.origin)return;
-if(u.pathname.indexOf("/vendor/")!==-1){e.respondWith(caches.match(r,{ignoreSearch:true}).then(m=>m||fetch(r).then(res=>keep(r,res))));return}
-e.respondWith(netFirst(r))});
+if(u.pathname.includes("/vendor/"))return e.respondWith(caches.match(r,{ignoreSearch:true}).then(m=>m||net(r,VC)));
+if(r.mode==="navigate"&&PATHS.has(u.pathname))return e.respondWith(caches.open(V).then(c=>c.match("index.html")).then(m=>m||net(r)));
+if(PATHS.has(u.pathname))return e.respondWith(caches.open(V).then(c=>c.match(r,{ignoreSearch:true})).then(m=>m||net(r)));
+/* everything else: the network first, the kept copy when there is none */
+e.respondWith(net(r,V).catch(()=>caches.match(r,{ignoreSearch:true}).then(m=>m||Response.error())))});
 
 /* device notifications */
 self.addEventListener("push",e=>{let d={};try{d=e.data.json()}catch(x){}

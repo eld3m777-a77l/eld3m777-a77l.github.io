@@ -1,4 +1,5 @@
-import{initializeApp,getAuth,onAuthStateChanged,signInWithEmailAndPassword,createUserWithEmailAndPassword,signOut,updatePassword,getFirestore,doc,getDoc,setDoc,getDocs,collection,query,where,documentId,writeBatch,deleteDoc,serverTimestamp,addDoc,deleteField,Timestamp}from"./vendor/firebase.js";
+import{initializeApp,getAuth,onAuthStateChanged,signInWithEmailAndPassword,createUserWithEmailAndPassword,signOut,updatePassword,getFirestore,doc,getDoc,setDoc,getDocs,collection,query,where,documentId,writeBatch,deleteDoc,serverTimestamp,addDoc,deleteField,Timestamp,onSnapshot,limit}from"./vendor/firebase-10.14.1.js";
+const VER="agc-v54";/* the same text stands in sw.js and index.html */
 if(window.top!==window.self){document.documentElement.textContent="";throw new Error("framed")}
 const cfg={apiKey:"AIzaSyDFtNddi41dTONZEGkQ3vay_Cw99L0C9Cw",authDomain:"attendance-3130a.firebaseapp.com",projectId:"attendance-3130a",storageBucket:"attendance-3130a.firebasestorage.app",messagingSenderId:"891129022782",appId:"1:891129022782:web:3adafee5113e99adc7046f"};
 const ADMIN="qOKkgoPUvUhTW9oFGPTWpfWGj7B2",LAT=26.243417,LNG=49.994978,RADIUS=2000,SHIFT_H=12,EARLY_TOL=10,OFFMIN=30;
@@ -12,7 +13,7 @@ const safeUrl=u=>String(u??"").startsWith("data:")?String(u):"#";
 const mail=v=>{v=v.trim().toLowerCase();return v.includes("@")?v:v+"@attendance.app"};
 let role="",emp=null,COS=[],EMPS=[],curCo="apyat";let me=null,isAdmin=false,isMgr=false,suppress=false,photo="",desc=null,stream=null,regOld=null;
 const MU=new URL("vendor/model/",location.href).href,THRESH=0.5;let mods=null;
-const load=()=>mods||(mods=Promise.all([faceapi.nets.tinyFaceDetector.loadFromUri(MU),faceapi.nets.faceLandmark68TinyNet.loadFromUri(MU),faceapi.nets.faceRecognitionNet.loadFromUri(MU)]).catch(e=>{mods=null;throw e}));
+const load=()=>mods||(mods=lib("vendor/face-api.js","faceapi").then(()=>Promise.all([faceapi.nets.tinyFaceDetector.loadFromUri(MU),faceapi.nets.faceLandmark68TinyNet.loadFromUri(MU),faceapi.nets.faceRecognitionNet.loadFromUri(MU)])).catch(e=>{mods=null;throw e}));
 async function getDesc(src){await load();const r=await faceapi.detectSingleFace(src,new faceapi.TinyFaceDetectorOptions({inputSize:416,scoreThreshold:.5})).withFaceLandmarks(true).withFaceDescriptor();return r?Array.from(r.descriptor,x=>+x.toFixed(4)):null}
 const dst=(a,b)=>Math.sqrt(a.reduce((s,x,i)=>s+(x-b[i])**2,0));
 let did="";try{did=localStorage.getItem("did")||"";if(!did){did=crypto.randomUUID();localStorage.setItem("did",did)}}catch(e){did="x"+Math.random().toString(36).slice(2)}
@@ -33,6 +34,35 @@ function toast(m,ms){const t=$("#toast");t.textContent=m;t.classList.add("on");c
 function lib(src,g){return window[g]?Promise.resolve():new Promise((ok,no)=>{const s=document.createElement("script");s.src=src;const h=SRI[src];if(h){s.integrity=h;s.crossOrigin="anonymous"}s.onload=ok;s.onerror=()=>no(new Error("lib"));document.head.appendChild(s)})}
 const SJS="vendor/xlsx-0.20.3.min.js",PJS="vendor/jspdf-4.2.1.min.js",QJS="vendor/qrcode-2.0.4.js",EXJS="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js";
 const SRI={[EXJS]:"sha384-Pqp51FUN2/qzfxZxBCtF0stpc9ONI6MYZpVqmo8m20SoaQCzf+arZvACkLkirlPz"};
+
+/* ---------- live data: a list that the office pages use again and again is read once, and then only what changed comes down ----------
+The list stays open while it is in use and is dropped after 15 minutes without use, after the app was hidden for 10 minutes, and when the user signs out */
+const LV={},LVIDLE=9e5;
+function lvQ(k,q){let L=LV[k];if(!L){L=LV[k]={w:[]};const wake=(e)=>{const W=L.w;L.w=[];W.forEach(f=>f(e))};L.end=()=>{try{L.un&&L.un()}catch(e){}if(LV[k]===L)delete LV[k]};
+L.un=onSnapshot(q,{includeMetadataChanges:true},s=>{L.s=s;if(!s.metadata.fromCache)wake()},e=>{L.end();wake(e||new Error("live"))})}
+L.u=Date.now();if(L.s&&!L.s.metadata.fromCache)return Promise.resolve(L.s);
+return new Promise((ok,no)=>{const t=setTimeout(()=>getDocs(q).then(ok,no),L.s&&L.s.size?3000:9000);L.w.push(e=>{clearTimeout(t);e?no(e):ok(L.s)})})}
+const lvc=(c,co)=>co===undefined?lvQ(c,collection(db,c)):lvQ(c+"|"+co,query(collection(db,c),where("company","==",co))),
+lvMo=(c,a,z)=>lvQ(c+"|"+a,query(collection(db,c),where(documentId(),">=",a),where(documentId(),"<",z))),
+lvEnd=()=>{for(const k in LV)LV[k].end()};
+setInterval(()=>{const n=Date.now();for(const k in LV)if(n-LV[k].u>LVIDLE)LV[k].end()},6e4);
+let hidAt=0;document.addEventListener("visibilitychange",()=>{if(document.hidden)hidAt=Date.now();else if(hidAt&&Date.now()-hidAt>6e5)lvEnd()});
+
+/* ---------- errors for the admin and IT: who, when, where. Kept on the phone until there is internet; the same error is one line a day with a count ---------- */
+const EQ="errq",EMAX=12;
+const ePage=()=>{const p=$("#pg")&&!$("#pg").hidden&&$("#pgt").textContent,t=(document.querySelector("#nv button.on span")||{}).textContent||"";return(p||t||(document.body.dataset.sec==="cam"?"الكاميرا":"الدخول")).slice(0,60)};
+const eDev=()=>{const u=navigator.userAgent;return(/iPhone|iPad/.test(u)?"iPhone":/Android/.test(u)?"Android "+((u.match(/Android (\d+)/)||[])[1]||""):/Windows/.test(u)?"Windows":/Mac/.test(u)?"Mac":"أخرى").trim()};
+function elog(e,at){try{if(!e||isNetErr(e)||/^auth\//.test(e.code||"")||/ResizeObserver|Script error|AbortError|play\(\) request|Importing a module|Load failed/i.test(String(e.message||e)))return;
+const day=todayIso(),Q=lsg(EQ,{}),m=((e.code?e.code+": ":e.name&&e.name!=="Error"?e.name+": ":"")+String(e.message||e)).slice(0,280),pg=(at||ePage()).slice(0,60);let h=0;for(const c of m+pg)h=(h*31+c.charCodeAt(0))>>>0;const k=day+"_"+h.toString(36);
+if(!Q[k]){if(Object.keys(Q).filter(x=>x.startsWith(day)).length>=EMAX)return;Q[k]={m,pg,n:0,st:String(e.stack||"").split("\n").slice(0,4).join(" | ").slice(0,380)}}
+Q[k].n++;Q[k].at=Date.now();Q[k].w=1;lss(EQ,Q);clearTimeout(elog.t);elog.t=setTimeout(eflush,2500)}catch(x){}}
+async function eflush(){if(!role||!auth.currentUser||navigator.onLine===false)return;const Q=lsg(EQ,{}),day=todayIso(),id=role==="admin"?"admin":wid();
+for(const k in Q){if(Q[k].w)try{const q=Q[k];await setDoc(doc(db,"errs",id+"_"+k),{id,name:((me&&me.name)||(role==="admin"?"الأدمن":id)).slice(0,90),role,co:role==="admin"?"":String((me&&me.company)||"").slice(0,60),m:q.m,pg:q.pg,n:q.n,st:q.st,d:eDev(),v:VER,at:q.at,t:serverTimestamp()});q.w=0}catch(x){if(isNetErr(x))break;Q[k].w=0}
+if(!k.startsWith(day)&&!Q[k].w)delete Q[k]}
+const N=lsg(EQ,{});for(const k in N)if(Q[k]&&N[k].n===Q[k].n)N[k]=Q[k];else if(!Q[k]&&!N[k].w)delete N[k];for(const k in N)if(!k.startsWith(day)&&!N[k].w)delete N[k];lss(EQ,N)}
+addEventListener("error",e=>elog(e.error||e.message));addEventListener("unhandledrejection",e=>elog(e.reason));addEventListener("online",()=>setTimeout(eflush,3000));
+/* what the error means, in plain words */
+const eTxt=m=>/permission-denied|insufficient permissions/i.test(m)?"محاولة شيء ليست له صلاحية عليه":/NotAllowedError/.test(m)?"الكاميرا أو الموقع غير مسموح بهما في الموبايل":/NotReadableError|NotFoundError|OverconstrainedError/.test(m)?"الكاميرا لا تعمل أو يستخدمها تطبيق آخر":/quota|resource-exhausted/i.test(m)?"انتهى الحد المجاني لقاعدة البيانات اليوم":/QuotaExceeded/i.test(m)?"ذاكرة الموبايل ممتلئة":/lib|model|fetch/i.test(m)?"جزء من التطبيق لم يتحمّل":/already-exists|invalid-argument/i.test(m)?"بيانات لم تُقبل":"خطأ داخل التطبيق";
 
 /* ---------- languages: ar en ur bn hi ne ru ---------- */
 const S={
@@ -253,6 +283,7 @@ unb:["فك ربط الجهاز", "Unlink device", "ڈیوائس کا لنک ہٹ
 delwk:["حذف العامل", "Delete worker", "ورکر حذف کریں", "কর্মী মুছুন", "कर्मचारी हटाएं", "कामदार मेटाउनुहोस्", "Удалить работника"],
 delq:["حذف {w}؟", "Delete {w}?", "{w} کو حذف کریں؟", "{w} কে মুছবেন?", "{w} को हटाएं?", "{w} लाई मेटाउने?", "Удалить {w}?"],
 delp:["سيُحذف العامل من الشيت، ولن يستطيع الدخول للتطبيق وستظهر له رسالة «تمت إزالتك». تبقى سجلات حضوره السابقة. لا يمكن التراجع.", "The worker is removed from the sheet and cannot enter the app; they see “You have been removed”. Past attendance records stay. This cannot be undone.", "ورکر شیٹ سے ہٹ جائے گا اور ایپ میں داخل نہیں ہو سکے گا، اسے «آپ کو ہٹا دیا گیا ہے» کا پیغام ملے گا۔ پچھلی حاضری کا ریکارڈ رہے گا۔ واپسی ممکن نہیں۔", "কর্মী শিট থেকে সরে যাবে ও অ্যাপে ঢুকতে পারবে না, তাকে «আপনাকে সরিয়ে দেওয়া হয়েছে» বার্তা দেখানো হবে। আগের হাজিরার রেকর্ড থাকবে। ফেরানো যাবে না।", "कर्मचारी शीट से हट जाएगा और ऐप में नहीं जा सकेगा, उसे «आपको हटा दिया गया है» संदेश दिखेगा। पिछली हाज़िरी का रिकॉर्ड रहेगा। वापस नहीं किया जा सकता।", "कामदार सिटबाट हट्नेछ र एपमा प्रवेश गर्न सक्दैन, उसलाई «तपाईंलाई हटाइएको छ» सन्देश देखिनेछ। अघिल्ला हाजिरी रेकर्ड रहन्छन्। फर्काउन मिल्दैन।", "Работник будет удалён из таблицы и не сможет войти в приложение, он увидит сообщение «Вы удалены из системы». Прошлые записи останутся. Отменить нельзя."],
+upd:["نسخة جديدة من التطبيق، اضغط للتحديث","New version of the app, tap to update","ایپ کا نیا ورژن، اپ ڈیٹ کے لیے دبائیں","অ্যাপের নতুন সংস্করণ, আপডেট করতে চাপুন","ऐप का नया संस्करण, अपडेट के लिए दबाएं","एपको नयाँ संस्करण, अपडेट गर्न थिच्नुहोस्","Новая версия, нажмите для обновления"],
 wdel:["تم حذف العامل", "Worker deleted", "ورکر حذف ہو گیا", "কর্মী মুছে ফেলা হয়েছে", "कर्मचारी हटा दिया गया", "कामदार मेटाइयो", "Работник удалён"],
 unbd:["تم فك الربط، يُربط بأول جهاز يبصم منه", "Unlinked; it will link to the first device that checks in", "لنک ہٹ گیا، پہلی ڈیوائس جس سے حاضری لگے گی اس سے جڑ جائے گا", "সংযোগ খোলা হয়েছে; প্রথম যে ডিভাইস থেকে হাজিরা দেবে তার সাথে যুক্ত হবে", "लिंक हटा दिया गया; जिस पहले डिवाइस से हाज़िरी लगेगी उससे जुड़ जाएगा", "लिङ्क हटाइयो; पहिलो हाजिरी लगाउने डिभाइससँग जोडिनेछ", "Привязка снята; привяжется к первому устройству, с которого отметятся"],
 pedt:["تعديل الملاحظة", "Edit note", "نوٹ میں ترمیم", "নোট সম্পাদনা", "नोट संपादित करें", "नोट सम्पादन", "Изменить заметку"],
@@ -321,7 +352,7 @@ $("#lt").textContent=T("lt1");$("#lb").textContent=T("b1");$("#lk").textContent=
 function setLang(v){if(LI[v]===undefined)return;lang=v;try{localStorage.setItem("lang",v)}catch(e){}applyLang()}
 $("#lg").onchange=e=>setLang(e.target.value);$("#lg2").onchange=e=>setLang(e.target.value);
 const errs={"auth/invalid-credential":"e1","auth/wrong-password":"e1","auth/user-not-found":"e1","auth/email-already-in-use":"e2","auth/weak-password":"e3","auth/invalid-email":"e1","auth/too-many-requests":"e4","permission-denied":"e5"};
-const fail=e=>errs[e.code]?T(errs[e.code]):T("eg")+": "+(e.code||e.message);
+const fail=e=>{elog(e);return fail0(e)},fail0=e=>errs[e.code]?T(errs[e.code]):T("eg")+": "+(e.code||e.message);
 
 /* ---------- password eye ---------- */
 document.addEventListener("click",e=>{const b=e.target.closest("[data-eye]");if(!b)return;const i=$("#"+b.dataset.eye),on=i.type==="password";i.type=on?"text":"password";b.classList.toggle("on",on);b.setAttribute("aria-label",T(on?"hidep":"showp"))});
@@ -406,7 +437,7 @@ if(auth.currentUser&&!$("#app").hidden)$("#who").textContent=whoTxt();
 if(nd)drawNotes();if($("#pad").classList.contains("on"))drawMsgs();
 const pb=$("#pb");if(!pb.hidden&&pb.dataset.m)$("#pbt").textContent=TF("notexp",{m:mname(pb.dataset.m)});
 pendUI();if($("#cam").classList.contains("on")&&role==="worker"&&me)status()}catch(e){}}
-async function handleUser(u){
+async function handleUser(u){lvEnd();
 if(!u){stopCam();geoOff();me=null;delete document.body.dataset.sec;$("#login").hidden=false;$("#app").hidden=true;$("#nv").hidden=true;$("#sv").hidden=true;return}
 const isA=u.uid===ADMIN;let m=null,em=null,gone=false;
 if(!isA){const id=idOf(u.email),ck=lsg(PK(id),null);try{const s=await net(()=>getDoc(doc(db,"workers",id)),ck?7000:90000);if(s.exists()){m=s.data();lss(PK(id),{id:m.id,name:m.name,shift:m.shift,role:m.role,desc:m.desc,company:m.company,kind:m.kind,hc:m.hc,pm:m.pm,end:m.end});if(m.kind!=="sup"){if(outOf(m,ym())){m=null;gone=true;pnApi("/unsub",{all:1}).catch(()=>{});try{localStorage.removeItem(PK(id))}catch(e){}}}}else{try{localStorage.removeItem(PK(id))}catch(e){}const es=await net(()=>getDoc(doc(db,"employees",id)),20000);if(es.exists())em=es.data();else gone=true}}catch(e){if(ck&&isNetErr(e))m=ck}if(m&&m.kind!=="sup")m={...m,company:punchCo(m,ym())}}
@@ -418,7 +449,7 @@ document.body.classList.toggle("w",!staff());document.documentElement.toggleAttr
 $("#login").hidden=true;$("#app").hidden=false;$("#nv").hidden=false;
 $("#who").textContent=whoTxt();
 document.body.classList.toggle("sp",role==="sup");issBadge();if(role!=="worker"&&role!=="sup")loadMsgs().catch(()=>{});if(role==="sup"){document.body.classList.add("w");supBoot();pnBoot();return}
-go(staff()?"home":"cam");pnBoot();if(staff())officeBoot();else{pendUI();flush(true)}}
+go(staff()?"home":"cam");pnBoot();setTimeout(eflush,4000);if(staff())officeBoot();else{pendUI();flush(true)}}
 
 /* ---------- tabs ---------- */
 async function cuPdf(rows){await lib(PJS,"jspdf");const pdf=new window.jspdf.jsPDF({unit:"px",format:[1240,1754],hotfixes:["px_scaling"]}),all=[["الاسم","ID","النوع","الكمية","التاريخ","ملاحظة"],...rows],W=[260,170,130,110,160,340],N=32;
@@ -436,7 +467,7 @@ show('<h2 style="margin-top:0">استيراد العهدة</h2><p>سيُضاف <
 async function custDraw(){const box=$("#cul"),boss=role==="acc"||isGM(role),all=boss||role==="admin",col=collection(db,"custody");
 try{const q=await getDocs(all?col:query(col,where("to","==",me.id))),L=q.docs.map(d=>({k:d.id,...d.data()})).sort((a,b)=>b.date.localeCompare(a.date));
 const form=(send,P)=>'<div class="card"><b>'+(send?"إرسال عهدة":"طلب عهدة")+'</b>'+(send?'<label>المستلم</label><input id="cusr" placeholder="ابحث بالاسم أو ID" autocomplete="off"><select id="cuto">'+P.map(p=>'<option value="'+esc(p.id)+'">'+esc(p.name)+' · '+esc(p.id)+'</option>').join("")+'</select>':"")+'<label>النوع</label><select id="cuty"><option>أموال</option><option>ملابس</option><option>أحذية</option><option>أخرى</option></select><label>الكمية أو المبلغ</label><input id="cuq" type="number" min="0"><label>ملاحظة</label><input id="cun"><label>مرفق (PDF أو Excel أو صورة)</label><input id="cuf" type="file" accept=".pdf,.xlsx,.xls,image/*"><button class="btn" id="cuadd">'+(send?"إرسال":"إرسال الطلب")+'</button></div>';
-let f="";if(boss){const[w,e]=await Promise.all([getDocs(collection(db,"workers")),getDocs(collection(db,"employees"))]);f=form(true,[...w.docs.filter(d=>!outOf(d.data(),ym())),...e.docs].map(d=>d.data()))}else if(role!=="admin")f=form(false);
+let f="";if(boss){const[w,e]=await Promise.all([lvc("workers"),lvc("employees")]);f=form(true,[...w.docs.filter(d=>!outOf(d.data(),ym())),...e.docs].map(d=>d.data()))}else if(role!=="admin")f=form(false);
 const ST={done:"تم",wait:"انتظار"};
 box.innerHTML='<h2>العهدة</h2>'+f+'<button class="btn g" id="cux">تصدير Excel</button> <button class="btn g" id="cup">تصدير PDF</button>'+(role!=="admin"?' <button class="btn g" id="cui">استيراد Excel</button>':"")+(L.map(x=>'<div class="card"><b>'+(x.kind==="req"?"طلب: ":"")+esc(x.item)+' · '+esc(x.qty)+'</b><br><small>'+(all?esc(x.name)+' · ':"")+esc(x.date)+(x.note?' · '+esc(x.note):"")+(x.kind==="req"?' · '+(ST[x.status]||"بدون رد"):"")+'</small>'+(x.file&&String(x.file).startsWith("data:")?'<br><a download="'+esc(x.fname)+'" href="'+esc(safeUrl(x.file))+'">تحميل المرفق</a>':"")+(boss?'<br>'+(x.kind==="req"?'<button class="btn g" data-st="done" data-k="'+esc(x.k)+'">تم</button><button class="btn g" data-st="wait" data-k="'+esc(x.k)+'">انتظار</button>':"")+'<button class="btn g" data-del="'+esc(x.k)+'">حذف</button>':"")+'</div>').join("")||'<div class="card empty">لا توجد عهدة مسجلة</div>');
 $("#cux").onclick=()=>xlTable("Custody",["الاسم","ID","النوع","الكمية","التاريخ","ملاحظة","طلب أو إرسال","الرد"],L.map(x=>[x.name,x.to,x.item,x.qty,x.date,x.note,x.kind==="req"?"طلب":"إرسال",ST[x.status]||""]),[24,16,12,10,12,30,14,10]).catch(e=>toast(fail(e)));
@@ -455,12 +486,14 @@ await add(async()=>{for(const x of await get("custody","to","==",my)){if(x.kind!
 if(role!=="worker"){await add(async()=>{for(const x of await get("meets","to","array-contains",my))L.push([x.when,"دعوة اجتماع من "+x.byName+": "+x.title,"home"])});
 await add(async()=>{for(const x of await get("meets","by","==",my))for(const[id,v]of Object.entries(x.resp||{}))L.push([x.when,(nameOf(id)||id)+(v==="yes"?" وافق على":" اعتذر عن")+" اجتماع: "+x.title,"home"])})}
 if(role==="admin"||role==="it")await add(async()=>{for(const d of(await getDocs(collection(db,"issues"))).docs){const x=d.data();L.push([x.t?new Date(tms(x.t)+108e5).toISOString().slice(0,10):"","شكوى من "+x.name,"",x.text])}for(const d of(await getDocs(collection(db,"resets"))).docs)L.push([new Date(tms(d.data().t)+108e5).toISOString().slice(0,10),"طلب كلمة مرور مؤقتة: "+d.id,"notes"])});
+if(role==="admin"||role==="it")await add(async()=>{const old=Date.now()-30*DAY;for(const d of(await getDocs(collection(db,"errs"))).docs){const x=d.data();if(+x.at<old){deleteDoc(d.ref).catch(()=>{});continue}
+const at=new Date(+x.at+108e5).toISOString().slice(0,16);L.push([at,"عطل عند "+x.name+" ("+x.id+"): "+eTxt(x.m),"",[(x.co?"الشركة: "+coOf(x.co).name+" · ":"")+(x.role==="worker"?"عامل":x.role==="sup"?"مشرف شركة":x.role==="admin"?"الأدمن":ROLES[x.role]||x.role),"المكان: "+x.pg,"عدد المرات اليوم: "+x.n,"الجهاز: "+x.d+" · "+x.v,"للمبرمج: "+x.m].join("\n"),d.id])}errSeen()});
 if(["admin","ceo","acc","mgr","hsv"].includes(role))await add(async()=>{for(const d of(await getDocs(collection(db,"hcust"))).docs){const x=d.data(),dt=x.t?new Date(tms(x.t)+108e5).toISOString().slice(0,10):"",w=x.item+" × "+x.qty;if(role==="hsv"){if(x.kind==="send")L.push([dt,"تم إرسال عهدة سكن: "+w,"home"]);else if(x.status)L.push([dt,"تم الرد على طلب عهدة السكن ("+w+"): "+(x.status==="done"?"تم":"انتظار"),"home"])}else if(x.kind==="req"&&x.status!=="done")L.push([dt,"طلب عهدة سكن من "+x.name+": "+w,"home"]);else if(x.kind==="send"&&role!=="acc"&&x.by!==my)L.push([dt,"تم إرسال عهدة إلى السكن: "+w+" · "+x.name,"home"])}});
 if(["admin","ceo","mgr"].includes(role))await add(async()=>{const c=await getDoc(doc(db,"housing","counts"));for(const x of(c.exists()&&c.data().log)||[])if(x.by!==my)L.push([new Date(tms(x.t)+108e5).toISOString().slice(0,10),(x.up?"تمت زيادة عهدة السكن: ":"تم وصول عهدة إلى السكن: ")+x.item+" × "+x.qty+" · "+x.name,"home"])});
 for(const c of COS)if(staff()&&canClose(c.id))for(const k of openWeeks(c))L.push([isoU(Date.parse(k)+7*DAY),"حان وقت إغلاق الأسبوع · "+c.name+": "+wkName(k),"home"]);
 L.sort((a,b)=>String(b[0]).localeCompare(String(a[0])));
 box.innerHTML='<h2>الإشعارات</h2>'+(L.map((n,i)=>'<button class="card rowb" data-i="'+i+'"><b>'+esc(n[1])+'</b><br><small>'+esc(n[0]).replace("T"," ")+'</small></button>').join("")||'<div class="card empty">لا توجد إشعارات</div>');
-box.querySelectorAll("[data-i]").forEach(b=>b.onclick=()=>{const n=L[+b.dataset.i];if(n[3]){const p=document.createElement("p");p.textContent=n[3];b.append(p);b.onclick=null}else go(n[2])})}
+box.querySelectorAll("[data-i]").forEach(b=>b.onclick=()=>{const n=L[+b.dataset.i];if(n[3]){const p=document.createElement("p");p.style.whiteSpace="pre-line";p.textContent=n[3];b.append(p);b.onclick=null;if(n[4]){const x=document.createElement("span");x.className="btn g";x.textContent="تم الحل، احذفه";x.onclick=async()=>{try{await deleteDoc(doc(db,"errs",n[4]));b.remove()}catch(e){toast(fail(e))}};b.append(x)}}else go(n[2])})}
 function go(t){const ok={home:staff(),notes:staff()&&role!=="hsv",pad:staff(),cam:role!=="admin"&&!isGM(role),cust:true,ntf:true,set:true};if(role==="sup"){if(t!=="set")t="sup"}else{ok.sup=false;if(!ok[t])t=staff()?"home":"cam"}
 document.body.dataset.sec=t;$$("nav [data-t]").forEach(b=>b.classList.toggle("on",b.dataset.t===t));$$("section").forEach(s=>s.classList.toggle("on",s.id===t));
 t==="cam"?startCam():stopCam();t==="cam"?geoOn():geoOff();if(t==="set"){myIssues();bkInfo();const uw=role==="worker";$("#ulc").hidden=!role||role==="admin"||uw;$("#ulcp").dataset.i="ulke";$("#ulcp").textContent=T("ulke");$("#cdc").hidden=!mayCode();adUi();const mk=role==="admin"?adOn()&&lsg(DKK(ADK),""):isEmp()&&lsg(DKK(wid()),"");$("#dkc").hidden=!mk;$("#dkv").textContent="••••"}if(t==="set"||t==="ntf"||t==="cam")pnUi();if(t==="cam"){const e=role!=="worker";if(role==="rep")repCam();else if(e)epCam();else status();$("#shot").hidden=e}if(t==="cust")custDraw();if(t==="ntf")ntfDraw();if(t==="notes")loadNotes();if(t==="pad"){loadMsgs();drawPrc()}}
@@ -486,7 +519,7 @@ const p=(async()=>{try{if(stream&&stream.active&&$("#vid").srcObject===stream)re
 let st;try{st=await navigator.mediaDevices.getUserMedia({video:{facingMode:camSide()}})}catch(e){if(e.name==="NotAllowedError"||e.name==="NotReadableError")throw e;st=await navigator.mediaDevices.getUserMedia({video:true})}
 stream=st;st.getVideoTracks()[0].onended=()=>{if(stream===st){stream=null;$("#cs").textContent=T("camend")}};
 const v=$("#vid");v.srcObject=st;$("#cam .cam").classList.toggle("mir",(st.getVideoTracks()[0].getSettings().facingMode||camSide())!=="environment");v.play().catch(()=>{});$("#cs").textContent=""}
-catch(e){$("#cs").textContent=T("camerr")+" ("+(e.name||e.message)+")"}})();
+catch(e){elog(e,"الكاميرا");$("#cs").textContent=T("camerr")+" ("+(e.name||e.message)+")"}})();
 camP=p.finally(()=>{camP=null});return camP}
 function stopCam(){stream&&stream.getTracks().forEach(t=>t.stop());stream=null;const v=$("#vid");if(v)v.srcObject=null}
 const key=()=>"d"+new Date().getDate(),docId=()=>ym()+"_"+wid(),tsd=v=>{const x=tms(v);return x===null?null:new Date(x)},HM=m=>Math.floor(m/60)+":"+pad(m%60);
@@ -687,7 +720,7 @@ let m=first;for(let i=0;i<3;i++,m=nextMo(m)){const old=homeAt(x,m),[p,q]=await P
 if(q.exists()||(p.exists()&&old!==nc)){hc[m]=old;pm[m]=nc}else hc[m]=nc}
 hc[m]=nc;const a=punchCo(x,first),d={hc,pm,end:deleteField()};if(first===cur)d.company=nc;if(a!==nc)d.pl={[a]:1};
 await setDoc(doc(db,"workers",id),d,{merge:true})}
-async function month(mo,co){mo=mo||ym();if(role==="sup"){const o={},c=co||mineCos()[0],[w,ro]=await Promise.all([rawWorkers(c),rosList(c,mo)]),ids=[...new Set([...w.map(x=>x.id),...Object.keys((ro&&ro.w)||{})])];(await Promise.all(ids.flatMap(i=>[mo+"_"+i,mo+"_"+i+"_"+c]).map(i=>getDoc(doc(db,"att",i)).catch(()=>null)))).forEach(d=>{if(d&&d.exists())o[d.id]=d.data()});return o}const s=await getDocs(query(collection(db,"att"),where(documentId(),">=",mo+"_"),where(documentId(),"<",mo+"~"))),o={};s.forEach(x=>o[x.id]=x.data());return o}
+async function month(mo,co){mo=mo||ym();if(role==="sup"){const o={},c=co||mineCos()[0],[w,ro]=await Promise.all([rawWorkers(c),rosList(c,mo)]),ids=[...new Set([...w.map(x=>x.id),...Object.keys((ro&&ro.w)||{})])];(await Promise.all(ids.flatMap(i=>[mo+"_"+i,mo+"_"+i+"_"+c]).map(i=>getDoc(doc(db,"att",i)).catch(()=>null)))).forEach(d=>{if(d&&d.exists())o[d.id]=d.data()});return o}const s=await lvMo("att",mo+"_",mo+"~"),o={};s.forEach(x=>o[x.id]=x.data());return o}
 let vm=null,sh=null,sel=null,imp=null;
 const show=(h,w)=>{$("#sh").className="sheet"+(w?" wide":"");$("#sh").innerHTML=h;$("#ov").classList.add("on")},hide=()=>{stopRs();$("#ov").classList.remove("on")};
 $("#ov").onclick=e=>{if(e.target.id==="ov"&&!$("#sh #iv"))hide()};
@@ -1023,7 +1056,7 @@ show('<h2 style="margin-top:0">'+T("imptit")+' '+esc(mname(imp.mo))+'</h2><p>'+T
 $("#xf").onchange=e=>{const f=e.target.files[0];e.target.value="";readImport(f)};
 async function checkPrev(){if(!isAdmin)return;const n=new Date(),p=new Date(n.getFullYear(),n.getMonth()-1,1),mo=p.getFullYear()+"-"+pad(p.getMonth()+1);
 try{if(localStorage.getItem("exp-"+mo))return}catch(e){}
-try{const a=await month(mo);if(!Object.keys(a).length)return;$("#pb").dataset.m=mo;$("#pbt").textContent=TF("notexp",{m:mname(mo)});$("#pb").hidden=false}catch(e){}}
+/* one record is enough to know that the month has a sheet */try{const a=await getDocs(query(collection(db,"att"),where(documentId(),">=",mo+"_"),where(documentId(),"<",mo+"~"),limit(1)));if(!a.size)return;$("#pb").dataset.m=mo;$("#pbt").textContent=TF("notexp",{m:mname(mo)});$("#pb").hidden=false}catch(e){}}
 
 /* ---------- admin actions ---------- */
 const A={
@@ -1058,7 +1091,7 @@ try{const old=await getDoc(doc(db,"workers",i)),has=old.exists(),oldDesc=has&&ol
 const d={name:n,id:i,shift:$("#rs").value,role:"worker",kind:$("#rr").value};const hh=$("#rhr").value;if(hh===""?!has&&$("#rr").value!=="sup":!(+hh>=1&&+hh<=24))return $("#rm").textContent=T("lhrs")+": 1 - 24";if(hh!=="")d.hrs=Number(hh);else if(has)d.hrs=deleteField();const sal=$("#rsal").value;if(sal!==""&&has)d.salary=deleteField();if($("#rd").value)d.iqama=$("#rd").value;if(desc){d.photo=photo;d.desc=desc}const rmo=$("#sv").hidden?ym():vm,od=has?old.data():null,wk=$("#rr").value!=="sup";if(!has){d.created=Date.now();d.company=curCo;if(wk)d.from=rmo}else if(wk&&homeAt(od,rmo)!==curCo)d.pl={[curCo]:1}
 await setDoc(doc(db,"workers",i),d,{merge:true});if(wk)await rosPut(curCo,rmo,{[i]:{name:n,...(has&&homeAt(od,rmo)!==curCo?{mv:1}:{})}});if(wk&&od&&od.end)await moveHome(i,od,curCo,rmo);if(sal!=="")await setDoc(doc(db,"wsal",i),{salary:Number(sal),co:has?wco(od):curCo});hide();toast(T("wsaved"));await refresh()}catch(e){$("#rm").textContent=fail(e)}},
 async rswap(){swapSide();await A.rcam()},
-async rcam(){try{stopRs();const sd=camSide();rs=await navigator.mediaDevices.getUserMedia({video:{facingMode:sd}});$("#rm").textContent="";$("#rv").innerHTML='<video id="rvid" autoplay playsinline muted style="width:100%;border-radius:16px'+(sd==="user"?";transform:scaleX(-1)":"")+'"></video><button class="btn g" data-a="rswap">'+T("cswap")+'</button><button class="btn" style="width:100%;margin:10px 0" data-a="rsnap">'+T("rsnap")+'</button>';$("#rvid").srcObject=rs}catch(e){$("#rm").textContent=T("allowcam")}},
+async rcam(){try{stopRs();const sd=camSide();rs=await navigator.mediaDevices.getUserMedia({video:{facingMode:sd}});$("#rm").textContent="";$("#rv").innerHTML='<video id="rvid" autoplay playsinline muted style="width:100%;border-radius:16px'+(sd==="user"?";transform:scaleX(-1)":"")+'"></video><button class="btn g" data-a="rswap">'+T("cswap")+'</button><button class="btn" style="width:100%;margin:10px 0" data-a="rsnap">'+T("rsnap")+'</button>';$("#rvid").srcObject=rs}catch(e){elog(e,"تسجيل عامل: الكاميرا");$("#rm").textContent=T("allowcam")}},
 rsnap(){const v=$("#rvid");if(!v||!v.videoWidth)return;const c=document.createElement("canvas");c.width=v.videoWidth;c.height=v.videoHeight;c.getContext("2d").drawImage(v,0,0);stopRs();useImg(c)},
 rfile(){stopRs();$("#rp").click()},
 async close(){try{const co=curCo,s0=await getDoc(doc(db,"companies",co)),c={...(s0.exists()?s0.data():{}),id:co},W=openWeeks(c);
@@ -1201,7 +1234,7 @@ const tsec=x=>(x.t&&x.t.seconds)||0;
 const fm=m=>m>=60?Math.floor(m/60)+" "+T("hr")+(m%60?" "+(lang==="ar"?"و ":"")+m%60+" "+T("pmin"):""):m+" "+T("pmin");
 async function loadNotes(){const box=$("#nl");box.innerHTML='<p class="sub">'+T("ld")+'</p>';
 try{nd=await ndLoad();badge();drawNotes()}catch(e){box.innerHTML='<p class="msg">'+esc(fail(e))+'</p>'}}
-function badge(){let seen=0;try{seen=+localStorage.getItem("seen")||0}catch(e){}const n=nd.iss.filter(x=>tsec(x)>seen).length;$("#nb").hidden=!n;$("#nb").textContent=n}
+function badge(L){let seen=0;try{seen=+localStorage.getItem("seen")||0}catch(e){}const n=(L||nd.iss).filter(x=>tsec(x)>seen).length;$("#nb").hidden=!n;$("#nb").textContent=n}
 function markSeen(){const m=Math.max(0,...nd.iss.map(tsec));try{localStorage.setItem("seen",String(m))}catch(e){}badge()}
 function drawNotes(){if(!nd)return;const{late,abs,off,nm,wc,iss,po}=nd,card=t=>'<div class="card">'+t+'</div>',n=i=>esc(nm[i]||i)+' <small>· '+esc(i)+'</small>',box=$("#nl"),q=($("#nq").value||"").trim().toLowerCase(),inC=(w,c)=>!ncoSel||(c||wc[w])===ncoSel,hit=(w,c)=>inC(w,c)&&(!q||String(w).toLowerCase().includes(q)||String(nm[w]||"").toLowerCase().includes(q));
 if(seg==="po"){const L=po.filter(x=>(!ncoSel||x.co===ncoSel)&&(!q||String(x.no||"").toLowerCase().includes(q)||String(x.desc||"").toLowerCase().includes(q)));box.innerHTML=Object.keys(STG).map(k=>{const g=L.filter(x=>(x.stage||"office")===k);return'<h3 class="dh">'+STG[k][0]+' ('+g.length+') · '+money(g.reduce((a2,x)=>a2+(+x.amount||0),0))+'</h3>'+g.map(x=>card("<b>"+esc(x.no||"—")+"</b> <small>· "+esc(coOf(x.co).name)+" · "+esc(x.date||"")+"</small><br>"+esc(x.desc||"")+"<br><b>"+money(x.amount)+"</b>")).join("")}).join("");return}
@@ -1254,12 +1287,12 @@ cu:sv("cu",'<g class="gl"><path class="l" d="M24 21L5.500 13v22.500L24 44z"/></g
 const TOPCO=["apyat","afac","abyatd"];
 function sortCos(){const k=e=>[+e.ord||1e6,e.created||0,e.id],R=EMPS.filter(e=>e.role==="rep").sort((a,b)=>{const p=k(a),q=k(b);return p[0]-q[0]||p[1]-q[1]||(p[2]<q[2]?-1:1)}),at=c=>{const i=R.findIndex(e=>(e.companies||[]).includes(c.id));return i<0?R.length:i};
 EMPS=[...R,...EMPS.filter(e=>e.role!=="rep")];const top=c=>{const i=TOPCO.indexOf(c.id);return i<0?TOPCO.length:i};COS=COS.map(c=>[at(c),c]).sort((a,b)=>top(a[1])-top(b[1])||a[0]-b[0]||(a[1].order||0)-(b[1].order||0)).map(x=>x[1])}
-async function loadOrg(){const s=await getDocs(collection(db,"companies"));COS=s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(a.order||0)-(b.order||0));
+async function loadOrg(){const s=await lvc("companies");COS=s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(a.order||0)-(b.order||0));
 if(!COS.length&&role==="admin"){const b=writeBatch(db);b.set(doc(db,"companies","apyat"),{name:"APYAT",sheet:"APYAT",order:1,created:Date.now()});b.set(doc(db,"companies","afac"),{name:"AFAC Food",sheet:"AFAC Food",order:2,created:Date.now()});await b.commit();
 COS=[{id:"apyat",name:"APYAT",sheet:"APYAT",order:1},{id:"afac",name:"AFAC Food",sheet:"AFAC Food",order:2}];
-const w=await getDocs(collection(db,"workers")),miss=w.docs.filter(x=>!x.data().company);for(let i=0;i<miss.length;i+=400){const bb=writeBatch(db);miss.slice(i,i+400).forEach(x=>bb.set(doc(db,"workers",x.id),{company:"apyat"},{merge:true}));await bb.commit()}}
-const e=await getDocs(collection(db,"employees"));EMPS=e.docs.map(d=>({id:d.id,...d.data()}));sortCos();if($("#prc")&&auth.currentUser)drawPrc()}
-async function rawWorkers(co){const L=role==="rep"||role==="sup"?await Promise.all([...new Set([co,...mineCos()])].map(c=>getDocs(query(collection(db,"workers"),where("company","==",c))))):[await getDocs(collection(db,"workers"))];const o=L.flatMap(s=>s.docs.map(x=>({...x.data(),id:x.id})));
+const w=await lvc("workers"),miss=w.docs.filter(x=>!x.data().company);for(let i=0;i<miss.length;i+=400){const bb=writeBatch(db);miss.slice(i,i+400).forEach(x=>bb.set(doc(db,"workers",x.id),{company:"apyat"},{merge:true}));await bb.commit()}}
+const e=await lvc("employees");EMPS=e.docs.map(d=>({id:d.id,...d.data()}));sortCos();if($("#prc")&&auth.currentUser)drawPrc()}
+async function rawWorkers(co){const L=role==="rep"||role==="sup"?await Promise.all([...new Set([co,...mineCos()])].map(c=>lvc("workers",c))):[await lvc("workers")];const o=L.flatMap(s=>s.docs.map(x=>({...x.data(),id:x.id})));
 /* a move planned for this month: the company field follows it */
 if(["admin","it","hr","rep"].includes(role))for(const x of o)if(x.hc&&x.kind!=="sup"&&x.company!==punchCo(x,ym())){x.company=punchCo(x,ym());setDoc(doc(db,"workers",x.id),{company:x.company},{merge:true}).catch(()=>{})}
 return o}
@@ -1291,19 +1324,22 @@ const BOX=[["sheet","الشيت","حضور الشهر نسخة الإكسل"],["
 const coPage=co=>async()=>{const c=coOf(co),L=BOX.filter(b=>{const p=perm(co,b[0]);return p&&!((b[0]==="close"||b[0]==="reg")&&p!=="edit")});
 return{t:c.name,h:'<p class="sub">'+esc(c.sheet||c.name)+' · المندوب: '+esc(repsOf(co))+'</p><div class="gr">'+L.map((b,i)=>card("k-"+b[0],i,"cobox",IC[b[0]],b[1],b[2],'<span class="md">'+((perm(co,b[0])==="edit"&&b[0]!=="abs"&&b[0]!=="late")||(b[0]==="pay"&&payEd(co))?"✎ تعديل":"👁 مشاهدة")+'</span>','data-k="'+b[0]+'" data-co="'+esc(co)+'"')).join("")+'</div>'+((role==="admin"||role==="it")?'<button class="btn g" data-a="coedit" data-co="'+esc(co)+'">تعديل اسم الشركة والشيت</button>':"")}};
 /* ---------- notes data (also used by the company boxes) ---------- */
+/* complaints and password requests: also used alone for the red number when the app opens */
+async function issLoad(nm={},wc={}){const rep=role==="rep",cs=mineCos();let iss=[];if(role==="admin"||role==="it")iss=[...(await getDocs(collection(db,"issues"))).docs.map(x=>({iid:x.id,...x.data()})),...(await getDocs(collection(db,"resets")).catch(()=>({docs:[]}))).docs.map(x=>({rid:x.id,id:x.id,name:nm[x.id]||nameOf(x.id),co:wc[x.id],text:"نسيت كلمة المرور",t:x.data().t}))];else if(rep)iss=(await Promise.all(cs.map(c=>q1("issues","co",c)))).flatMap(s=>s.docs.map(x=>x.data()));
+return iss}
 async function ndLoad(){const rep=role==="rep",cs=mineCos();
-const wsn=rep?await Promise.all(cs.map(c=>q1("workers","company",c))):[await getDocs(collection(db,"workers"))],nm={},wc={},W={};
+const wsn=rep?await Promise.all(cs.map(c=>lvc("workers",c))):[await lvc("workers")],nm={},wc={},W={};
 wsn.forEach(s=>s.forEach(x=>{const d=x.data();nm[x.id]=d.name;wc[x.id]=homeAt(d,ym());W[x.id]=d}));
 const a=await month(),late=[],abs=[],off=[];
 for(const id in a){const[,wk,c2]=id.split("_");if(!(wk in wc)||outOf(W[wk],ym()))continue;const c=c2||wc[wk],d=a[id],aa=[];if(rep&&!cs.includes(c))continue;for(const k in d){if(k[0]==="l")late.push({w:wk,c,d:+k.slice(1),m:d[k]});else if(k[0]==="d"&&d[k]==="A")aa.push(+k.slice(1));else if(/^[su]\d+$/.test(k)){const dn=k.slice(1),b0=tms(d[(k[0]==="s"?"i":"o")+dn]),b1=tms(d[k]);if(b0&&b1&&b1-b0>=OFFMIN*6e4)off.push({w:wk,c,d:+dn,k:k[0]==="s"?"kin":"kout",at:b0,g:Math.round((b1-b0)/6e4)})}}if(aa.length>2)abs.push({w:wk,c,days:aa.sort((x,y)=>x-y)})}
 late.sort((x,y)=>y.d-x.d);
-let iss=[];if(role==="admin"||role==="it")iss=[...(await getDocs(collection(db,"issues"))).docs.map(x=>({iid:x.id,...x.data()})),...(await getDocs(collection(db,"resets")).catch(()=>({docs:[]}))).docs.map(x=>({rid:x.id,id:x.id,name:nm[x.id]||nameOf(x.id),co:wc[x.id],text:"نسيت كلمة المرور",t:x.data().t}))];else if(rep)iss=(await Promise.all(cs.map(c=>q1("issues","co",c)))).flatMap(s=>s.docs.map(x=>x.data()));
+const iss=await issLoad(nm,wc);
 iss.sort((p,r)=>tsec(r)-tsec(p));
 const po=rep?(await Promise.all(cs.map(c=>q1("pos","co",c)))).flatMap(s=>s.docs.map(x=>({id:x.id,...x.data()}))):(await getDocs(collection(db,"pos"))).docs.map(x=>({id:x.id,...x.data()}));
 const eoff=bossView()?await epLate().catch(()=>[]):[];
 return{late,abs,off,eoff,nm,wc,W,iss,po}}
 /* employees punch online only, so theirs are the punches made half an hour or more after their time (reps: three times a day since 31 December 2026) */
-async function epLate(){const mo=ym(),q=await getDocs(query(collection(db,"eatt"),where(documentId(),">=",mo+"-"),where(documentId(),"<",mo+"-~"))),L=[];
+async function epLate(){const mo=ym(),q=await lvMo("eatt",mo+"-",mo+"-~"),L=[];
 q.docs.forEach(x=>{const[dt,id]=x.id.split("_"),r=x.data(),e=EMPS.find(z=>z.id===id),rep=!!e&&e.role==="rep";if(!e||isGM(e.role))return;for(const[k,due]of rep&&dt>="2026-12-31"?RS.map(z=>[z[0],z[2]]):[["in",540]]){const t=tms(r[k]);if(!t)continue;const g=Math.floor((t+108e5)%864e5/6e4)-due;if(g>=OFFMIN)L.push({w:id,name:e.name,role:e.role,cos:e.companies||[],d:+dt.slice(8),k,due,at:t,g})}});return L}
 /* ---------- purchase orders ---------- */
 let poSeg="all",poL={};const poDraw=()=>role==="sup"?supShow("po"):pgDraw();
@@ -1314,8 +1350,9 @@ return{t:"أمر الشراء · "+coOf(co).name,h:'<div class="seg">'+sg.map(x=
 async function pofHtml(co){const L=(await q1("pof","co",co)).docs.map(d=>d.data());return'<div class="card"><b>ملفات أوامر الشراء PDF</b> '+(["admin","acc","sup"].includes(role)||(role==="rep"&&mineCos().includes(co))?'<button class="btn g" data-a="pofup" data-co="'+esc(co)+'">استيراد PDF</button>':"")+L.map(x=>'<div><a download="'+esc(x.name)+'" href="'+(String(x.file).startsWith("data:application/pdf")?esc(x.file):"#")+'">تحميل '+esc(x.name)+'</a></div>').join("")+'</div>'}
 /* ---------- salary ---------- */
 let payMo=ym(),payN=0;
-async function payData(co){const nw=payMo>=MO30,[{ws:w,a},p,pv,nx,cd]=await Promise.all([coMonth(co,payMo),getDoc(doc(db,"pay",co+"_"+payMo)),nw?coMonth(co,prevMo(payMo)):null,nw?coMonth(co,nextMo(payMo)):null,nw?getDoc(doc(db,"companies",co)).catch(()=>null):null]),R=(p.exists()?p.data().rows:null)||{},S=Object.fromEntries(await Promise.all(w.map(async x=>{const d=await getDoc(doc(db,"wsal",x.id)).catch(()=>null);return[x.id,d&&d.exists()?d.data().salary:x.salary]}))),[Y,M]=payMo.split("-").map(Number),dm=payMo>=MO30?30:new Date(Y,M,0).getDate();
-const J=(p.exists()&&p.data().adj)||{},tc=cd&&cd.exists()?cd.data():{},FS=nw?payFri(w,i=>a[payMo+"_"+i],i=>pv.a[prevMo(payMo)+"_"+i],i=>nx.a[nextMo(payMo)+"_"+i],payMo,k=>empAt(tc,payMo,k)):{};payN=nw?empAt(tc,payMo,1):0;
+async function payData(co){const nw=payMo>=MO30,frD=d=>new Date(+payMo.slice(0,4),+payMo.slice(5)-(d?1:0),d).getDay()===5,[{ws:w,a},p,pv,nx,cd]=await Promise.all([coMonth(co,payMo),getDoc(doc(db,"pay",co+"_"+payMo)),/* the neighbour month is needed only when it holds the Thursday or the Saturday of a Friday */nw&&frD(1)?coMonth(co,prevMo(payMo)):null,nw&&frD(0)?coMonth(co,nextMo(payMo)):null,nw?getDoc(doc(db,"companies",co)).catch(()=>null):null]),R=(p.exists()?p.data().rows:null)||{},S=await(async()=>{if(role!=="rep")try{const s=await lvc("wsal"),m={};s.forEach(d=>m[d.id]=d.data().salary);return Object.fromEntries(w.map(x=>[x.id,x.id in m?m[x.id]:x.salary]))}catch(e){}
+return Object.fromEntries(await Promise.all(w.map(async x=>{const d=await getDoc(doc(db,"wsal",x.id)).catch(()=>null);return[x.id,d&&d.exists()?d.data().salary:x.salary]})))})(),[Y,M]=payMo.split("-").map(Number),dm=payMo>=MO30?30:new Date(Y,M,0).getDate();
+const J=(p.exists()&&p.data().adj)||{},tc=cd&&cd.exists()?cd.data():{},FS=nw?payFri(w,i=>a[payMo+"_"+i],i=>pv&&pv.a[prevMo(payMo)+"_"+i],i=>nx&&nx.a[nextMo(payMo)+"_"+i],payMo,k=>empAt(tc,payMo,k)):{};payN=nw?empAt(tc,payMo,1):0;
 return w.map(x=>{const r=a[payMo+"_"+x.id]||{},q=R[x.id]||{},g=J[x.id]||{},k=calc(coOf(co),x,r,payMo,FS[x.id]),days0=k.days0??k.days,ot0=+(q.ot??k.ot)||0,days=k.days0!==undefined&&g.d===undefined?k.days:Math.max(0,days0+(+g.d||0)),ot=Math.max(0,ot0+(+g.o||0)),sal=+S[x.id]||0,rate=sal/dm,oh=k.nw?k.wh:10,otp=ot*(rate/oh)*1.5,ded=+q.ded||0;return{x,q,g,k,sal,dm,days0,ot0,days,rate,ot,oh,otp,ded,net:days*rate+otp-ded}})}
 const payEd=co=>["admin","acc","hr"].includes(role)||(role==="rep"&&mineCos().includes(co));
 const payPage=co=>async()=>{const ed=role==="acc"||role==="hr"||(role==="rep"&&mineCos().includes(co)),ad=payEd(co),nw=payMo>=NEWMO,L=await payData(co),tot=L.reduce((s,r)=>s+r.net,0);
@@ -1496,13 +1533,16 @@ let shotsDay=todayIso();
 const ceoPage=async()=>{await loadMsgs();const my=myId(),toMe=msgs.filter(x=>!x.draft&&x.by!==my&&(x.to||[]).includes(my)).slice(0,6),ac=(await getDocs(collection(db,"acc"))).docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>tsec(b)-tsec(a)).slice(0,6);
 return{t:"المدير العام",h:'<div class="gr">'+card("c1",0,"coall",IC.co,"كل الشركات","الشيت وأمر الشراء والرواتب")+(bossView()?card("c4",1,"shots",IC.cam,"بصمات المناديب","الصورة والوقت والمكان")+card("c2",2,"mgro",IC.em,"صور الموظفين","الصورة ووقت البصمة والموقع","",'data-k="ph"'):"")+'</div><h3 class="dh">نوتات موجهة لي ('+toMe.length+')</h3>'+(toMe.length?toMe.map(x=>msgCard(x)).join(""):'<div class="card empty">لا توجد</div>')+'<h3 class="dh">آخر الإنجازات والملفات</h3>'+(ac.length?ac.map(x=>'<div class="card"><b>'+esc(x.byName||x.by)+'</b> <span class="chip" style="background:var(--c3)">'+(KINDS[x.kind]||"")+'</span><div>'+esc(x.text||"")+'</div>'+(x.file?'<a href="'+esc(safeUrl(x.file.data))+'" download="'+esc(x.file.name)+'">📎 '+esc(x.file.name)+'</a>':"")+'</div>').join(""):'<div class="card empty">لا توجد</div>')}};
 /* ---------- boot ---------- */
-async function refreshBadges(){try{await Promise.all([loadMsgs(),role==="admin"||role==="it"||isGM(role)||true?loadMts():0]);mtBadge()}catch(e){}}
-async function moveSalaries(){const w=await getDocs(collection(db,"workers"));for(const x of w.docs){const d=x.data();if(d.salary===undefined)continue;const b=writeBatch(db);b.set(doc(db,"wsal",x.id),{salary:+d.salary||0,co:wco(d)});b.set(x.ref,{salary:deleteField()},{merge:true});await b.commit()}}
-async function officeBoot(){if(role==="admin"){moveSalaries().catch(e=>toast(fail(e)));movePhotos().catch(e=>toast(fail(e)))}try{await loadOrg()}catch(e){}
+/* the red number on the bell: errors that came after the last look at the notifications */
+async function errBadge(){const b=$("#erb");if(role!=="admin"&&role!=="it"){b.hidden=true;return}try{const n=(await getDocs(query(collection(db,"errs"),where("t",">",Timestamp.fromMillis(lsg("errseen",0)||Date.now()-7*DAY))))).size;b.hidden=!n;b.textContent=n>9?"9+":n}catch(e){b.hidden=true}}
+const errSeen=()=>{lss("errseen",Date.now());$("#erb").hidden=true};
+async function refreshBadges(){errBadge();try{await Promise.all([loadMsgs(),role==="admin"||role==="it"||isGM(role)||true?loadMts():0]);mtBadge()}catch(e){}}
+async function moveSalaries(){const w=await lvc("workers");for(const x of w.docs){const d=x.data();if(d.salary===undefined)continue;const b=writeBatch(db);b.set(doc(db,"wsal",x.id),{salary:+d.salary||0,co:wco(d)});b.set(x.ref,{salary:deleteField()},{merge:true});await b.commit()}}
+async function officeBoot(){if(role==="admin"){/* two old clean-ups that read every record: once on each device is enough */const one=(k,f)=>{if(!lsg(k,0))f().then(()=>lss(k,1)).catch(e=>toast(fail(e)))};one("mvsal",moveSalaries);one("mvpho",movePhotos)}try{await loadOrg()}catch(e){}
 renderHome();drawPrc();
 $("#sgi").hidden=!(role==="admin"||role==="it"||role==="rep");$("#sgo").hidden=false;
 const sc=$("#nco"),L=seeCos();sc.hidden=L.length<2;sc.innerHTML='<option value="">كل الشركات</option>'+L.map(c=>'<option value="'+esc(c.id)+'">'+esc(c.name)+'</option>').join("");
-loadNotes().catch(()=>{});refreshBadges();if(role==="admin")checkPrev()}
+if($("#notes").classList.contains("on"))loadNotes();else issLoad().then(L=>badge(L)).catch(()=>{});refreshBadges();if(role==="admin")checkPrev()}
 /* ---------- month invoice: opens on screen, every cell can be changed, and the PDF is made only on request ---------- */
 let inv=null;
 const r2=n=>Math.round((+n||0)*100+1e-6)/100,ivH=k=>{const e=$('#iv [data-h="'+k+'"]');return e?e.value.trim():""},
@@ -1575,7 +1615,7 @@ await setDoc(doc(db,"logins",id),{e,uid:j.localId,tmp:true,t:serverTimestamp()})
 const c=pw.slice(0,3)+"-"+pw.slice(3),url=location.origin+location.pathname,tx="AGC\nID: "+id+"\nCode: "+c+"\n"+url;
 show('<h2 style="margin-top:0">كود الدخول</h2><p>'+esc(b.dataset.n)+' · '+esc(id)+'</p><p style="font:700 28px monospace;direction:ltr;text-align:center;user-select:all">'+esc(c)+'</p><p class="lock">يظهر مرة واحدة فقط، ويعمل مرة واحدة خلال يومين. يكتب رقم الـ ID، ويكتب الكود في خانة كلمة المرور، ثم يختار كلمة مرور خاصة به.</p><div class="acts" style="flex-wrap:wrap"><a class="btn" style="text-decoration:none;text-align:center" target="_blank" rel="noopener noreferrer" href="https://wa.me/?text='+esc(encodeURIComponent(tx))+'">إرسال واتساب</a><button class="btn g" data-a="rscp" data-v="'+esc(tx)+'">نسخ</button><button class="btn g" data-a="hide">تم</button></div>');if(nd)loadNotes().catch(()=>{})}catch(x){b.disabled=false;toast(fail(x))}},
 /* everybody this account may send a code to, with the state of his login */
-async codes(){if(!mayCode())return;show('<h2 style="margin-top:0">أكواد الدخول</h2><p class="lock">جارٍ التحميل…</p>',1);try{const co=seeCos().map(c=>c.id),W=[];if(role==="rep")for(const c of co)(await q1("workers","company",c)).docs.forEach(d=>{if(d.data().kind!=="sup")W.push({id:d.id,...d.data()})});else(await getDocs(collection(db,"workers"))).docs.forEach(d=>W.push({id:d.id,...d.data()}));
+async codes(){if(!mayCode())return;show('<h2 style="margin-top:0">أكواد الدخول</h2><p class="lock">جارٍ التحميل…</p>',1);try{const co=seeCos().map(c=>c.id),W=[];if(role==="rep")for(const c of co)(await lvc("workers",c)).docs.forEach(d=>{if(d.data().kind!=="sup")W.push({id:d.id,...d.data()})});else(await lvc("workers")).docs.forEach(d=>W.push({id:d.id,...d.data()}));
 const P=[...(role==="rep"?[]:EMPS.map(e=>({id:e.id,name:e.name,g:ROLES[e.role]||""}))),...W.filter(x=>!outOf(x,ym())).map(x=>({id:x.id,name:x.name,g:(x.kind==="sup"?"مشرف · ":"")+coOf(wco(x)).name}))].filter(x=>canReset(x.id)),L={};
 if(role==="rep")await Promise.all(P.map(async x=>{const d=await getDoc(doc(db,"logins",x.id));if(d.exists())L[x.id]=d.data()}));else(await getDocs(collection(db,"logins"))).docs.forEach(d=>L[d.id]=d.data());
 const st=x=>{const l=L[x.id];return!l?["لم يفعّل حسابه",0]:l.tmp?(Date.now()>tms(l.t)+1728e5?["انتهى الكود قبل استخدامه",0]:["ينتظر استخدام الكود",1]):l.k?["مفعّل",3]:["مفعّل من قبل الأكواد",2]};
@@ -1679,4 +1719,7 @@ setDoc(doc(db,"pay",t.dataset.co+"_"+payMo),{co:t.dataset.co,u:serverTimestamp()
 else if(t.classList&&t.classList.contains("pin")){const v=t.value.trim();setDoc(doc(db,"pay",t.dataset.co+"_"+payMo),{co:t.dataset.co,u:serverTimestamp(),rows:{[t.dataset.w]:{[t.dataset.f]:v===""?0:+v||0}}},{merge:true}).then(()=>pgDraw()).catch(x=>toast(fail(x)))}});
 applyLang();
 
-if("serviceWorker" in navigator)window.addEventListener("load",function(){navigator.serviceWorker.register("sw.js").catch(function(){})})
+/* a new version is fetched in the background. It takes over by itself when nothing was touched yet, otherwise a line offers it */
+if("serviceWorker" in navigator){let used=false;const had=!!navigator.serviceWorker.controller;addEventListener("pointerdown",()=>{used=true},{once:true,capture:true});addEventListener("keydown",()=>{used=true},{once:true,capture:true});
+navigator.serviceWorker.addEventListener("controllerchange",()=>{if(!had||$("#upd"))return;if(!used&&!stream)return location.reload();const b=document.createElement("button");b.id="upd";b.className="btn";b.style.cssText="position:fixed;z-index:90;inset-inline:16px;top:calc(12px + env(safe-area-inset-top));margin:auto;max-width:420px";b.textContent=T("upd");b.onclick=()=>location.reload();document.body.append(b)});
+window.addEventListener("load",()=>{navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).then(r=>{setInterval(()=>r.update().catch(()=>{}),36e5)}).catch(()=>{})})}
