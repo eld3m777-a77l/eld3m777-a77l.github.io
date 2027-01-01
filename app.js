@@ -708,10 +708,14 @@ return Object.values(N).map(({x,m:on})=>({id:x.id,name:x.name,key:P,d:days.filte
 async function lateOf(v){const mo=v.slice(0,7),d=v.length>7?+v.slice(8):0,a=await month(mo),wc=(nd&&nd.wc)||{};return Object.keys(a).map(id=>({id,k:Object.keys(a[id]).filter(k=>/^l\d+$/.test(k)&&(!d||k==="l"+d))})).filter(x=>x.k.length&&(!ncoSel||(x.id.split("_")[2]||(nd&&nd.W&&nd.W[x.id.split("_")[1]]?homeAt(nd.W[x.id.split("_")[1]],mo):wc[x.id.split("_")[1]]))===ncoSel))}
 /* ---------- working hours, Fridays and overtime: these rules start with January 2027, older months keep the old sums ---------- */
 const NEWMO="2027-01",MO30="2026-12",/* from December 2026 every month is 30 days */hrsOf=(co,mo)=>mo<NEWMO?11:+(co&&co.hrs)||11;
-/* overtime hours on the invoice become days of 11 hours in every company: the break hour is not work */
+/* overtime hours on the invoice become days of the company's own hours (ABYAT C: 10), and never more than 11: the break hour of a 12 hour day is not work */
 const OTDAY=11;
+/* overtime is written like in Excel, one number for each day: =1+6+5+4. Nobody worked extra: =0 */
+function otParse(v){v=String(v??"").replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d)).replace(/\s/g,"").replace(/^=/,"").replace(/^\+/,"");if(v==="")return null;if(!/^\d+(\.\d+)?([+-]\d+(\.\d+)?)*$/.test(v))return undefined;return{ot:+(v.match(/[+-]?\d+(\.\d+)?/g)||[]).reduce((t,n)=>t+ +n,0).toFixed(2),otf:v}}
+/* the zeros of the old files mean "empty"; only a zero typed as =0 says that he has none */
+const otTyped=r=>r.otf!==undefined&&r.otf!==null&&r.otf!==""||!!+r.ot;
 /* one worker's month. c = company, x = worker, r = attendance record */
-function calc(c,x,r,mo){const[Y,M]=mo.split("-").map(Number),dm=new Date(Y,M,0).getDate(),nw=mo>=NEWMO,H=hrsOf(c,mo),wh=nw?+x.hrs||H:H,t=new Date(Date.now()+108e5),td=t.toISOString().slice(0,7),last=mo<td?dm:mo>td?0:t.getUTCDate();
+function calc(c,x,r,mo,fs){const[Y,M]=mo.split("-").map(Number),dm=new Date(Y,M,0).getDate(),nw=mo>=NEWMO,H=hrsOf(c,mo),wh=nw?+x.hrs||H:H,t=new Date(Date.now()+108e5),td=t.toISOString().slice(0,7),last=mo<td?dm:mo>td?0:t.getUTCDate();
 const val=k=>r["d"+k],on=k=>isNum(val(k))&&+val(k)>0,all=Array.from({length:dm},(_,i)=>i+1);
 const fr=k=>new Date(Y,M-1,k).getDay()===5,wk=all.filter(k=>!fr(k)),F=all.filter(fr);
 /* he stopped working: absent, replaced (or not in the sheet) on every working day of the month's last five days */
@@ -726,29 +730,32 @@ away=k=>{let n=0;for(const L of[wk.filter(z=>z<k).reverse(),wk.filter(z=>z>k&&z<
 /* the month is 30 days: the difference is settled where he worked last */
 tot=f=>P.length?Math.max(P.length,P.length+f+(last>=dm&&!left&&lw>=la?30-dm:0)):0,
 /* order: every Friday of his time in this company; if he left work, those before his last working day. salary: not a Friday inside five or more days of absence in a row */
-poF=()=>F.filter(k=>!nw&&on(k)||k<=last&&begun(k)&&own(k)&&(!left||k<la)).length,payF=F.filter(k=>!nw&&on(k)||k<=last&&begun(k)&&own(k)&&away(k)<5).length;
+poF=()=>F.filter(k=>!nw&&on(k)||k<=last&&begun(k)&&own(k)&&(!left||k<la)).length,payF=fs&&nw?F.filter(k=>fs.has(k)).length:F.filter(k=>!nw&&on(k)||k<=last&&begun(k)&&own(k)&&away(k)<5).length;
 if(!nw){const d=all.filter(on).length,o={dm,H,wh,nw,present:d,fri:0,days:d,poDays:d,ot:+r.ot||0,poOt:0};if(mo<MO30)return o;
 /* December 2026: everything is read from the sheet itself, as it is when the order is issued; an empty cell is a day he was not there */
 const p=wk.filter(on).length,f=all.find(k=>val(k)),jd=f||1;o.days0=d;o.pw=p;o.poOt=+r.ot||0;
 o.days=tot(payF);
 if(c.wd==="month"&&!stop&&p)o.poDays=Math.max(p,30-(jd-1)-wk.filter(k=>k>=jd&&k<=last&&!on(k)).length);if(c.wd==="month"&&(x.sp||stop))o.poDays=tot(poF());return o}
-let po=0,pay=0;
-for(const k of all){if(!on(k))continue;let h=+val(k),hp=h;const i=tms(r["i"+k]),o=tms(r["o"+k]);
+/* his own hours hold the break: what he stays after them is overtime in his salary */
+let po=0,pay=0;const pl=[],ws0=+x.hrs||Math.min(H,OTDAY)+1;
+for(const k of all){if(!on(k))continue;let h=+val(k),hp=h,st0=0;const i=tms(r["i"+k]),o=tms(r["o"+k]);
 /* extra time is read from the punches only when nobody changed the number by hand. A company day of 12 hours holds the break: for the purchase order it is 11 hours of work and one of break */
-if(!fr(k)&&String(val(k))===String(H)&&i&&o){const st=Date.UTC(Y,M-1,k,x.shift==="Night"?18:6)-108e5,early=(st-i)/6e4,ex=n=>{const late=(o-st)/6e4-(n+1)*60;return(late>=55?Math.floor((late+5)/60):0)+(early>=60?Math.floor(early/60):0)};h+=ex(H);hp+=ex(Math.min(H,OTDAY))}
-po+=fr(k)?h:Math.max(0,hp-H);pay+=fr(k)?h:Math.max(0,h-wh)}
+if(!fr(k)&&String(val(k))===String(H)&&i&&o){const st=Date.UTC(Y,M-1,k,x.shift==="Night"?18:6)-108e5,early=(st-i)/6e4,ex=n=>{const late=(o-st)/6e4-(n+1)*60;return(late>=55?Math.floor((late+5)/60):0)+(early>=60?Math.floor(early/60):0)};hp+=ex(Math.min(H,OTDAY));st0=ex(ws0-1)}
+const q=fr(k)?h:Math.max(0,hp-H);po+=q;if(q)pl.push(+q.toFixed(2));pay+=fr(k)?h:Math.max(0,h-wh,st0)}
 const present=P.length;
 /* a number typed in the "over time" column replaces the automatic sum */
-const typed=r.ot!==undefined&&r.ot!==null&&r.ot!=="",poOt=typed?+r.ot||0:po,
+const typed=otTyped(r),poOt=typed?+r.ot||0:po,
 /* the company's hours count for the purchase order, the worker's own agreed hours for his salary: typed hours are moved from one base to the other */
-ot=typed?Math.max(0,(+r.ot||0)-(wh-H)*wk.filter(on).length):pay;
+ot=typed?(()=>{const d=wh-H;if(d<=0)return Math.max(0,(+r.ot||0)-d*wk.filter(on).length);
+/* each typed number is one day: his longer day is taken off it, Friday hours stay whole */
+const A=String(r.otf||r.ot).match(/[+-]?\d+(\.\d+)?/g).map(Number),fh=F.filter(on).map(k=>+val(k));return A.reduce((t,n)=>{const i=fh.indexOf(n);if(i>=0){fh.splice(i,1);return t+n}return t+(n<0?n:Math.max(0,n-d))},0)})():pay;
 const f0=x.mv&&all.find(k=>val(k)),jd=f0?(f0>1&&fr(f0-1)?f0-1:f0):joinDay(x,r,mo),blank=x.mv?0:wk.filter(k=>k>=jd&&k<last+(mo<td?1:0)&&!val(k)).length;
 /* monthly company: every Friday is counted, only the missed working days (and the days before he joined) are taken off; an empty cell is not an absence until the week is closed */
 let poDays=present;
 if(c.wd==="month"&&(stop||x.sp))poDays=tot(poF());else if(c.wd==="month")poDays=present?Math.max(present,30-((jd>1&&fr(jd)?jd+1:jd)-1)-wk.filter(k=>k>=jd&&k<=last&&(val(k)||x.mv)&&!on(k)).length):0;
 /* salaries: every month is 30 days, whether it has 28, 29, 30 or 31. While the month is running, what he has so far */
 const days=Math.min(30,tot(payF)),fri=Math.max(0,days-present);
-return{dm,H,wh,nw,blank,present,fri,days,poDays,ot,poOt}}
+return{dm,H,wh,nw,blank,present,fri,days,poDays,ot,poOt,pl}}
 /* the company's fixed number of workers ("Total number of employees"): only what he typed or uploaded, it never follows the list of workers. A day's own number, else the month's (N), else the last one of an earlier month */
 function empAt(c,mo,k){const T=c&&c.tot||{},O=T[mo]||{},num=v=>typeof v==="number"?v:undefined,a=num(O[k])??num(O.N);if(a!==undefined)return a;
 for(const m of Object.keys(T).filter(z=>/^\d{4}-\d\d$/.test(z)&&z<mo).sort().reverse()){const Q=T[m]||{},d=Object.keys(Q).filter(z=>/^\d+$/.test(z)&&num(Q[z])!==undefined).map(Number).sort((x,y)=>y-x)[0],L=new Date(+m.slice(0,4),+m.slice(5),0).getDate();const v=d===L||num(Q.N)===undefined?num(Q[d]):num(Q.N);if(v!==undefined)return v}}
@@ -756,7 +763,24 @@ for(const m of Object.keys(T).filter(z=>/^\d{4}-\d\d$/.test(z)&&z<mo).sort().rev
 function poFri(c,mo){if(!c||c.wd!=="month"||mo<MO30)return null;const[Y,M]=mo.split("-").map(Number),dm=new Date(Y,M,0).getDate(),t=new Date(Date.now()+108e5),td=t.toISOString().slice(0,7),last=mo<td?dm:mo>td?0:t.getUTCDate(),F=[];
 for(let k=1;k<=last;k++)if(new Date(Y,M-1,k).getDay()===5)F.push(empAt(c,mo,k));const n=empAt(c,mo,Math.max(1,last));if(n===undefined||F.some(v=>v===undefined))return null;
 return{n,cnt:F.length,fri:F.reduce((a,b)=>a+b,0),fix:last>=dm?(30-dm)*n:0,dm}}
-const otShow=(d,x,r)=>d.mo<NEWMO?r.ot??0:calc(coOf(d.co),x,r,d.mo).poOt;
+/* Fridays in the salaries (rule of 1 January 2027). The fixed number N is how many workers get a Friday; the sheet may hold more: substitutes.
+Who worked the Thursday and the Saturday around it gets it. Who missed one of them loses it, and the substitute who came on that day takes it.
+L = the workers, A(id) = record, P / Q = records of the month before / after, n(k) = the fixed number on day k. Gives {id: Set of Fridays} */
+function payFri(L,A,P,Q,mo,n,now){const[Y,M]=mo.split("-").map(Number),dm=new Date(Y,M,0).getDate(),pm=new Date(Y,M-1,0).getDate(),t=new Date((now||Date.now())+108e5),td=t.toISOString().slice(0,7),last=mo<td?dm:mo>td?0:t.getUTCDate(),O=Object.fromEntries(L.map(x=>[x.id,new Set()]));
+const num=v=>isNum(v)&&+v>0,at=(x,k)=>num((k<1?P(x.id):k>dm?Q(x.id):A(x.id))?.["d"+(k<1?pm:k>dm?1:k)]),els=(x,k)=>!!x.sp&&k>=1&&k<=dm&&x.sp.includes(k),
+pr=Object.fromEntries(L.map(x=>{let c=0;for(let k=1;k<=dm;k++)if(new Date(Y,M-1,k).getDay()!==5&&at(x,k))c++;return[x.id,c]})),B=L.map((x,i)=>[x,i]).sort((a,b)=>pr[b[0].id]-pr[a[0].id]||a[1]-b[1]).map(z=>z[0]);
+for(let k=1;k<=last;k++){if(new Date(Y,M-1,k).getDay()!==5)continue;
+/* a day on which nobody worked (still to come, a holiday, no sheet) is not held against anybody */
+const T=L.some(x=>at(x,k-1)),S=L.some(x=>at(x,k+1)),N=n(k),th=x=>at(x,k-1),sa=x=>at(x,k+1),
+both=x=>T?th(x)&&(!S||sa(x)||els(x,k+1)):S?sa(x)&&!els(x,k-1):false,G=B.filter(both);G.forEach(x=>O[x.id].add(k));
+if(!T&&!S){B.slice(0,N??B.length).filter(x=>pr[x.id]).forEach(x=>O[x.id].add(k));continue}
+if(N===undefined||!T||!S)continue;
+const miss=B.slice(0,N).filter(x=>!both(x));let free=N-G.length;
+for(const x of B.slice(N)){if(free<=0)break;if(both(x)||!(th(x)||sa(x)))continue;const i=miss.findIndex(m=>th(x)?!th(m):!sa(m));if(i<0)continue;miss.splice(i,1);O[x.id].add(k);free--}}
+return O}
+const otVal=(d,x,r)=>otTyped(r)||d.mo<NEWMO?+r.ot||0:calc(coOf(d.co),x,r,d.mo).poOt,
+otF=(d,x,r)=>otTyped(r)?r.otf||String(r.ot):d.mo<NEWMO?"0":calc(coOf(d.co),x,r,d.mo).pl.join("+")||"0",
+otShow=(d,x,r)=>"="+otF(d,x,r),otCell=(d,x,r)=>({formula:otF(d,x,r),result:otVal(d,x,r)});
 
 /* ---------- sheet (looks and behaves like the Excel file) ---------- */
 async function buildSheet(mo){const d=await buildSheet0(mo),c=await getDoc(doc(db,"companies",curCo)).catch(()=>null);const cd=c&&c.exists()?c.data():{};d.tot=(cd.tot||{})[mo]||{};d.emp={};for(let k=1;k<=d.dm;k++)d.emp[k]=empAt(cd,mo,k);return d}
@@ -771,7 +795,7 @@ const tplPaint=(e,h)=>{if(h)e.style={...e.style,fill:{type:"pattern",pattern:"so
 function tplFill(t,d){const seen=new Set();for(let r=t.hr+1;r<=t.sx.rowCount;r++){const row=t.sx.getRow(r),id=String(row.getCell(t.ic).value??"").trim().toLowerCase(),x=d.ws.find(w=>w.id===id);
 /* he was taken out of this month: his row of the uploaded file is emptied and hidden */
 if(!x){if(/^[a-z]{0,3}\d{6,}$/.test(id)||row._h){row._h=1;row.hidden=true;for(let c=1;c<=t.sx.columnCount;c++){const e=row.getCell(c);if(c!==t.ic&&!e.isMerged)e.value=null}}continue}seen.add(id);row._w=id;const a=d.a[d.mo+"_"+id]||{};
-if(t.nc&&x.name)row.getCell(t.nc).value=x.name;if(t.ot&&(a.ot!==undefined||d.mo>=NEWMO))row.getCell(t.ot).value=otShow(d,x,a);
+if(t.nc&&x.name)row.getCell(t.nc).value=x.name;if(t.ot){const e=row.getCell(t.ot),f=otParse(e.formula);/* the days as they stand in his file stay when only their total was stored */if(!(f&&a.otf===undefined&&otTyped(a)&&f.ot===+a.ot))e.value=otCell(d,x,a)}
 for(const c in t.days){const e=row.getCell(+c);if(e.formula)continue;const v=a["d"+t.days[c]];e.value=v===undefined?null:(isNum(v)?Number(v):v);tplPaint(e,a["c"+t.days[c]]||CC[v])}
 if(t.nc&&a.cn)tplPaint(row.getCell(t.nc),a.cn)}
 for(let r=t.hr+1;r<=t.sx.rowCount;r++){const row=t.sx.getRow(r);if(row._w||row._h)continue;let l="";for(let c=1;c<=4;c++)l+=" "+String(row.getCell(c).value??"").toLowerCase();
@@ -795,22 +819,22 @@ function tplHtml(d){const t=d.tpl,sx=t.sx,extra=tplFill(t,d),span={},R=sx.rowCou
 for(let r=1;r<=R;r++)for(let c=1;c<=C;c++){const x=sx.getCell(r,c);if(x.isMerged){const s=span[x.master.address]||(span[x.master.address]=[r,c,r,c]);s[2]=Math.max(s[2],r);s[3]=Math.max(s[3],c)}}
 let h='<table id="gt" style="width:max-content"><colgroup>'+Array.from({length:C},(_,i)=>(i+1===t.dl?"":'<col style="width:'+Math.round((sx.getColumn(i+1).width||9)*7+5)+'px">')+(i+1===t.ex?'<col style="width:80px">':"")).join("")+'</colgroup><tbody>';
 const ord=[],ad=[];for(let r=1;r<=R;r++)(sx.getRow(r)._x?ad:ord).push(r);if(ad.length)ord.splice(t.last,0,...ad);
-for(const r of ord){const w=sx.getRow(r)._w,tp=sx.getRow(r)._t;h+=r===t.hr?"<tr data-h>":sx.getRow(r)._h?"<tr hidden>":w?'<tr data-r="'+esc(w)+'">':"<tr>";for(let c=1;c<=C;c++){const x=sx.getCell(r,c);if(c===t.dl)continue;if(x.isMerged&&x.master.address!==x.address){if(c===t.ex&&!(span[x.master.address][3]>c))h+="<td></td>";continue}const s=span[x.address],wide=s&&s[1]<=t.ex&&s[3]>t.ex;let v=tplVal(sx,x.address);if(v instanceof Date)v=v.toISOString().slice(0,10);
+for(const r of ord){const w=sx.getRow(r)._w,tp=sx.getRow(r)._t;h+=r===t.hr?"<tr data-h>":sx.getRow(r)._h?"<tr hidden>":w?'<tr data-r="'+esc(w)+'">':"<tr>";for(let c=1;c<=C;c++){const x=sx.getCell(r,c);if(c===t.dl)continue;if(x.isMerged&&x.master.address!==x.address){if(c===t.ex&&!(span[x.master.address][3]>c))h+="<td></td>";continue}const s=span[x.address],wide=s&&s[1]<=t.ex&&s[3]>t.ex;let v=w&&c===t.ot&&x.formula?"="+x.formula:tplVal(sx,x.address);if(v instanceof Date)v=v.toISOString().slice(0,10);
 const k=t.days[c],col=k?"d"+k:c===t.nc?"name":c===t.ot?"ot":"",bg=tplColor(x.fill);
-h+='<td data-x="'+c+'"'+(c===t.nc&&!(s&&s[3]>c+1)?' class="nm"':"")+(s?' colspan="'+(s[3]-s[1]+1+(wide&&!t.dl?1:0))+'" rowspan="'+(s[2]-s[0]+1)+'"':"")+(bg?' style="background:'+bg+'"':"")+(w&&col&&d.edit?' data-a="pick" data-w="'+esc(w)+'" data-c="'+col+'"':"")+(tp&&k&&d.edit?' data-a="tcell" data-k="'+tkey(tp,k)+'"':d.edit&&!(w&&col)?' data-a="tcell" data-k="@'+x.address+'"':"")+">"+esc(v)+"</td>";if(c===t.ex&&!wide){let q="",k2="";if(r===t.hr)q="Days left";else if(w){const e=x.value,o=(d.ws.find(z=>z.id===w)||{}).iqama;q=daysLeft(e instanceof Date?e.toISOString().slice(0,10):toIso(e)||o||"");k2=dlCls(q)}h+='<td class="dl '+k2+'" data-x="'+(c+.5)+'"'+(r===t.hr?' style="background:'+(bg||"#C0C0C0")+'"':"")+">"+q+"</td>"}}h+="</tr>"}
+h+='<td data-x="'+c+'"'+(c===t.nc&&!(s&&s[3]>c+1)?' class="nm"':"")+(s?' colspan="'+(s[3]-s[1]+1+(wide&&!t.dl?1:0))+'" rowspan="'+(s[2]-s[0]+1)+'"':"")+(w&&c===t.ot?' dir="ltr"':"")+(bg?' style="background:'+bg+'"':"")+(w&&col&&d.edit?' data-a="pick" data-w="'+esc(w)+'" data-c="'+col+'"':"")+(tp&&k&&d.edit?' data-a="tcell" data-k="'+tkey(tp,k)+'"':d.edit&&!(w&&col)?' data-a="tcell" data-k="@'+x.address+'"':"")+">"+esc(v)+"</td>";if(c===t.ex&&!wide){let q="",k2="";if(r===t.hr)q="Days left";else if(w){const e=x.value,o=(d.ws.find(z=>z.id===w)||{}).iqama;q=daysLeft(e instanceof Date?e.toISOString().slice(0,10):toIso(e)||o||"");k2=dlCls(q)}h+='<td class="dl '+k2+'" data-x="'+(c+.5)+'"'+(r===t.hr?' style="background:'+(bg||"#C0C0C0")+'"':"")+">"+q+"</td>"}}h+="</tr>"}
 return h+"</tbody></table>"}
 async function tplLoad(co,mo){const s=await getDoc(doc(db,"tpl",co+"_"+mo));if(!s.exists())return null;await lib(EXJS,"ExcelJS");const wb=new ExcelJS.Workbook();await wb.xlsx.load(Uint8Array.from(atob(s.data().b64),c=>c.charCodeAt(0)).buffer);return tplRead(wb)}
 function gridHtml(d){if(d.tpl)return tplHtml(d);const{ws,a,dm,mo}=d,[Y,M]=mo.split("-").map(Number),fri=k=>new Date(Y,M-1,k).getDay()===5,days=Array.from({length:dm},(_,i)=>i+1),n=ws.length;
-const W=[60,200,108,...days.map(()=>36),84,55,60,248,124,96,80,76];
+const W=[60,200,108,...days.map(()=>36),120,55,60,248,124,96,80,76];
 let h='<table id="gt" style="width:'+W.reduce((s,x)=>s+x,0)+'px"><colgroup>'+W.map(w=>'<col style="width:'+w+'px">').join("")+'</colgroup><thead><tr><th class="s1">ID</th><th class="s2">Name of employee</th><th class="s3" style="text-align:left">iD/PASSPORT</th>'+days.map(k=>'<th'+(fri(k)?' style="background:#FFC000"':"")+'>'+k+'</th>').join("")+'<th style="background:#FFC000">over time</th><th>Shift</th><th>AREA</th><th>Supervisor</th><th>Department</th><th>expiry date</th><th>Days left</th><th>IQAMA</th></tr></thead><tbody>';
 ws.forEach((x,i)=>{const r=a[mo+"_"+x.id]||{},at=c=>d.edit?' data-a="pick" data-w="'+esc(x.id)+'" data-c="'+c+'"':"",st=iqS(x.iqama);
 h+='<tr data-r="'+esc(x.id)+'"><td class="s1" style="font-size:14px"'+at("sn")+'>'+esc(x.sn??(i+1))+'</td><td class="s2" style="background:'+esc(x.bc||"#9DC3E6")+'"'+at("name")+'>'+esc(x.name)+'</td><td class="s3"'+at("id")+'>'+esc(x.id)+'</td>';
 days.forEach(k=>{const v=r["d"+k]??"",bg=r["c"+k]||CC[v]||(fri(k)?"#FFC000":"");h+='<td'+(bg?' style="background:'+bg+'"':"")+at("d"+k)+'>'+esc(v)+'</td>'});
-h+='<td style="background:#FFFF00"'+at("ot")+'>'+esc(otShow(d,x,r))+'</td><td'+at("shift")+'>'+esc(x.shift||"")+'</td><td'+at("area")+'>'+esc(x.area??"")+'</td><td style="text-align:left"'+at("sup")+'>'+esc(x.sup??"")+'</td><td style="background:'+esc(x.tc||"#A9D18E")+'"'+at("tot")+'>'+esc(x.tot??"")+'</td><td'+at("iqama")+'>'+esc(x.iqama||"")+'</td><td class="dl '+dlCls(daysLeft(x.iqama))+'">'+daysLeft(x.iqama)+'</td><td class="'+(st==="Valid"?"iv":"ie")+'">'+st+'</td></tr>'});
+h+='<td dir="ltr" style="background:#FFFF00"'+at("ot")+'>'+esc(otShow(d,x,r))+'</td><td'+at("shift")+'>'+esc(x.shift||"")+'</td><td'+at("area")+'>'+esc(x.area??"")+'</td><td style="text-align:left"'+at("sup")+'>'+esc(x.sup??"")+'</td><td style="background:'+esc(x.tc||"#A9D18E")+'"'+at("tot")+'>'+esc(x.tot??"")+'</td><td'+at("iqama")+'>'+esc(x.iqama||"")+'</td><td class="dl '+dlCls(daysLeft(x.iqama))+'">'+daysLeft(x.iqama)+'</td><td class="'+(st==="Valid"?"iv":"ie")+'">'+st+'</td></tr>'});
 const hrs=days.map(k=>ws.reduce((s,x)=>{const v=(a[mo+"_"+x.id]||{})["d"+k];return s+(isNum(v)?Number(v):0)},0));
 const O=d.tot||{},eh=(k,i)=>O["h"+k]??hrs[i],ew=(k,i)=>O["w"+k]??+(eh(k,i)/hrsOf(coOf(d.co),mo)).toFixed(2),ea=(k,i)=>O["a"+k]??(fri(k)?0:+(tn(k)-ew(k,i)).toFixed(2)),tn=k=>O[k]??(d.emp||{})[k]??(fri(k)?0:n),sum=f=>+days.reduce((s,k,i)=>s+f(k,i),0).toFixed(2);
 const row=(p,t,f,x="")=>'<tr><td class="s1 nb"></td><td class="s2 sl">'+t+'</td><td class="s3 sl"></td>'+days.map((k,i)=>'<td class="sm"'+(d.edit?' data-a="tcell" data-k="'+tkey(p,k)+'" style="cursor:pointer"':"")+'>'+f(k,i)+'</td>').join("")+'<td class="sm">'+x+'</td><td colspan="7" class="nb"></td></tr>';
-h+=row("h","Actual working hours",eh,ws.reduce((s,x)=>s+(Number(otShow(d,x,a[mo+"_"+x.id]||{}))||0),0))+row("w","Actual working days",ew,sum(ew))+row("n","Total number of employees",tn)+row("a","Number of absences",ea,sum(ea));
+h+=row("h","Actual working hours",eh,ws.reduce((s,x)=>s+(otVal(d,x,a[mo+"_"+x.id]||{})),0))+row("w","Actual working days",ew,sum(ew))+row("n","Total number of employees",tn)+row("a","Number of absences",ea,sum(ea));
 h+='<tr><td colspan="'+(11+dm)+'" class="nb" style="height:24px"></td></tr>';
 LEG.forEach(l0=>{const l=l0[0]===1?[1,l0[1],String(hrsOf(coOf(d.co),mo)),l0[3]]:l0;h+='<tr><td class="s1">'+l[0]+'</td><td class="s2">'+l[1]+'</td><td class="s3" style="background:'+l[3]+'">'+l[2]+'</td><td colspan="'+(8+dm)+'" class="nb"></td></tr>'});
 return h+'</tbody></table>'}
@@ -823,7 +847,7 @@ R.slice(Math.min(i,j),Math.max(i,j)+1).forEach(tr=>[...tr.cells].forEach(t=>{con
 /* the editor under the sheet when several cells are selected */
 function edMany(){if(!many()){if(ms.size===1){const[w,c]=[...ms][0].split("|");openEd(w,c)}return}
 const L=[...ms].map(k=>k.split("|")),days=L.every(z=>/^d\d+$/.test(z[1])),one=L.every(z=>z[1]===L[0][1])?L[0][1]:"",can=days||["ot","shift","area","sup","tot","iqama"].includes(one),i=$("#edv");
-paintSel();$("#edl").textContent="محدد "+ms.size+" خانة"+(can?"":" · يمكنك تلوينها فقط");i.type=one==="iqama"?"date":one==="ot"?"number":"text";i.value="";selV="";i.disabled=!can;i.setAttribute("list",days?"codes":"");
+paintSel();$("#edl").textContent="محدد "+ms.size+" خانة"+(can?"":" · يمكنك تلوينها فقط");i.type=one==="iqama"?"date":"text";i.dir=one==="ot"?"ltr":"";i.value="";selV="";i.disabled=!can;i.setAttribute("list",days?"codes":"");
 $("#edc").innerHTML=(days?[String(hrsOf(coOf(sh.co),sh.mo)),...CODES]:one==="shift"?["Day","Night"]:[]).map(v=>'<button data-a="edc" data-v="'+v+'">'+v+'</button>').join("")+(days?'<button data-a="edc" data-v="">'+T("clr")+'</button>':"")+colBtn(L.some(z=>colKey(z[1])));
 $("#edp").hidden=true;$("#edwb").hidden=true;$("#edb").hidden=false}
 const colKey=c=>/^d\d+$/.test(c)?"c"+c.slice(1):c==="name"?(sh.tpl?"cn":"bc"):c==="tot"&&!sh.tpl?"tc":"";
@@ -838,7 +862,7 @@ if(sh.mo!==mo)return;for(const id of done){const m=mem(id);for(const k in U[id])
 if(done.length)undo=keep?{mo,co:sh.co,U:Object.fromEntries(done.map(id=>[id,back[id]])),n:ms.size}:null;$("#edu").hidden=!undo;renderGrid()}
 /* a typed value for a cell; null means "leave this cell out" */
 const cellVal=(c,v)=>{if(/^d\d+$/.test(c)){const n=c.slice(1);v=isNum(v)?v:v.toUpperCase();return{[c]:v||null,["c"+n]:null,...(isNum(v)?{}:{["l"+n]:null})}}
-if(c==="ot")return v===""?{ot:null}:isFinite(Number(v))?{ot:Number(v)}:null;
+if(c==="ot"){const o=otParse(v);return o===null?{ot:null,otf:null}:o||null}
 if(c==="shift"){const q=v.toLowerCase();return q==="day"?{shift:"Day"}:q==="night"?{shift:"Night"}:null}
 if(c==="iqama")return v&&!/^\d{4}-\d{2}-\d{2}$/.test(v)?null:{iqama:v||null};
 if(c==="area"||c==="sup")return{[c]:v||null};if(c==="tot")return{tot:v===""?null:isFinite(Number(v))?Number(v):v};return null};
@@ -847,7 +871,7 @@ let flt={},srt=null,fv=null;const EMPTY="(فارغ)";
 const fRows=()=>$$("#gw #gt tr[data-r]"),fHead=()=>{const h=$("#gw #gt tr[data-h]")||$("#gw #gt thead tr");return h?[...h.cells]:[]},fX=t=>+(t.dataset.x||t.cellIndex+1),fCell=(tr,x)=>[...tr.cells].find(t=>fX(t)===x);
 const fVal=t=>{const v=t?t.textContent.trim():"";return v===""?EMPTY:v},fCol=t=>t?getComputedStyle(t).backgroundColor:"";
 const fOk=(tr,skip)=>Object.keys(flt).every(k=>{if(+k===skip)return true;const f=flt[k],t=fCell(tr,+k);return(!f.v||f.v.has(fVal(t)))&&(!f.c||f.c.has(fCol(t)))});
-const fCmp=(a,b)=>{if(a===EMPTY||b===EMPTY)return a===b?0:a===EMPTY?1:-1;const x=Number(a),y=Number(b);return isFinite(x)&&isFinite(y)?x-y:String(a).localeCompare(String(b),undefined,{numeric:true})};
+const fCmp=(a,b)=>{if(a===EMPTY||b===EMPTY)return a===b?0:a===EMPTY?1:-1;const f=v=>v[0]==="="?otParse(v)?.ot:Number(v),x=f(String(a)),y=f(String(b));return isFinite(x)&&isFinite(y)?x-y:String(a).localeCompare(String(b),undefined,{numeric:true})};
 function fReset(){flt={};srt=null;fv=null}
 /* again = the filter itself changed; after an edit the rows stay where they are, like Excel */
 function fApply(again){const R=fRows();if(again||!fv){const o=R.map(t=>t.dataset.r);fv={hide:new Set(R.filter(t=>!fOk(t)).map(t=>t.dataset.r)),ord:o};
@@ -864,9 +888,9 @@ let selV="";
 function openEd(w,c){const x=sh.ws.find(z=>z.id===w);if(!x)return;sel={w,c};ms=new Set([ck(w,c)]);anc=end=ck(w,c);paintSel();$("#edwb").hidden=false;$("#pal").hidden=true;
 const isDay=/^d\d+$/.test(c),r=sh.a[sh.mo+"_"+w]||{},HD={sn:"ID",name:"Name of employee",id:"iD/PASSPORT",ot:"over time",shift:"Shift",area:"AREA",sup:"Supervisor",tot:"Department",iqama:"expiry date"};
 let val="",type="text",chips=[],sw=null;
-if(isDay){val=r[c]||"";chips=[String(hrsOf(coOf(sh.co),sh.mo)),...CODES];sw="c"+c.slice(1)}else if(c==="ot"){val=r.ot??"";type="number"}else if(c==="iqama"){val=x.iqama||"";type="date"}else if(c==="shift"){val=x.shift||"";chips=["Day","Night"]}else{val=x[c]??"";if(c==="name")sw="bc";if(c==="tot")sw="tc"}
+if(isDay){val=r[c]||"";chips=[String(hrsOf(coOf(sh.co),sh.mo)),...CODES];sw="c"+c.slice(1)}else if(c==="ot")val=otShow(sh,x,r);else if(c==="iqama"){val=x.iqama||"";type="date"}else if(c==="shift"){val=x.shift||"";chips=["Day","Night"]}else{val=x[c]??"";if(c==="name")sw="bc";if(c==="tot")sw="tc"}
 $("#edl").textContent=x.name+" · "+(isDay?sh.mo+"-"+pad(c.slice(1)):HD[c]);
-const i=$("#edv");i.type=type;i.value=val;selV=i.value;i.disabled=c==="id";i.setAttribute("list",isDay?"codes":"");
+const i=$("#edv");i.type=type;i.dir=c==="ot"?"ltr":"";i.value=val;selV=i.value;i.disabled=c==="id";i.setAttribute("list",isDay?"codes":"");
 $("#edc").innerHTML=chips.map(v=>'<button data-a="edc" data-v="'+v+'">'+v+'</button>').join("")+(isDay?'<button data-a="edc" data-v="">'+T("clr")+'</button>':"")+colBtn(!!colKey(c));
 $("#edp").hidden=!(isDay&&isNum(val));$("#edb").hidden=false}
 async function putCell(w,c,raw){const x=sh.ws.find(z=>z.id===w);if(!x)return;let v=String(raw??"").trim();
@@ -874,8 +898,8 @@ try{
 if(/^d\d+$/.test(c)){v=isNum(v)?v:v.toUpperCase();const o={[c]:v||deleteField(),["c"+c.slice(1)]:deleteField()};if(!isNum(v))o["l"+c.slice(1)]=deleteField();
 await setDoc(doc(db,"att",sh.key(w)),o,{merge:true});const k=sh.mo+"_"+w,r=sh.a[k]||(sh.a[k]={});if(v)r[c]=v;else delete r[c];if(!isNum(v))delete r["l"+c.slice(1)];delete r["c"+c.slice(1)]}
 else if(/^c\d+$/.test(c)){await setDoc(doc(db,"att",sh.key(w)),{[c]:v||deleteField()},{merge:true});const k=sh.mo+"_"+w,r=sh.a[k]||(sh.a[k]={});if(v)r[c]=v;else delete r[c]}
-else if(c==="ot"){const n=v===""?null:Number(v);if(n!==null&&!isFinite(n))return toast(T("needn"));
-await setDoc(doc(db,"att",sh.key(w)),{ot:n===null?deleteField():n},{merge:true});const k=sh.mo+"_"+w,r=sh.a[k]||(sh.a[k]={});if(n===null)delete r.ot;else r.ot=n}
+else if(c==="ot"){const o=otParse(v);if(o===undefined)return toast(T("needn"));
+await setDoc(doc(db,"att",sh.key(w)),o||{ot:deleteField(),otf:deleteField()},{merge:true});const k=sh.mo+"_"+w,r=sh.a[k]||(sh.a[k]={});if(o)Object.assign(r,o);else{delete r.ot;delete r.otf}}
 else{if(c==="name"&&!v)return toast(T("needname"));
 if(c==="shift"){const s=v.toLowerCase();if(s==="day")v="Day";else if(s==="night")v="Night";else return toast(T("shifterr"))}
 if(c==="iqama"&&v&&!/^\d{4}-\d{2}-\d{2}$/.test(v))return toast(T("baddate"));
@@ -927,7 +951,7 @@ const heads=["ID","Name of employee","iD/PASSPORT",...Array.from({length:dm},(_,
 const hr=sx.addRow(heads);hr.height=18;
 for(let c=1;c<=NC;c++){const x=hr.getCell(c),k=c-3,gold=c===OT||(k>=1&&k<=dm&&fri(k));x.fill=fl(gold?"FFC000":"C0C0C0");x.font={name:"Calibri",size:c===1?14:11,bold:true,color:{argb:"FF000000"}};x.alignment={horizontal:"center",vertical:"middle",wrapText:true};x.border=bd}
 ws.forEach((w,i)=>{const r=a[mo+"_"+w.id]||{},rn=i+2,st=iqS(w.iqama);
-const vals=[w.sn!==undefined&&w.sn!==""?num(w.sn):i+1,w.name||"",w.id,...Array.from({length:dm},(_,j)=>{const v=r["d"+(j+1)];return v===undefined?null:num(v)}),otShow(d,w,r),w.shift||null,w.area===undefined?null:num(w.area),w.sup||null,w.tot===undefined?null:num(w.tot),w.iqama?new Date(Date.UTC(+w.iqama.slice(0,4),+w.iqama.slice(5,7)-1,+w.iqama.slice(8,10))):null,{formula:'IF('+L(EX)+rn+'="","",'+L(EX)+rn+'-TODAY())',result:daysLeft(w.iqama)},{formula:'IF('+L(EX)+rn+'="","ADD DATE",IF('+L(EX)+rn+'>TODAY(),"Valid","Expired"))',result:st}];
+const vals=[w.sn!==undefined&&w.sn!==""?num(w.sn):i+1,w.name||"",w.id,...Array.from({length:dm},(_,j)=>{const v=r["d"+(j+1)];return v===undefined?null:num(v)}),otCell(d,w,r),w.shift||null,w.area===undefined?null:num(w.area),w.sup||null,w.tot===undefined?null:num(w.tot),w.iqama?new Date(Date.UTC(+w.iqama.slice(0,4),+w.iqama.slice(5,7)-1,+w.iqama.slice(8,10))):null,{formula:'IF('+L(EX)+rn+'="","",'+L(EX)+rn+'-TODAY())',result:daysLeft(w.iqama)},{formula:'IF('+L(EX)+rn+'="","ADD DATE",IF('+L(EX)+rn+'>TODAY(),"Valid","Expired"))',result:st}];
 const row=sx.addRow(vals);row.height=18;
 for(let c=1;c<=NC;c++){const x=row.getCell(c),k=c-3,v=(k>=1&&k<=dm)?r["d"+k]:undefined;let bg="FFFFFF";
 if(c===2)bg=(w.bc||"#9DC3E6");else if(c===OT)bg="#FFFF00";else if(c===TO)bg=(w.tc||"#A9D18E");else if(k>=1&&k<=dm)bg=r["c"+k]||CC[v]||(fri(k)?"#FFC000":"#FFFFFF");
@@ -970,17 +994,19 @@ const d={};let cells=0;for(const c in dc){let v=String(r[c]??"").trim();if(v==="
 const ot=otc>=0&&tx(otc)!==""&&isFinite(Number(tx(otc)))?Number(tx(otc)):null;
 out.push({id,w,d,ot,cells,ri:hr+1+ri0})});
 const tr=rows.slice(hr+1).find(r=>/^total number of employees/.test(nrm(r[nc])||nrm(r[ic]))||r.slice(0,4).some(v=>/^total number of employees/.test(nrm(v))))||rows.slice(hr+1).filter(r=>!nrm(r[nc])&&!nrm(r[ic])&&Object.keys(dc).filter(c=>String(r[c]).trim()!==""&&isFinite(r[c])).length>=20)[2],tot={};if(tr)for(const c in dc)if(String(tr[c]).trim()!==""&&isFinite(tr[c]))tot[dc[c]]=Number(tr[c]);
-return{tot,rows:out,bad,cols:{nc,toc,dc}}}
+return{tot,rows:out,bad,cols:{nc,toc,dc,otc}}}
 /* the cell colours of the Excel file are copied too (name, Department and every day cell); SheetJS resolves theme colours */
 function xlColor(s){const c=s&&s.patternType==="solid"&&s.fgColor;return c&&c.rgb?"#"+String(c.rgb).slice(-6).toUpperCase():""}
 function readColors(ws,p){const rg=XLSX.utils.decode_range(ws["!ref"]),[Y,M]=sh.mo.split("-").map(Number),fri=k=>new Date(Y,M-1,k).getDay()===5,fill=(r,c)=>{if(c<0)return"";const x=ws[XLSX.utils.encode_cell({r:rg.s.r+r,c:rg.s.c+c})],v=x?xlColor(x.s):"";return v==="#FFFFFF"?"":v};
 p.rows.forEach(e=>{const bc=fill(e.ri,p.cols.nc),tc=fill(e.ri,p.cols.toc);if(bc)e.w.bc=bc;if(tc)e.w.tc=tc;for(const c in p.cols.dc){const n=p.cols.dc[c],col=fill(e.ri,+c),v=e.d["d"+n],def=CC[v]||(fri(n)?"#FFC000":"");if(col&&col!==def)e.d["c"+n]=col}})}
 /* SheetJS 0.20 turns every cell with a date format, text included, into a Date; without the format the stored value is read as it is */
+/* keeps the overtime as it is written in the file: =1+6+5+4 */
+function readOt(ws,p){if(p.cols.otc<0)return;const g=XLSX.utils.decode_range(ws["!ref"]);p.rows.forEach(e=>{const x=ws[XLSX.utils.encode_cell({r:g.s.r+e.ri,c:g.s.c+p.cols.otc})],o=x&&otParse(x.f||x.v);if(o){e.ot=o.ot;e.otf=o.otf}})}
 function sheetRows(ws){for(const k in ws)if(k[0]!=="!"&&ws[k].z!==undefined)delete ws[k].z;return XLSX.utils.sheet_to_json(ws,{header:1,raw:true,defval:""})}
 async function readImport(f){if(!f)return;try{toast(T("rdfile"));await lib(SJS,"XLSX");
 const buf=await f.arrayBuffer(),wb=XLSX.read(buf,{type:"array",cellStyles:true,sheetStubs:true}),rows=sheetRows(wb.Sheets[wb.SheetNames[0]]),p=parseImport(rows);
 if(p.err)return toast(p.err);
-readColors(wb.Sheets[wb.SheetNames[0]],p);
+readOt(wb.Sheets[wb.SheetNames[0]],p);readColors(wb.Sheets[wb.SheetNames[0]],p);
 const have=new Set(sh.ws.filter(x=>!x.gone).map(x=>x.id)),nw=p.rows.filter(x=>!have.has(x.id)).length,cells=p.rows.reduce((s,x)=>s+x.cells,0);
 let b64="";if(buf.byteLength<=700*1024&&/\.xlsx$/i.test(f.name)){const u=new Uint8Array(buf);let t="";for(let i=0;i<u.length;i+=8192)t+=String.fromCharCode(...u.subarray(i,i+8192));b64=btoa(t)}else toast("لن يُحفظ شكل الملف: المطلوب xlsx بحجم 700KB كحد أقصى");
 imp={mo:sh.mo,rows:p.rows,tot:p.tot,b64};
@@ -1107,7 +1133,7 @@ edm(b){multi=!multi;b.classList.toggle("on",multi);b.textContent=multi?"✓ اض
 async edun(){if(!undo||undo.mo!==sh.mo||undo.co!==sh.co)return;const u=undo;undo=null;await writeSet(u.U,false);if(sel&&!many())openEd(sel.w,sel.c);toast("تم التراجع")},
 pal(){const p=$("#pal");if(!p.hidden){p.hidden=true;return}const b=h=>'<button class="pc" data-a="edsw" data-v="'+h+'" style="background:'+h+'" title="'+h+'" aria-label="'+h+'"></button>',used=[...new Set(fRows().flatMap(t=>[...t.cells]).map(t=>t.style.backgroundColor).filter(Boolean).map(q=>{const m=q.match(/\d+/g);return m?"#"+m.slice(0,3).map(z=>(+z).toString(16).padStart(2,"0")).join("").toUpperCase():""}).filter(Boolean))].slice(0,10);
 p.innerHTML='<button class="pn" data-a="edsw" data-v="">بلا لون</button><small>ألوان النسق</small><div class="pg">'+PGRID.map(q=>q.map(b).join("")).join("")+'</div><small>ألوان قياسية</small><div class="pg">'+PSTD.map(b).join("")+'</div>'+(used.length?'<small>ألوان موجودة في الشيت</small><div class="pg">'+used.map(b).join("")+'</div>':"")+'<label class="pn">ألوان أخرى <input type="color" id="palx" value="#5B9BD5"></label>';p.hidden=false;$("#palx").onchange=e=>A.edsw({dataset:{v:e.target.value.toUpperCase()}})},
-async edok(){if(!sel)return;if(sel.c==="id")return toast(T("noedid"));if(many()){const v=$("#edv").value.trim();if($("#edv").disabled)return;if(!Object.keys(cellVal([...ms][0].split("|")[1],v)||{}).length)return toast("القيمة غير صحيحة لهذه الخانات");await putMany(c=>cellVal(c,v));edMany();return}await putCell(sel.w,sel.c,$("#edv").value)},
+async edok(){if(!sel)return;if(sel.c==="id")return toast(T("noedid"));if(many()){const v=$("#edv").value.trim();if($("#edv").disabled)return;if(!Object.keys(cellVal([...ms][0].split("|")[1],v)||{}).length)return toast("القيمة غير صحيحة لهذه الخانات");await putMany(c=>cellVal(c,v));edMany();return}/* the automatic overtime is not fixed by a save that changes nothing */if(sel.c==="ot"&&$("#edv").value===selV)return;await putCell(sel.w,sel.c,$("#edv").value)},
 async edc(b){$("#edv").value=b.dataset.v;await A.edok()},
 async edsw(b){if(!sel)return;const v=b.dataset.v;$("#pal").hidden=true;await putMany(c=>{const k=colKey(c);return k?{[k]:v||(k==="bc"||k==="tc"||sh.tpl?"#FFFFFF":null)}:null})},
 edno(){$("#pal").hidden=true;sel=null;paintSel();$("#edb").hidden=true},
@@ -1128,7 +1154,7 @@ for(let i=0;i<u.length;i+=CH){const b=writeBatch(db);u.slice(i,i+CH).forEach((e,
 if(!x){Object.assign(wo,e.w);wo.id=e.id;wo.company=curCo;wo.role="worker";wo.created=base+i+j;wo.from=imp.mo;if(!wo.name)wo.name=e.id;if(!wo.shift)wo.shift="Day"}
 else if(!x.company){wo.company=curCo;wo.id=e.id;wo.role="worker"}else if(homeAt(x,imp.mo)!==curCo)wo.pl={[curCo]:1};
 if(Object.keys(wo).length&&!deny.has(e.id))b.set(doc(db,"workers",e.id),wo,{merge:true});
-const ao={...e.d};if(e.ot!==null&&(imp.mo<NEWMO||e.ot!==0&&e.ot!==otShow({mo:imp.mo,co:curCo},{...(sh.ws.find(z=>z.id===e.id)||{}),...e.w},{...(sh.a[imp.mo+"_"+e.id]||{}),...e.d,ot:undefined})))ao.ot=e.ot;if(Object.keys(ao).length){const od=sh.a[imp.mo+"_"+e.id]||{};for(const k in od)if(/^c(n|\d+)$/.test(k)&&!(k in ao))ao[k]=deleteField();b.set(doc(db,"att",kOf(e.id)),ao,{merge:true})}});await b.commit()}
+const ao={...e.d},o0=sh.a[imp.mo+"_"+e.id]||{};if(e.ot&&(imp.mo<NEWMO||e.ot!==otVal({mo:imp.mo,co:curCo},{...(sh.ws.find(z=>z.id===e.id)||{}),...e.w},{...o0,...e.d,ot:undefined,otf:undefined}))){ao.ot=e.ot;ao.otf=e.otf||String(e.ot)}else if(e.ot!==null&&(o0.ot!==undefined||o0.otf!==undefined)){ao.ot=deleteField();ao.otf=deleteField()}if(Object.keys(ao).length){const od=sh.a[imp.mo+"_"+e.id]||{};for(const k in od)if(/^c(n|\d+)$/.test(k)&&!(k in ao))ao[k]=deleteField();b.set(doc(db,"att",kOf(e.id)),ao,{merge:true})}});await b.commit()}
 for(const id in HM)await moveHome(id,HM[id],curCo,imp.mo);
 hide();toast(T("impdone"));await refresh()}catch(e){toast(fail(e))}},
 xl(){if(sh)exportSheet(sh)},
@@ -1278,17 +1304,17 @@ const cnt=k=>L.filter(x=>(x.stage||"office")===k).length,V=L.filter(x=>poSeg==="
 return{t:"أمر الشراء · "+coOf(co).name,h:'<div class="seg">'+sg.map(x=>'<button data-a="poseg" data-v="'+x[0]+'"'+(poSeg===x[0]?' class="on"':"")+'>'+x[1]+' ('+x[2]+')</button>').join("")+'</div>'+(ed?'<button class="btn" data-a="poedit" data-co="'+esc(co)+'">+ أمر شراء</button> ':"")+'<input type="month" id="imo" value="'+ym()+'" style="width:auto"> <button class="btn g" data-a="popdf" data-co="'+esc(co)+'">فاتورة الشهر</button>'+await pofHtml(co)+'<div style="margin-top:12px">'+(V.length?V.map(x=>{const g=STG[x.stage||"office"];return'<div class="card"><b>'+esc(x.no||"—")+'</b> <small class="lock">'+esc(x.date||"")+'</small><div>'+esc(x.desc||"")+'</div><div><b>'+money(x.amount)+'</b><span class="chip" style="background:'+g[1]+'">'+g[0]+'</span></div>'+(ed?'<div class="pa">'+Object.keys(STG).filter(k=>k!==(x.stage||"office")).map(k=>'<button class="btn g" data-a="postage" data-id="'+esc(x.id)+'" data-v="'+k+'">'+STG[k][0]+'</button>').join("")+'<button class="ib" data-a="poedit" data-id="'+esc(x.id)+'" data-co="'+esc(co)+'" aria-label="تعديل">'+ICO.e+'</button><button class="ib" data-a="podel" data-id="'+esc(x.id)+'" aria-label="حذف">'+ICO.d+'</button></div>':"")+'</div>'}).join(""):'<div class="card empty">لا توجد أوامر شراء</div>')+'</div>'}};
 async function pofHtml(co){const L=(await q1("pof","co",co)).docs.map(d=>d.data());return'<div class="card"><b>ملفات أوامر الشراء PDF</b> '+(["admin","acc","sup"].includes(role)||(role==="rep"&&mineCos().includes(co))?'<button class="btn g" data-a="pofup" data-co="'+esc(co)+'">استيراد PDF</button>':"")+L.map(x=>'<div><a download="'+esc(x.name)+'" href="'+(String(x.file).startsWith("data:application/pdf")?esc(x.file):"#")+'">تحميل '+esc(x.name)+'</a></div>').join("")+'</div>'}
 /* ---------- salary ---------- */
-let payMo=ym();
-async function payData(co){const[{ws:w,a},p]=await Promise.all([coMonth(co,payMo),getDoc(doc(db,"pay",co+"_"+payMo))]),R=(p.exists()?p.data().rows:null)||{},S=Object.fromEntries(await Promise.all(w.map(async x=>{const d=await getDoc(doc(db,"wsal",x.id)).catch(()=>null);return[x.id,d&&d.exists()?d.data().salary:x.salary]}))),[Y,M]=payMo.split("-").map(Number),dm=payMo>=MO30?30:new Date(Y,M,0).getDate();
-const J=(p.exists()&&p.data().adj)||{};
-return w.map(x=>{const r=a[payMo+"_"+x.id]||{},q=R[x.id]||{},g=J[x.id]||{},k=calc(coOf(co),x,r,payMo),days0=k.days0??k.days,ot0=+(q.ot??k.ot)||0,days=k.days0!==undefined&&g.d===undefined?k.days:Math.max(0,days0+(+g.d||0)),ot=Math.max(0,ot0+(+g.o||0)),sal=+S[x.id]||0,rate=sal/dm,oh=k.nw?k.wh:10,otp=ot*(rate/oh)*1.5,ded=+q.ded||0;return{x,q,g,k,sal,dm,days0,ot0,days,rate,ot,oh,otp,ded,net:days*rate+otp-ded}})}
+let payMo=ym(),payN=0;
+async function payData(co){const nw=payMo>=NEWMO,[{ws:w,a},p,pv,nx,cd]=await Promise.all([coMonth(co,payMo),getDoc(doc(db,"pay",co+"_"+payMo)),nw?coMonth(co,prevMo(payMo)):null,nw?coMonth(co,nextMo(payMo)):null,nw?getDoc(doc(db,"companies",co)).catch(()=>null):null]),R=(p.exists()?p.data().rows:null)||{},S=Object.fromEntries(await Promise.all(w.map(async x=>{const d=await getDoc(doc(db,"wsal",x.id)).catch(()=>null);return[x.id,d&&d.exists()?d.data().salary:x.salary]}))),[Y,M]=payMo.split("-").map(Number),dm=payMo>=MO30?30:new Date(Y,M,0).getDate();
+const J=(p.exists()&&p.data().adj)||{},tc=cd&&cd.exists()?cd.data():{},FS=nw?payFri(w,i=>a[payMo+"_"+i],i=>pv.a[prevMo(payMo)+"_"+i],i=>nx.a[nextMo(payMo)+"_"+i],payMo,k=>empAt(tc,payMo,k)):{};payN=nw?empAt(tc,payMo,1):0;
+return w.map(x=>{const r=a[payMo+"_"+x.id]||{},q=R[x.id]||{},g=J[x.id]||{},k=calc(coOf(co),x,r,payMo,FS[x.id]),days0=k.days0??k.days,ot0=+(q.ot??k.ot)||0,days=k.days0!==undefined&&g.d===undefined?k.days:Math.max(0,days0+(+g.d||0)),ot=Math.max(0,ot0+(+g.o||0)),sal=+S[x.id]||0,rate=sal/dm,oh=k.nw?k.wh:10,otp=ot*(rate/oh)*1.5,ded=+q.ded||0;return{x,q,g,k,sal,dm,days0,ot0,days,rate,ot,oh,otp,ded,net:days*rate+otp-ded}})}
 const payEd=co=>["admin","acc","hr"].includes(role)||(role==="rep"&&mineCos().includes(co));
 const payPage=co=>async()=>{const ed=role==="acc"||role==="hr"||(role==="rep"&&mineCos().includes(co)),ad=payEd(co),nw=payMo>=NEWMO,L=await payData(co),tot=L.reduce((s,r)=>s+r.net,0);
 const inp=(r,f,v)=>ed?'<input class="pin" inputmode="decimal" data-w="'+esc(r.x.id)+'" data-f="'+f+'" data-co="'+esc(co)+'" value="'+v+'">':v;
 const adj=(r,f,v,b)=>ad?'<input class="pin" inputmode="decimal" data-w="'+esc(r.x.id)+'" data-j="'+f+'" data-b="'+b+'" data-co="'+esc(co)+'" value="'+v+'">'+(+r.g[f]?'<br><small class="lock">الأصل '+b+'</small>':""):v;
 const hd=["الاسم","ID","الراتب الشهري","أيام الشهر",...(nw?["الحضور","الجمع","ساعات العامل"]:[]),"أيام العمل","سعر اليوم","ساعات أوفر تايم","إجمالي الأوفر تايم","الخصومات","إجمالي الراتب"];
 const noH=nw?L.filter(r=>!+r.x.hrs).length:0;
-return{t:"الرواتب · "+coOf(co).name,h:(noH?'<div class="card"><b>'+noH+' عامل بدون ساعات عمل متفق عليها</b><p class="lock">اكتبها في خانة «ساعات العامل». حتى تكتبها يُحسب راتبه على ساعات الشركة.</p></div>':"")+'<input type="month" id="pmo" value="'+payMo+'" style="width:auto"> <button class="btn g" data-a="payxl" data-co="'+esc(co)+'">تصدير Excel</button><div class="tw"><table><thead><tr>'+hd.map(t=>'<th>'+t+'</th>').join("")+'</tr></thead><tbody>'+L.map(r=>'<tr><td class="n">'+esc(r.x.name)+'</td><td>'+esc(r.x.id)+'</td><td>'+money(r.sal)+'</td><td>'+r.dm+'</td>'+(nw?'<td>'+r.k.present+'</td><td>'+r.k.fri+'</td><td>'+(ad?'<input class="pin" inputmode="decimal" data-w="'+esc(r.x.id)+'" data-h="1" value="'+(+r.x.hrs||"")+'" placeholder="'+r.k.wh+'"'+(+r.x.hrs?"":' style="border-color:var(--rd)"')+'>':r.k.wh)+'</td>':"")+'<td>'+adj(r,"d",r.days,r.days0)+'</td><td>'+money(r.rate)+'</td><td>'+adj(r,"o",r.ot,r.ot0)+'</td><td>'+money(r.otp)+'</td><td>'+inp(r,"ded",r.ded)+'</td><td><b>'+money(r.net)+'</b></td></tr>').join("")+'<tr><td class="n"><b>الإجمالي</b></td><td colspan="'+(nw?11:8)+'"></td><td><b>'+money(tot)+'</b></td></tr></tbody></table></div><p class="lock">سعر اليوم = الراتب ÷ '+(payMo>=MO30?"30":"أيام الشهر")+' · الأوفر تايم = الساعات × (سعر اليوم ÷ '+(nw?"ساعات عمل العامل":"10")+') × 1.5 · الإجمالي = أيام العمل × سعر اليوم + الأوفر − الخصومات.'+(payMo>=MO30?" كل شهر يُحسب 30 يوماً سواء كان 28 أو 30 أو 31: من حضر الشهر كاملاً يأخذ راتبه كاملاً، وكل يوم غياب يخصم يوماً. الجمع تُحسب كلها، إلا الجمعة التي تقع وسط غياب 5 أيام متواصلة أو أكثر. من عمل في أكثر من شركة: الجمعة لشركة الخميس الذي قبلها.":"")+(nw?" ساعات حضور الجمعة كلها أوفر تايم.":"")+(ad?" يمكنك تعديل أيام العمل وساعات الأوفر تايم بالزيادة أو الخصم.":"")+' الخصومات يكتبها المحاسب والموارد البشرية والمندوب لشركاته.</p>'}};
+return{t:"الرواتب · "+coOf(co).name,h:(nw&&payN===undefined?'<div class="card"><b>عدد العمال الثابت غير مكتوب</b><p class="lock">اكتبه في صف Total number of employees في الشيت. بدونه لا يعرف التطبيق من الأساسي ومن البديل في حساب الجمعة.</p></div>':"")+(noH?'<div class="card"><b>'+noH+' عامل بدون ساعات عمل متفق عليها</b><p class="lock">اكتبها في خانة «ساعات العامل». حتى تكتبها يُحسب راتبه على ساعات الشركة.</p></div>':"")+'<input type="month" id="pmo" value="'+payMo+'" style="width:auto"> <button class="btn g" data-a="payxl" data-co="'+esc(co)+'">تصدير Excel</button><div class="tw"><table><thead><tr>'+hd.map(t=>'<th>'+t+'</th>').join("")+'</tr></thead><tbody>'+L.map(r=>'<tr><td class="n">'+esc(r.x.name)+'</td><td>'+esc(r.x.id)+'</td><td>'+money(r.sal)+'</td><td>'+r.dm+'</td>'+(nw?'<td>'+r.k.present+'</td><td>'+r.k.fri+'</td><td>'+(ad?'<input class="pin" inputmode="decimal" data-w="'+esc(r.x.id)+'" data-h="1" value="'+(+r.x.hrs||"")+'" placeholder="'+r.k.wh+'"'+(+r.x.hrs?"":' style="border-color:var(--rd)"')+'>':r.k.wh)+'</td>':"")+'<td>'+adj(r,"d",r.days,r.days0)+'</td><td>'+money(r.rate)+'</td><td>'+adj(r,"o",r.ot,r.ot0)+'</td><td>'+money(r.otp)+'</td><td>'+inp(r,"ded",r.ded)+'</td><td><b>'+money(r.net)+'</b></td></tr>').join("")+'<tr><td class="n"><b>الإجمالي</b></td><td colspan="'+(nw?11:8)+'"></td><td><b>'+money(tot)+'</b></td></tr></tbody></table></div><p class="lock">سعر اليوم = الراتب ÷ '+(payMo>=MO30?"30":"أيام الشهر")+' · الأوفر تايم = الساعات × (سعر اليوم ÷ '+(nw?"ساعات عمل العامل":"10")+') × 1.5 · الإجمالي = أيام العمل × سعر اليوم + الأوفر − الخصومات.'+(payMo>=MO30?" كل شهر يُحسب 30 يوماً سواء كان 28 أو 30 أو 31: من حضر الشهر كاملاً يأخذ راتبه كاملاً، وكل يوم غياب يخصم يوماً. "+(nw?"الجمعة لمن حضر الخميس والسبت. من غاب أحدهما تُخصم منه، ويأخذها البديل الذي حضر مكانه.":"الجمع تُحسب كلها، إلا الجمعة التي تقع وسط غياب 5 أيام متواصلة أو أكثر.")+" من عمل في أكثر من شركة: الجمعة لشركة الخميس الذي قبلها.":"")+(nw?" ساعات حضور الجمعة كلها أوفر تايم.":"")+(ad?" يمكنك تعديل أيام العمل وساعات الأوفر تايم بالزيادة أو الخصم.":"")+' الخصومات يكتبها المحاسب والموارد البشرية والمندوب لشركاته.</p>'}};
 async function xlTable(name,head,rows,w){await lib(EXJS,"ExcelJS");const wb=new ExcelJS.Workbook(),s=wb.addWorksheet(name.slice(0,30)),b={style:"thin",color:{argb:"FF000000"}},bd={top:b,left:b,bottom:b,right:b};
 const hr=s.addRow(head);hr.eachCell(c=>{c.font={bold:true};c.fill={type:"pattern",pattern:"solid",fgColor:{argb:"FFC0C0C0"}};c.border=bd;c.alignment={horizontal:"center"}});
 rows.forEach(r=>{const x=s.addRow(r);x.eachCell(c=>{c.border=bd;c.alignment={horizontal:"center"}})});s.columns.forEach((c,i)=>c.width=(w||[])[i]||16);
@@ -1582,14 +1608,14 @@ try{if(id)await setDoc(doc(db,"pos",id),d,{merge:true});else await addDoc(collec
 async postage(b){try{await setDoc(doc(db,"pos",b.dataset.id),{stage:b.dataset.v,u:serverTimestamp()},{merge:true});await poDraw()}catch(e){toast(fail(e))}},
 podel(b){show('<h2 style="margin-top:0">حذف أمر الشراء؟</h2><p>لا يمكن التراجع.</p><div class="acts"><button class="btn g" data-a="hide">إلغاء</button><button class="btn" style="background:var(--rd)" data-a="podo" data-id="'+esc(b.dataset.id)+'">نعم، احذف</button></div>')},
 async podo(b){try{await deleteDoc(doc(db,"pos",b.dataset.id));hide();await pgDraw();toast("تم الحذف")}catch(e){toast(fail(e))}},
-async popdf(b){try{const co=b.dataset.co,c=coOf(co),mo=$(role==="sup"?"#supm":"#imo").value||ym(),price=+c.price||0,[{ws:w,a},cs]=await Promise.all([coMonth(co,mo),getDoc(doc(db,"companies",co)).catch(()=>null)]),hr=mo<NEWMO?+c.hrs||11:hrsOf(c,mo),K=w.map(x=>({n:x.name,...calc(c,x,a[mo+"_"+x.id]||{},mo)})),L=K.filter(k=>k.poDays||k.poOt),sm=f=>L.reduce((t,k)=>t+k[f],0),fx=poFri({...c,...(cs&&cs.exists()?{tot:cs.data().tot}:{})},mo),wd=L.reduce((t,k)=>t+(k.pw??k.present)+(k.blank||0),0),days=fx&&L.length?wd+fx.fri+fx.fix:sm("poDays"),ots=sm("poOt"),otd=r2(ots/OTDAY),emp0=K.reduce((t,k)=>t+(k.blank||0),0),wn=[];
+async popdf(b){try{const co=b.dataset.co,c=coOf(co),mo=$(role==="sup"?"#supm":"#imo").value||ym(),price=+c.price||0,[{ws:w,a},cs]=await Promise.all([coMonth(co,mo),getDoc(doc(db,"companies",co)).catch(()=>null)]),hr=mo<NEWMO?+c.hrs||11:hrsOf(c,mo),K=w.map(x=>({n:x.name,...calc(c,x,a[mo+"_"+x.id]||{},mo)})),L=K.filter(k=>k.poDays||k.poOt),sm=f=>L.reduce((t,k)=>t+k[f],0),fx=poFri({...c,...(cs&&cs.exists()?{tot:cs.data().tot}:{})},mo),wd=L.reduce((t,k)=>t+(k.pw??k.present)+(k.blank||0),0),days=fx&&L.length?wd+fx.fri+fx.fix:sm("poDays"),ots=sm("poOt"),od=Math.min(hr,OTDAY),otd=r2(ots/od),emp0=K.reduce((t,k)=>t+(k.blank||0),0),wn=[];
 if(!price)wn.push("سعر اليوم غير مسجل لهذه الشركة، اكتبه هنا");if(!L.length)wn.push("لا توجد أيام عمل في هذا الشهر، اكتب الأرقام بنفسك");if(c.wd==="month"&&mo>=MO30&&!fx)wn.push("عدد العمال الثابت غير مكتوب: اكتبه في صف Total number of employees في الشيت. الجمع هنا محسوبة بالطريقة القديمة");if(emp0)wn.push(emp0+" خانة فارغة لم تُحسب غياباً لأن أسبوعها لم يُغلق");
 const nk=L.map(k=>String(k.n).trim().toLowerCase().replace(/\s+/g," ")),dp=[...new Set(L.map(k=>k.n).filter((_,i)=>nk.indexOf(nk[i])!==i))];if(dp.length)wn.push("اسم مكرر برقمين مختلفين وقد يُحسب مرتين: "+dp.join("، "));
 const MN=["January","February","March","April","May","June","July","August","September","October","November","December"][+mo.slice(5)-1]+"-"+mo.slice(0,4),
 ok=c.inv&&c.inv.o||"",D={...lsg("ivC_"+co,{}),...(c.inv&&c.inv.c||{}),...(owns()[ok]||c.inv&&c.inv.s||{})};if(!ok)wn.push("اختر «شركتنا» من تعديل الشركة حتى تظهر بياناتنا في الفاتورة");
 inv={id:co,o:ok,co:c.name,mo,hr,R:[{d:"Outsource Worker",q:fx?fx.n:L.length||"",p:price||"",n:r2(days+otd)||""}]};
 const f=(k,l,v,t)=>'<label>'+l+'<input data-h="'+k+'" type="'+(t||"text")+'" value="'+esc(v===undefined?D[k]||"":v)+'"'+(t==="number"?' min="0" step="any"':"")+'></label>';
-show('<h2 style="margin-top:0">فاتورة الشهر · '+esc(c.name)+' · '+esc(mo)+'</h2>'+wn.map(x=>'<p class="lock" style="color:var(--rd);margin:0 0 6px">'+esc(x)+'</p>').join("")+(L.length?'<p class="lock" style="margin:0 0 8px"><b>الكمية '+r2(days+otd)+' يوم</b> = '+(fx?'أيام العمل '+wd+' + الجمع '+fx.fri+' ('+fx.cnt+' جمعة، العدد الثابت '+fx.n+')'+(fx.fix?(fx.fix<0?' − '+(-fx.fix)+' (يوم 31)':' + '+fx.fix+' (تكملة الشهر 30 يوماً)'):""):'الأيام '+days)+(ots?' + الأوفر تايم '+otd+' ('+ots+' ساعة ÷ '+OTDAY+')':"")+'</p>':"")+'<div id="iv" dir="rtl"><div class="ivh">'+f("no","رقم الفاتورة","")+f("dt","تاريخ الفاتورة",todayIso(),"date")+f("po","رقم أمر الشراء","")+f("v","نسبة الضريبة %","15","number")+f("pd","مدفوع","0","number")+'</div><div class="ivs"><table><thead></thead><tbody></tbody><tfoot></tfoot></table></div><button class="btn g" data-a="ivadd">+ إضافة سطر</button>'+
+show('<h2 style="margin-top:0">فاتورة الشهر · '+esc(c.name)+' · '+esc(mo)+'</h2>'+wn.map(x=>'<p class="lock" style="color:var(--rd);margin:0 0 6px">'+esc(x)+'</p>').join("")+(L.length?'<p class="lock" style="margin:0 0 8px"><b>الكمية '+r2(days+otd)+' يوم</b> = '+(fx?'أيام العمل '+wd+' + الجمع '+fx.fri+' ('+fx.cnt+' جمعة، العدد الثابت '+fx.n+')'+(fx.fix?(fx.fix<0?' − '+(-fx.fix)+' (يوم 31)':' + '+fx.fix+' (تكملة الشهر 30 يوماً)'):""):'الأيام '+days)+(ots?' + الأوفر تايم '+otd+' ('+ots+' ساعة ÷ '+od+')':"")+'</p>':"")+'<div id="iv" dir="rtl"><div class="ivh">'+f("no","رقم الفاتورة","")+f("dt","تاريخ الفاتورة",todayIso(),"date")+f("po","رقم أمر الشراء","")+f("v","نسبة الضريبة %","15","number")+f("pd","مدفوع","0","number")+'</div><div class="ivs"><table><thead></thead><tbody></tbody><tfoot></tfoot></table></div><button class="btn g" data-a="ivadd">+ إضافة سطر</button>'+
 '<details><summary>بيانات العميل</summary><div class="ivh">'+f("cn","الاسم بالعربي")+f("ce","الاسم بالإنجليزي")+f("cv","الرقم الضريبي")+f("cr","السجل التجاري")+f("ca","العنوان (استخدم | لسطر جديد)")+'</div></details><details><summary>بيانات شركتنا</summary><div class="ivh">'+f("sn","اسم الشركة")+f("sr","السجل التجاري")+f("sv","الرقم الضريبي")+f("tel","الهاتف")+f("sa","العنوان (استخدم | لسطر جديد)")+f("se","الإيميل")+'</div></details><details><summary>العنوان والملاحظة</summary><div class="ivh">'+f("t","العنوان بالعربي","فاتورة مبدئية")+f("te","العنوان بالإنجليزي","Proforma Invoice")+f("nt","ملاحظة","this invoice month of "+MN)+f("sg","مكان الختم","STAMP/Authorized signature")+'</div></details>'+
 '<div class="ivu"><label class="btn g">+ صورة أو شعار<input type="file" accept="image/*" data-up="img" hidden></label><label class="btn g">+ ختم<input type="file" accept="image/*" data-up="st" hidden></label><label class="btn g">+ خلفية<input type="file" accept="image/*" data-up="bg" hidden></label></div><div id="ivg"></div><label>إنزال الكتابة لأسفل<input type="range" id="ivy" min="0" max="400" step="10" value="0"></label><label class="ivc"><input type="checkbox" id="ivd" checked> إظهار عدد العمال</label><p class="ivt">شكل الفاتورة — اسحب الختم أو الصورة بإصبعك لتغيير مكانها</p><canvas id="ivp" width="1240" height="1754"></canvas></div><p class="lock">الإجمالي = الكمية (الأيام) × السعر. لو تركت الكمية فارغة يُحسب عدد العمال × السعر. وتقدر تكتب الإجمالي بنفسك.</p><p class="lock">التعديلات لا تغيّر الشيت، والأرقام لا تُحفظ بعد الإغلاق. الباركود يظهر بعد كتابة رقم الفاتورة.</p><div class="acts"><button class="btn g" data-a="hide">إغلاق</button><button class="btn" data-a="ivpdf">تحميل PDF</button></div>',1);ivDraw();await ivInit();await lib(QJS,"qrcode").catch(()=>{});ivPv()}catch(e){toast(fail(e))}},
 ivadd(){inv.R.push({d:"",q:"",p:"",n:""});ivDraw();const t=$$('#iv tbody [data-k="d"]');t[t.length-1].focus()},
