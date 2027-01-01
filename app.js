@@ -31,8 +31,8 @@ if(!s.exists()){await net(()=>setDoc(r,{did,t:serverTimestamp()}),9000);lss(BDK(
 const ok=s.data().did===did;if(ok)lss(BDK(id),did);else{try{localStorage.removeItem(BDK(id))}catch(e){}}return ok}
 function toast(m,ms){const t=$("#toast");t.textContent=m;t.classList.add("on");clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove("on"),ms||2600)}
 function lib(src,g){return window[g]?Promise.resolve():new Promise((ok,no)=>{const s=document.createElement("script");s.src=src;const h=SRI[src];if(h){s.integrity=h;s.crossOrigin="anonymous"}s.onload=ok;s.onerror=()=>no(new Error("lib"));document.head.appendChild(s)})}
-const SJS="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js",EXJS="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js";
-const SRI={"https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js":"sha384-JcnsjUPPylna1s1fvi1u12X5qjY5OL56iySh75FdtrwhO/SWXgMjoVqcKyIIWOLk",[SJS]:"sha384-vtjasyidUo0kW94K5MXDXntzOJpQgBKXmE7e2Ga4LG0skTTLeBi97eFAXsqewJjw",[EXJS]:"sha384-Pqp51FUN2/qzfxZxBCtF0stpc9ONI6MYZpVqmo8m20SoaQCzf+arZvACkLkirlPz"};
+const SJS="vendor/xlsx-0.20.3.min.js",PJS="vendor/jspdf-4.2.1.min.js",EXJS="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js";
+const SRI={[EXJS]:"sha384-Pqp51FUN2/qzfxZxBCtF0stpc9ONI6MYZpVqmo8m20SoaQCzf+arZvACkLkirlPz"};
 
 /* ---------- languages: ar en ur bn hi ne ru ---------- */
 const S={
@@ -403,7 +403,7 @@ document.body.classList.toggle("sp",role==="sup");issBadge();if(role!=="worker"&
 go(staff()?"home":"cam");pnBoot();if(staff())officeBoot();else{pendUI();flush(true)}}
 
 /* ---------- tabs ---------- */
-async function cuPdf(rows){await lib("https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js","jspdf");const pdf=new window.jspdf.jsPDF({unit:"px",format:[1240,1754],hotfixes:["px_scaling"]}),all=[["الاسم","ID","النوع","الكمية","التاريخ","ملاحظة"],...rows],W=[260,170,130,110,160,340],N=32;
+async function cuPdf(rows){await lib(PJS,"jspdf");const pdf=new window.jspdf.jsPDF({unit:"px",format:[1240,1754],hotfixes:["px_scaling"]}),all=[["الاسم","ID","النوع","الكمية","التاريخ","ملاحظة"],...rows],W=[260,170,130,110,160,340],N=32;
 for(let p=0;p*N<all.length;p++){const c=document.createElement("canvas");c.width=1240;c.height=1754;const g=c.getContext("2d");g.fillStyle="#fff";g.fillRect(0,0,1240,1754);g.fillStyle="#000";g.direction="rtl";g.textAlign="center";g.font="bold 32px Arial";g.fillText("العهدة",620,60);g.font="20px Arial";
 all.slice(p*N,(p+1)*N).forEach((r,i)=>{let x=1205;const y=100+i*48;r.forEach((v,j)=>{x-=W[j];g.strokeRect(x,y,W[j],48);g.fillText(String(v??""),x+W[j]/2,y+31,W[j]-10)})});
 if(p)pdf.addPage([1240,1754]);pdf.addImage(c.toDataURL("image/jpeg",.9),"JPEG",0,0,1240,1754)}pdf.save("custody.pdf")}
@@ -1469,7 +1469,7 @@ async podo(b){try{await deleteDoc(doc(db,"pos",b.dataset.id));hide();await pgDra
 async popdf(b){try{const co=b.dataset.co,c=coOf(co),mo=$(role==="sup"?"#supm":"#imo").value||ym(),price=+c.price||0;if(!price)return toast("أدخل سعر اليوم في بيانات الشركة أولاً");
 const{ws:w,a}=await coMonth(co,mo),nw=mo>=MO30,hr=mo<NEWMO?+c.hrs||11:hrsOf(c,mo),hp=price/hr,L=w.map(x=>{const k=calc(c,x,a[mo+"_"+x.id]||{},mo);return[x.name,k.poDays,k.poOt,k.poDays*price+k.poOt*hp]}).filter(x=>x[1]||x[2]),days=L.reduce((t,x)=>t+x[1],0),ots=L.reduce((t,x)=>t+x[2],0),sum=L.reduce((t,x)=>t+x[3],0),emp0=w.reduce((t,x)=>t+(calc(c,x,a[mo+"_"+x.id]||{},mo).blank||0),0);
 if(!days&&!ots)return toast("لا توجد أيام عمل في هذا الشهر");
-await lib("https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js","jspdf");
+await lib(PJS,"jspdf");
 const pdf=new window.jspdf.jsPDF({unit:"px",format:[1240,1754],hotfixes:["px_scaling"]}),P=35;
 for(let p=0;p*P<L.length;p++){const cv=document.createElement("canvas");cv.width=1240;cv.height=1754;const g=cv.getContext("2d");g.fillStyle="#fff";g.fillRect(0,0,1240,1754);g.fillStyle="#000";g.direction="rtl";g.textAlign="right";
 const line=(y,n,d,o,v)=>{g.fillText(n,1160,y);g.fillText(d,640,y);if(nw)g.fillText(o,480,y);g.fillText(v,280,y);g.fillRect(80,y+12,1080,1)};
