@@ -490,7 +490,7 @@ catch(e){$("#cs").textContent=T("camerr")+" ("+(e.name||e.message)+")"}})();
 camP=p.finally(()=>{camP=null});return camP}
 function stopCam(){stream&&stream.getTracks().forEach(t=>t.stop());stream=null;const v=$("#vid");if(v)v.srcObject=null}
 const key=()=>"d"+new Date().getDate(),docId=()=>ym()+"_"+wid(),tsd=v=>{const x=tms(v);return x===null?null:new Date(x)},HM=m=>Math.floor(m/60)+":"+pad(m%60);
-const spanH=mo=>mo<NEWMO?SHIFT_H:+hv(mo)+1;
+const spanH=mo=>mo<NEWMO?SHIFT_H:Math.min(+hv(mo),11)+1;/* a 12 hour day already holds the break */
 const earlyMin=(sf,mo,dk,out,h)=>{const[Y,M]=mo.split("-").map(Number);return Math.max(0,Math.round((new Date(Y,M-1,+dk,sf==="Night"?18:6).getTime()+(h||SHIFT_H)*36e5-out)/6e4))};
 /* ---------- offline punches: saved on the phone first, uploaded when the internet is back ---------- */
 const QK=()=>"q:"+(auth.currentUser?wid():""),BK=()=>"qb:"+(auth.currentUser?wid():""),RK=mo=>"rec:"+(auth.currentUser?wid():"")+":"+mo;
@@ -708,6 +708,8 @@ return Object.values(N).map(({x,m:on})=>({id:x.id,name:x.name,key:P,d:days.filte
 async function lateOf(v){const mo=v.slice(0,7),d=v.length>7?+v.slice(8):0,a=await month(mo),wc=(nd&&nd.wc)||{};return Object.keys(a).map(id=>({id,k:Object.keys(a[id]).filter(k=>/^l\d+$/.test(k)&&(!d||k==="l"+d))})).filter(x=>x.k.length&&(!ncoSel||(x.id.split("_")[2]||(nd&&nd.W&&nd.W[x.id.split("_")[1]]?homeAt(nd.W[x.id.split("_")[1]],mo):wc[x.id.split("_")[1]]))===ncoSel))}
 /* ---------- working hours, Fridays and overtime: these rules start with January 2027, older months keep the old sums ---------- */
 const NEWMO="2027-01",MO30="2026-12",/* from December 2026 every month is 30 days */hrsOf=(co,mo)=>mo<NEWMO?11:+(co&&co.hrs)||11;
+/* overtime hours on the invoice become days of 11 hours in every company: the break hour is not work */
+const OTDAY=11;
 /* one worker's month. c = company, x = worker, r = attendance record */
 function calc(c,x,r,mo){const[Y,M]=mo.split("-").map(Number),dm=new Date(Y,M,0).getDate(),nw=mo>=NEWMO,H=hrsOf(c,mo),wh=nw?+x.hrs||H:H,t=new Date(Date.now()+108e5),td=t.toISOString().slice(0,7),last=mo<td?dm:mo>td?0:t.getUTCDate();
 const val=k=>r["d"+k],on=k=>isNum(val(k))&&+val(k)>0,all=Array.from({length:dm},(_,i)=>i+1);
@@ -731,10 +733,10 @@ const p=wk.filter(on).length,f=all.find(k=>val(k)),jd=f||1;o.days0=d;o.pw=p;o.po
 o.days=tot(payF);
 if(c.wd==="month"&&!stop&&p)o.poDays=Math.max(p,30-(jd-1)-wk.filter(k=>k>=jd&&k<=last&&!on(k)).length);if(c.wd==="month"&&(x.sp||stop))o.poDays=tot(poF());return o}
 let po=0,pay=0;
-for(const k of all){if(!on(k))continue;let h=+val(k);const i=tms(r["i"+k]),o=tms(r["o"+k]);
-/* extra time is read from the punches only when nobody changed the number by hand */
-if(!fr(k)&&String(val(k))===String(H)&&i&&o){const st=Date.UTC(Y,M-1,k,x.shift==="Night"?18:6)-108e5,late=(o-st)/6e4-(H+1)*60,early=(st-i)/6e4;if(late>=55)h+=Math.floor((late+5)/60);if(early>=60)h+=Math.floor(early/60)}
-po+=fr(k)?h:Math.max(0,h-H);pay+=fr(k)?h:Math.max(0,h-wh)}
+for(const k of all){if(!on(k))continue;let h=+val(k),hp=h;const i=tms(r["i"+k]),o=tms(r["o"+k]);
+/* extra time is read from the punches only when nobody changed the number by hand. A company day of 12 hours holds the break: for the purchase order it is 11 hours of work and one of break */
+if(!fr(k)&&String(val(k))===String(H)&&i&&o){const st=Date.UTC(Y,M-1,k,x.shift==="Night"?18:6)-108e5,early=(st-i)/6e4,ex=n=>{const late=(o-st)/6e4-(n+1)*60;return(late>=55?Math.floor((late+5)/60):0)+(early>=60?Math.floor(early/60):0)};h+=ex(H);hp+=ex(Math.min(H,OTDAY))}
+po+=fr(k)?h:Math.max(0,hp-H);pay+=fr(k)?h:Math.max(0,h-wh)}
 const present=P.length;
 /* a number typed in the "over time" column replaces the automatic sum */
 const typed=r.ot!==undefined&&r.ot!==null&&r.ot!=="",poOt=typed?+r.ot||0:po,
@@ -754,8 +756,6 @@ for(const m of Object.keys(T).filter(z=>/^\d{4}-\d\d$/.test(z)&&z<mo).sort().rev
 function poFri(c,mo){if(!c||c.wd!=="month"||mo<MO30)return null;const[Y,M]=mo.split("-").map(Number),dm=new Date(Y,M,0).getDate(),t=new Date(Date.now()+108e5),td=t.toISOString().slice(0,7),last=mo<td?dm:mo>td?0:t.getUTCDate(),F=[];
 for(let k=1;k<=last;k++)if(new Date(Y,M-1,k).getDay()===5)F.push(empAt(c,mo,k));const n=empAt(c,mo,Math.max(1,last));if(n===undefined||F.some(v=>v===undefined))return null;
 return{n,cnt:F.length,fri:F.reduce((a,b)=>a+b,0),fix:last>=dm?(30-dm)*n:0,dm}}
-/* overtime hours on the invoice become days of 11 hours in every company: the break hour is not work */
-const OTDAY=11;
 const otShow=(d,x,r)=>d.mo<NEWMO?r.ot??0:calc(coOf(d.co),x,r,d.mo).poOt;
 
 /* ---------- sheet (looks and behaves like the Excel file) ---------- */
