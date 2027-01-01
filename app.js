@@ -36,8 +36,8 @@ const SJS="vendor/xlsx-0.20.3.min.js",PJS="vendor/jspdf-4.2.1.min.js",QJS="vendo
 const SRI={[EXJS]:"sha384-Pqp51FUN2/qzfxZxBCtF0stpc9ONI6MYZpVqmo8m20SoaQCzf+arZvACkLkirlPz"};
 
 /* ---------- live data: a list that the office pages use again and again is read once, and then only what changed comes down ----------
-The list stays open while it is in use and is dropped after 15 minutes without use, after the app was hidden for 10 minutes, and when the user signs out */
-const LV={},LVIDLE=9e5;
+The list stays open while it is in use and is dropped after an hour without use, after the app was hidden for an hour, and when the user signs out */
+const LV={},LVIDLE=36e5;
 function lvQ(k,q){let L=LV[k];if(!L){L=LV[k]={w:[]};const wake=(e)=>{const W=L.w;L.w=[];W.forEach(f=>f(e))};L.end=()=>{try{L.un&&L.un()}catch(e){}if(LV[k]===L)delete LV[k]};
 L.un=onSnapshot(q,{includeMetadataChanges:true},s=>{L.s=s;if(!s.metadata.fromCache)wake()},e=>{L.end();wake(e||new Error("live"))})}
 L.u=Date.now();if(L.s&&!L.s.metadata.fromCache)return Promise.resolve(L.s);
@@ -46,7 +46,7 @@ const lvc=(c,co)=>co===undefined?lvQ(c,collection(db,c)):lvQ(c+"|"+co,query(coll
 lvMo=(c,a,z)=>lvQ(c+"|"+a,query(collection(db,c),where(documentId(),">=",a),where(documentId(),"<",z))),
 lvEnd=()=>{for(const k in LV)LV[k].end()};
 setInterval(()=>{const n=Date.now();for(const k in LV)if(n-LV[k].u>LVIDLE)LV[k].end()},6e4);
-let hidAt=0;document.addEventListener("visibilitychange",()=>{if(document.hidden)hidAt=Date.now();else if(hidAt&&Date.now()-hidAt>6e5)lvEnd()});
+let hidAt=0;document.addEventListener("visibilitychange",()=>{if(document.hidden)hidAt=Date.now();else if(hidAt&&Date.now()-hidAt>36e5)lvEnd()});
 
 /* ---------- errors for the admin and IT: who, when, where. Kept on the phone until there is internet; the same error is one line a day with a count ---------- */
 const EQ="errq",EMAX=12;
@@ -490,6 +490,7 @@ if(role==="admin"||role==="it")await add(async()=>{const old=Date.now()-30*DAY;f
 const at=new Date(+x.at+108e5).toISOString().slice(0,16);L.push([at,"عطل عند "+x.name+" ("+x.id+"): "+eTxt(x.m),"",[(x.co?"الشركة: "+coOf(x.co).name+" · ":"")+(x.role==="worker"?"عامل":x.role==="sup"?"مشرف شركة":x.role==="admin"?"الأدمن":ROLES[x.role]||x.role),"المكان: "+x.pg,"عدد المرات اليوم: "+x.n,"الجهاز: "+x.d+" · "+x.v,"للمبرمج: "+x.m].join("\n"),d.id])}errSeen()});
 if(["admin","ceo","acc","mgr","hsv"].includes(role))await add(async()=>{for(const d of(await getDocs(collection(db,"hcust"))).docs){const x=d.data(),dt=x.t?new Date(tms(x.t)+108e5).toISOString().slice(0,10):"",w=x.item+" × "+x.qty;if(role==="hsv"){if(x.kind==="send")L.push([dt,"تم إرسال عهدة سكن: "+w,"home"]);else if(x.status)L.push([dt,"تم الرد على طلب عهدة السكن ("+w+"): "+(x.status==="done"?"تم":"انتظار"),"home"])}else if(x.kind==="req"&&x.status!=="done")L.push([dt,"طلب عهدة سكن من "+x.name+": "+w,"home"]);else if(x.kind==="send"&&role!=="acc"&&x.by!==my)L.push([dt,"تم إرسال عهدة إلى السكن: "+w+" · "+x.name,"home"])}});
 if(["admin","ceo","mgr"].includes(role))await add(async()=>{const c=await getDoc(doc(db,"housing","counts"));for(const x of(c.exists()&&c.data().log)||[])if(x.by!==my)L.push([new Date(tms(x.t)+108e5).toISOString().slice(0,10),(x.up?"تمت زيادة عهدة السكن: ":"تم وصول عهدة إلى السكن: ")+x.item+" × "+x.qty+" · "+x.name,"home"])});
+if(role==="admin"&&phMsg())L.push([todayIso(),phMsg()[0]+": "+phMsg()[1],"set"]);
 for(const c of COS)if(staff()&&canClose(c.id))for(const k of openWeeks(c))L.push([isoU(Date.parse(k)+7*DAY),"حان وقت إغلاق الأسبوع · "+c.name+": "+wkName(k),"home"]);
 L.sort((a,b)=>String(b[0]).localeCompare(String(a[0])));
 box.innerHTML='<h2>الإشعارات</h2>'+(L.map((n,i)=>'<button class="card rowb" data-i="'+i+'"><b>'+esc(n[1])+'</b><br><small>'+esc(n[0]).replace("T"," ")+'</small></button>').join("")||'<div class="card empty">لا توجد إشعارات</div>');
@@ -641,6 +642,17 @@ try{const d=await getDoc(doc(db,"bak","last"));if(d.exists())bkLast=Math.max(bkL
 const days=bkLast?Math.floor((Date.now()-bkLast)/864e5):-1,late=days<0||days>=7;$("#bkl").textContent=bkLast?"آخر نسخة: "+new Date(bkLast).toLocaleString(loc(),{dateStyle:"medium",timeStyle:"short"})+(late?" · مر عليها "+days+" يوم، خذ نسخة جديدة":""):"لم تؤخذ أي نسخة حتى الآن. خذ نسخة كل أسبوع واحفظها خارج هذا الجهاز";
 $("#bkl").style.color=late?"var(--rd)":"";const b=$("#sdb");b.hidden=!late;b.textContent="!"}
 addEventListener("beforeunload",e=>{if(bkBusy)e.preventDefault()});
+/* ---------- punch photos are kept for two months: in January December and January stay, and from the 10th on November and older are deleted.
+Only the admin's app does it, and only after a backup with photos was taken in that same month. Attendance and hours are never touched */
+const PHDAY=10,PHMAX=3000;let phSt=null;
+const phOld=(n)=>getDocs(query(collection(db,"proofs"),where(documentId(),"<",prevMo(new Date(Date.now()+108e5).toISOString().slice(0,7))+"_"),limit(n)));
+async function phInfo(){phSt=null;if(role!=="admin")return null;const t=new Date(Date.now()+108e5),q=await phOld(1);if(!q.size)return null;const b=await getDoc(doc(db,"bak","last")),ph=b.exists()?+b.data().ph||0:0;
+return phSt={mo:prevMo(prevMo(t.toISOString().slice(0,7))),day:t.getUTCDate(),due:t.getUTCDate()>=PHDAY,saved:ph>=Date.UTC(t.getUTCFullYear(),t.getUTCMonth(),1)-108e5}}
+const phMsg=()=>{const s=phSt;if(!s||s.saved)return null;const m=mname(s.mo),d=PHDAY+" "+mname(new Date(Date.now()+108e5).toISOString().slice(0,7));return s.due?["مسح صور بصمات "+m+" متوقف","خذ نسخة احتياطية مع الصور حتى يبدأ المسح"]:["صور بصمات "+m+" ستُمسح يوم "+d,"خذ نسخة احتياطية مع الصور قبلها واحفظها عندك"]};
+let phBusy=false;
+async function phRun(){if(role!=="admin"||phBusy)return;phBusy=true;try{const s=await phInfo();renderHome();if(!s||!s.due||!s.saved)return;const day=new Date(Date.now()+108e5).toISOString().slice(0,10),L=lsg("phdel",{});let n=L.d===day?L.n:0,k=0;
+while(n<PHMAX&&role==="admin"){const q=await phOld(100);if(!q.size)break;const b=writeBatch(db);q.docs.forEach(d=>b.delete(d.ref));await b.commit();n+=q.size;k+=q.size;lss("phdel",{d:day,n})}
+if(k)toast("تم مسح "+k+" صورة بصمة قديمة",5000);await phInfo();renderHome()}catch(e){elog(e,"مسح صور البصمات")}finally{phBusy=false}}
 
 /* ---------- settings ---------- */
 $("#wa").onclick=()=>SUPPORT_WA?window.open("https://wa.me/"+SUPPORT_WA,"_blank"):toast(T("nowa"));
@@ -1066,7 +1078,7 @@ $("#bkn").textContent="البيانات: "+(al-ph)+" سجل";$("#bkpn").textCont
 async bkgo(b){if(role!=="admin"||bkBusy)return;const p=$("#bk1").value,m=$("#bkm"),ph=$("#bkp").checked;if(p.length<10)return m.textContent="الباسورد قصير: 10 حروف على الأقل";if(p!==$("#bk2").value)return m.textContent="الباسورد غير متطابق في الخانتين";
 b.disabled=true;bkBusy=true;try{const B=await bkLoad(),r=await B.make(bkApi(B),cfg.projectId,p,ph,t=>{m.textContent=t});if(!r.N.workers||!r.N.att)throw new Error("empty");
 const n=new Date(),nm="AGC-backup-"+n.getFullYear()+"-"+pad(n.getMonth()+1)+"-"+pad(n.getDate())+"-"+pad(n.getHours())+pad(n.getMinutes())+".agc",u=URL.createObjectURL(r.blob),el=document.createElement("a");el.href=u;el.download=nm;document.body.appendChild(el);el.click();el.remove();setTimeout(()=>URL.revokeObjectURL(u),6e5);
-bkLast=Date.now();try{localStorage.setItem("bkLast",String(bkLast))}catch(e){}setDoc(doc(db,"bak","last"),{at:bkLast,n:r.tot}).catch(()=>{});bkInfo();
+bkLast=Date.now();try{localStorage.setItem("bkLast",String(bkLast))}catch(e){}setDoc(doc(db,"bak","last"),{at:bkLast,n:r.tot,...(ph&&!r.skip.includes("proofs")?{ph:bkLast}:{})},{merge:true}).then(()=>phRun()).catch(()=>{});bkInfo();
 show('<h2 style="margin-top:0">تم النسخ</h2><p><b dir="ltr">'+esc(nm)+'</b><br>'+r.tot+' سجل · '+(r.blob.size/1048576).toFixed(1)+' ميجا</p><p>انقل الملف من مجلد التنزيلات إلى Google Drive خاص بك وإلى فلاشة.</p>'+(r.skip.length?'<p class="lock">لم يُنسخ: '+esc(r.skip.map(c=>B.COLS.find(x=>x[0]===c)[1]).join("، "))+'</p>':"")+'<p class="lock">باسوردات الموظفين والعمال لا تدخل في النسخة، لأن Google لا يسمح بقراءتها.</p><button class="btn" data-a="hide">تم</button>')}
 catch(e){m.textContent=bkErr(e);b.disabled=false}finally{bkBusy=false}},
 bkrs(){if(role!=="admin")return;bkPlan=null;show('<h2 style="margin-top:0">استعادة النسخة الاحتياطية</h2><label>ملف النسخة (ينتهي بـ .agc)</label><input id="bkf" type="file"><label>باسورد الملف</label><input id="bk1" type="password" autocomplete="off"><p class="lock">هذه الخطوة تقارن فقط ولا تغيّر أي بيانات.</p><p id="bkm" class="lock" role="status"></p><div class="acts"><button class="btn" data-a="bkcmp">قارن بالبيانات الحالية</button><button class="btn g" data-a="hide">إلغاء</button></div>')},
@@ -1318,7 +1330,7 @@ const hcSpeed=()=>{let n=0,t0=0;const f=t=>{if(document.hidden)return;if(!t0)t0=
 function renderHome(){const hm=$("#hm");if(!hm)return;if(!renderHome.t){renderHome.t=1;setTimeout(hcSpeed,2500)}
 const C=[["co","c1","الشركات","الشيت وأمر الشراء والرواتب لكل شركة",role!=="hsv"],["hs","c4","السكن","عمال السكن وعهدة السكن",["admin","hr","hsv","ceo","acc","mgr","rep"].includes(role)],["em","c3","الموظفون","ملف كل موظف وإنجازاته ونوتاته",1],["mt","c2","الاجتماعات","طلب اجتماع وإشعارات الدعوات",1],["lw","c3","العمل المتأخر","المناديب: المكان والساعات وما تم",lwSee()],["mg","c4","المدير","صور الموظفين والشركات والسكن",["admin","ceo","mgr"].includes(role)],["ceo","c1","المدير العام","ملخص الشركات والنوتات والصور",role==="admin"||role==="it"||isGM(role)]];
 const O=COS.filter(c=>canClose(c.id)).map(c=>[c,openWeeks(c).length]).filter(x=>x[1]);
-hm.innerHTML=O.map(([c,n])=>'<button class="card rowb" data-a="wkgo" data-co="'+esc(c.id)+'"><b>حان وقت إغلاق الأسبوع · '+esc(c.name)+'</b><br><small>'+(n===1?wkName(openWeeks(c)[0]):n+' أسابيع لم تُغلق')+'</small></button>').join("")+'<div class="gr">'+C.filter(c=>c[4]).map((c,i)=>card("k-"+c[0],i,"hc",IC[c[0]]||IC.late,c[2],c[3],c[0]==="mt"?'<i class="bd" id="mtb" hidden></i>':"",'data-k="'+c[0]+'"')).join("")+'</div>'}
+const PM=phMsg();hm.innerHTML=(PM?'<button class="card rowb" data-a="bkmk"><b>'+esc(PM[0])+'</b><br><small>'+esc(PM[1])+'</small></button>':"")+O.map(([c,n])=>'<button class="card rowb" data-a="wkgo" data-co="'+esc(c.id)+'"><b>حان وقت إغلاق الأسبوع · '+esc(c.name)+'</b><br><small>'+(n===1?wkName(openWeeks(c)[0]):n+' أسابيع لم تُغلق')+'</small></button>').join("")+'<div class="gr">'+C.filter(c=>c[4]).map((c,i)=>card("k-"+c[0],i,"hc",IC[c[0]]||IC.late,c[2],c[3],c[0]==="mt"?'<i class="bd" id="mtb" hidden></i>':"",'data-k="'+c[0]+'"')).join("")+'</div>'}
 const coList=async()=>{const L=seeCos();return{t:"الشركات",h:'<div class="gr">'+L.map((c,i)=>card("k-co",i,"coopen",IC.co,esc(c.name),"المندوب: "+esc(repsOf(c.id)),"",'data-co="'+esc(c.id)+'"')).join("")+'</div>'+(L.length?"":'<div class="card empty">لا توجد شركات</div>')+((role==="admin"||role==="it")?'<button class="btn" data-a="coadd">+ إضافة شركة</button>':"")}};
 const BOX=[["sheet","الشيت","حضور الشهر نسخة الإكسل"],["po","أمر الشراء","الفواتير ومراحلها"],["pay","الرواتب","الأيام والأسعار والصافي"],["close","إغلاق الأسبوع","كل سبت 10 صباحاً: يكتب A للخانات الفارغة"],["reg","تسجيل عامل جديد","الاسم والـ ID والصورة"],["abs","الغيابات","من غاب أكثر من يومين"],["late","تأخير العمال","دقائق التأخير هذا الشهر"]];
 const coPage=co=>async()=>{const c=coOf(co),L=BOX.filter(b=>{const p=perm(co,b[0]);return p&&!((b[0]==="close"||b[0]==="reg")&&p!=="edit")});
@@ -1542,7 +1554,7 @@ async function officeBoot(){if(role==="admin"){/* two old clean-ups that read ev
 renderHome();drawPrc();
 $("#sgi").hidden=!(role==="admin"||role==="it"||role==="rep");$("#sgo").hidden=false;
 const sc=$("#nco"),L=seeCos();sc.hidden=L.length<2;sc.innerHTML='<option value="">كل الشركات</option>'+L.map(c=>'<option value="'+esc(c.id)+'">'+esc(c.name)+'</option>').join("");
-if($("#notes").classList.contains("on"))loadNotes();else issLoad().then(L=>badge(L)).catch(()=>{});refreshBadges();if(role==="admin")checkPrev()}
+if($("#notes").classList.contains("on"))loadNotes();else issLoad().then(L=>badge(L)).catch(()=>{});refreshBadges();if(role==="admin"){checkPrev();phRun()}}
 /* ---------- month invoice: opens on screen, every cell can be changed, and the PDF is made only on request ---------- */
 let inv=null;
 const r2=n=>Math.round((+n||0)*100+1e-6)/100,ivH=k=>{const e=$('#iv [data-h="'+k+'"]');return e?e.value.trim():""},
