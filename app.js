@@ -414,7 +414,7 @@ if(!isA){try{const l=await net(()=>getDoc(doc(db,"logins",idOf(u.email))),6000);
 $("#tpd").hidden=true;$("#lgf").hidden=false;$("#fgd").hidden=true;
 if(gone){await signOut(auth);$("#lm").textContent=T("rem");return}
 role=isA?"admin":em?em.role:m&&m.kind==="sup"?"sup":"worker";emp=role==="sup"?{companies:[m.company||"apyat"]}:em;isAdmin=isA||role==="it";me=em||m;isMgr=false;
-document.body.classList.toggle("w",!staff());document.body.classList.toggle("nc",role==="admin"||isGM(role));document.body.classList.toggle("rp",role==="rep");document.body.classList.toggle("hv",role==="hsv");document.body.classList.remove("m");
+document.body.classList.toggle("w",!staff());document.documentElement.toggleAttribute("data-bar",role!=="worker");document.body.classList.toggle("nc",role==="admin"||isGM(role));document.body.classList.toggle("rp",role==="rep");document.body.classList.toggle("hv",role==="hsv");document.body.classList.remove("m");
 $("#login").hidden=true;$("#app").hidden=false;$("#nv").hidden=false;
 $("#who").textContent=whoTxt();
 document.body.classList.toggle("sp",role==="sup");issBadge();if(role!=="worker"&&role!=="sup")loadMsgs().catch(()=>{});if(role==="sup"){document.body.classList.add("w");supBoot();pnBoot();return}
@@ -1406,7 +1406,7 @@ $("#pq").oninput=drawMsgs;$$("#pseg [data-ps]").forEach(b=>b.onclick=()=>{pseg=b
 /* ---------- supervisor: read and export, own company only ---------- */
 async function supBoot(){curCo=mineCos()[0];$("#supm").value=ym();go("sup");try{const c=await getDoc(doc(db,"companies",curCo));COS=[{name:curCo,sheet:curCo,...c.data(),id:curCo}]}catch(e){}supShow("sheet")}
 let supV="sheet";
-async function supShow(v){supV=v;const box=$("#supb"),mo=$("#supm").value||ym(),card=t=>'<div class="card">'+t+'</div>';box.innerHTML="...";
+async function supShow(v){supV=v;$$("#supt button").forEach(b=>b.classList.toggle("on",b.dataset.v===v));const box=$("#supb"),mo=$("#supm").value||ym(),card=t=>'<div class="card">'+t+'</div>';box.innerHTML="...";
 try{let h="";
 if(v==="sheet"){const d=await buildSheet(mo);h='<button class="btn g" data-a="svx">تصدير Excel</button><div style="direction:ltr;overflow:auto">'+gridHtml(d)+'</div>'}
 else if(v==="po"){const L=(await q1("pos","co",curCo)).docs.map(x=>({id:x.id,...x.data()})).sort((a,b)=>tsec(b)-tsec(a));poL[curCo]=L;h='<button class="btn" data-a="poedit" data-co="'+esc(curCo)+'">+ أمر شراء</button> <button class="btn g" data-a="popdf" data-co="'+esc(curCo)+'">فاتورة الشهر</button>'+await pofHtml(curCo)+L.map(x=>card("<b>"+esc(x.no||"—")+"</b> · "+esc(x.date||"")+"<br>"+esc(x.desc||"")+"<br><b>"+money(x.amount)+'</b><span class="chip" style="background:'+STG[x.stage||"office"][1]+'">'+STG[x.stage||"office"][0]+'</span><div class="pa">'+Object.keys(STG).filter(k=>k!==(x.stage||"office")).map(k=>'<button class="btn g" data-a="postage" data-id="'+esc(x.id)+'" data-v="'+k+'">'+STG[k][0]+'</button>').join("")+'<button class="ib" data-a="poedit" data-id="'+esc(x.id)+'" data-co="'+esc(curCo)+'" aria-label="تعديل">'+ICO.e+'</button></div>')).join("")}
