@@ -668,7 +668,11 @@ for(const x of L){if(x.kind==="sup"||ids.has(x.id))continue;const rec=R.a[mo+"_"
 if(w){if(rec&&phoned(rec)&&!(ro.own&&w[x.id]===0))ids.add(x.id);continue}
 const born=x.created>1e12?isoU(x.created+108e5).slice(0,7):"";if(rec||(homeAt(x,mo)===co&&(!x.from||mo>=x.from)&&(!born||mo>=born)))ids.add(x.id)}
 const ws=[...ids].map((id,i)=>{const e=(w&&w[id])||{},x=W[id]||{},o={...x};for(const f of RF)if(e.in)delete o[f];Object.assign(o,e);o.id=id;o.name=o.name||x.name||id;if(R.el[id]||(ro&&ro.own&&e.mv)||(role==="sup"&&Object.keys(x.pl||{}).length))o.mv=1;else delete o.mv;delete o.sp;if(R.el[id])o.sp=R.el[id];else if(role==="sup"&&o.mv)o.sp=[];o.no=e.o??(x.created||i);return o}).sort((p,q)=>p.no-q.no);
-return{ws,W,raw,own:!!(ro&&ro.own),a:R.a,key:R.key,co,mo}}
+return{ws,W,raw,own:!!(ro&&ro.own),a:friReal(R.a,co,mo),key:R.key,co,mo}}
+/* a Friday punched from the phone shows the hours really spent, in whole or half hours (the minutes are dropped, 5 minutes of grace). "?" until he punches out. A number the office typed stays as typed */
+function friHours(i,o){return Math.min(24,Math.max(0,Math.floor(((o-i)/6e4+5)/30)/2))}
+function friReal(A,co,mo){if(mo<NEWMO)return A;const[Y,M]=mo.split("-").map(Number),H=String(hrsOf(coOf(co),mo)),F=[];for(let k=1;k<=new Date(Y,M,0).getDate();k++)if(new Date(Y,M-1,k).getDay()===5)F.push(k);
+const B={};for(const id in A){let r=A[id];for(const k of F){const i=tms(r["i"+k]),o=tms(r["o"+k]);if(!i||String(r["d"+k])!==H)continue;if(r===A[id])r={...r};r["d"+k]=o?String(friHours(i,o)):"?"}B[id]=r}return B}
 const rosOf=ws=>Object.fromEntries(ws.map((x,i)=>{const e={in:1,o:i};for(const f of RF)if(x[f]!==undefined&&x[f]!==null)e[f]=x[f];return[x.id,e]}));
 /* gives the month its own list, so that changes in another month cannot reach it */
 async function rosOwn(co,mo,M){const d=M||await coMonth(co,mo);if(!d.own){await setDoc(rosRef(co,mo),{w:rosOf(d.ws.filter(x=>!x.gone)),t:serverTimestamp()});d.own=true}return d}
@@ -729,7 +733,7 @@ if(c.wd==="month"&&!stop&&p)o.poDays=Math.max(p,30-(jd-1)-wk.filter(k=>k>=jd&&k<
 let po=0,pay=0;
 for(const k of all){if(!on(k))continue;let h=+val(k);const i=tms(r["i"+k]),o=tms(r["o"+k]);
 /* extra time is read from the punches only when nobody changed the number by hand */
-if(String(val(k))===String(H)&&i&&o){const st=Date.UTC(Y,M-1,k,x.shift==="Night"?18:6)-108e5,late=(o-st)/6e4-(H+1)*60,early=(st-i)/6e4;if(late>=55)h+=Math.floor((late+5)/60);if(early>=60)h+=Math.floor(early/60)}
+if(!fr(k)&&String(val(k))===String(H)&&i&&o){const st=Date.UTC(Y,M-1,k,x.shift==="Night"?18:6)-108e5,late=(o-st)/6e4-(H+1)*60,early=(st-i)/6e4;if(late>=55)h+=Math.floor((late+5)/60);if(early>=60)h+=Math.floor(early/60)}
 po+=fr(k)?h:Math.max(0,h-H);pay+=fr(k)?h:Math.max(0,h-wh)}
 const present=P.length;
 /* a number typed in the "over time" column replaces the automatic sum */
