@@ -543,7 +543,7 @@ if(["admin","ceo","acc","mgr","hsv"].includes(role))await add(async()=>{for(cons
 if(["admin","ceo","mgr"].includes(role))await add(async()=>{const c=await getDoc(doc(db,"housing","counts"));for(const x of(c.exists()&&c.data().log)||[])if(x.by!==my)L.push([new Date(tms(x.t)+108e5).toISOString().slice(0,10),(x.up?"تمت زيادة عهدة السكن: ":"تم وصول عهدة إلى السكن: ")+x.item+" × "+x.qty+" · "+x.name,"home"])});
 for(const x of alIq)L.push([todayIso(),iqTxt(x),"home"]);for(const x of alInv)L.push([isoU(Date.parse(x.due)+(1+2*invSlot(x))*DAY),"تابع السداد مع شركة "+coOf(x.co).name+": فاتورة "+(x.no||"")+" متأخرة "+(-daysLeft(x.due))+" يوم · الباقي "+money(invLeft(x)),"home"]);alSeen();
 if(role==="admin"&&phMsg())L.push([todayIso(),phMsg()[0]+": "+phMsg()[1],"set"]);
-for(const c of COS)if(staff()&&canClose(c.id))for(const k of openWeeks(c))L.push([isoU(k.c),"حان وقت إغلاق الأسبوع · "+c.name+": "+wkName(k),"wk"]);
+if(staff())await add(wkChk);if(staff())for(const[c,W]of wkDue())for(const k of W)L.push([isoU(k.c),"حان وقت إغلاق الأسبوع · "+c.name+": "+wkName(k),"wk"]);
 L.sort((a,b)=>String(b[0]).localeCompare(String(a[0])));
 box.innerHTML='<h2>الإشعارات</h2>'+(L.map((n,i)=>'<button class="card rowb" data-i="'+i+'"><b>'+esc(n[1])+'</b><br><small>'+esc(n[0]).replace("T"," ")+'</small></button>').join("")||'<div class="card empty">لا توجد إشعارات</div>');
 box.querySelectorAll("[data-i]").forEach(b=>b.onclick=()=>{const n=L[+b.dataset.i];if(n[3]){const p=document.createElement("p");p.style.whiteSpace="pre-line";p.textContent=n[3];b.append(p);b.onclick=null;if(n[4]){const x=document.createElement("span");x.className="btn g";x.textContent="تم الحل، احذفه";x.onclick=async()=>{try{await deleteDoc(doc(db,"errs",n[4]));b.remove()}catch(e){toast(fail(e))}};b.append(x)}}else n[2]==="wk"?goWk():go(n[2])})}
@@ -1319,7 +1319,11 @@ document.addEventListener("click",e=>{const b=e.target.closest("[data-a]");if(b&
 
 /* ---------- notes tab ---------- */
 /* weekly closing: its own tab in the notes, before the late uploads */
-const wkDue=()=>COS.filter(c=>canClose(c.id)).map(c=>[c,openWeeks(c)]).filter(x=>x[1].length);
+/* a company whose sheet of that month has no workers is not reminded: one or two small reads for each company, not the whole sheet */
+const wkFull={};
+async function wkHas(co,m){const r=await rosList(co,m);if(r&&Object.values(r.w).some(Boolean))return true;return(await getDocs(query(collection(db,"workers"),where("company","==",co),limit(3)))).docs.some(d=>{const x=d.data();return x.kind!=="sup"&&!outOf(x,m)})}
+async function wkChk(){await Promise.all(COS.filter(c=>canClose(c.id)).flatMap(c=>openWeeks(c).map(k=>c.id+"/"+k.k.slice(0,7))).filter((z,i,a)=>!wkFull[z]&&a.indexOf(z)===i).map(async z=>{wkFull[z]=await wkHas(...z.split("/")).catch(()=>true)}));wkTab()}
+const wkDue=()=>COS.filter(c=>canClose(c.id)).map(c=>[c,openWeeks(c).filter(k=>wkFull[c.id+"/"+k.k.slice(0,7)])]).filter(x=>x[1].length);
 function wkTab(){const b=$("#sgw"),n=wkDue().length;b.hidden=!COS.some(c=>canClose(c.id));b.textContent="إغلاق الأسبوع"+(n?" ("+n+")":"");if(seg==="wk"&&$("#notes").classList.contains("on"))drawNotes()}
 function wkDraw(box,q){const S=ncoSel?COS.filter(c=>c.id===ncoSel):COS,L=wkDue().filter(([c])=>S.includes(c)&&(!q||String(c.name).toLowerCase().includes(q)));
 box.innerHTML=L.length?L.map(([c,w])=>'<button class="card rowb" data-a="wkgo" data-co="'+esc(c.id)+'"><b>حان وقت إغلاق الأسبوع · '+esc(c.name)+'</b><br><small>'+(w.length===1?wkName(w[0]):w.length+' فترات لم تُغلق')+'</small></button>').join(""):'<div class="card empty">لا يوجد أسبوع ينتظر الإغلاق</div>'}
@@ -1327,7 +1331,7 @@ function goWk(){seg="wk";$$("#notes>.seg button").forEach(x=>x.classList.toggle(
 let seg="late",nd=null,ncoSel="",offF="";
 const tsec=x=>(x.t&&x.t.seconds)||0;
 const fm=m=>m>=60?Math.floor(m/60)+" "+T("hr")+(m%60?" "+(lang==="ar"?"و ":"")+m%60+" "+T("pmin"):""):m+" "+T("pmin");
-async function loadNotes(){const box=$("#nl");if(seg==="wk")drawNotes();else box.innerHTML='<p class="sub">'+T("ld")+'</p>';
+async function loadNotes(){const box=$("#nl");wkChk().catch(()=>{});if(seg==="wk")drawNotes();else box.innerHTML='<p class="sub">'+T("ld")+'</p>';
 try{nd=await ndLoad();badge();drawNotes()}catch(e){box.innerHTML='<p class="msg">'+esc(fail(e))+'</p>'}}
 function badge(L){let seen=0;try{seen=+localStorage.getItem("seen")||0}catch(e){}const n=(L||nd.iss).filter(x=>tsec(x)>seen).length;$("#nb").hidden=!n;$("#nb").textContent=n}
 function markSeen(){const m=Math.max(0,...nd.iss.map(tsec));try{localStorage.setItem("seen",String(m))}catch(e){}badge()}
@@ -1645,7 +1649,7 @@ const errSeen=()=>{lss("errseen",Date.now());$("#erb").hidden=true};
 async function refreshBadges(){(Date.now()-alAt>6e5?alLoad():Promise.resolve()).catch(()=>{}).then(errBadge);try{await Promise.all([loadMsgs(),role==="admin"||role==="it"||isGM(role)||true?loadMts():0]);mtBadge()}catch(e){}}
 async function moveSalaries(){const w=await lvc("workers");for(const x of w.docs){const d=x.data();if(d.salary===undefined)continue;const b=writeBatch(db);b.set(doc(db,"wsal",x.id),{salary:+d.salary||0,co:wco(d)});b.set(x.ref,{salary:deleteField()},{merge:true});await b.commit()}}
 async function officeBoot(){if(role==="admin"){/* two old clean-ups that read every record: once on each device is enough */const one=(k,f)=>{if(!lsg(k,0))f().then(()=>lss(k,1)).catch(e=>toast(fail(e)))};one("mvsal",moveSalaries);one("mvpho",movePhotos)}try{await loadOrg()}catch(e){}
-renderHome();drawPrc();
+renderHome();drawPrc();wkChk().catch(()=>{});
 $("#sgi").hidden=!(role==="admin"||role==="it"||role==="rep");$("#sgo").hidden=false;
 const sc=$("#nco"),L=seeCos();sc.hidden=L.length<2;sc.innerHTML='<option value="">كل الشركات</option>'+L.map(c=>'<option value="'+esc(c.id)+'">'+esc(c.name)+'</option>').join("");
 if($("#notes").classList.contains("on"))loadNotes();else issLoad().then(L=>badge(L)).catch(()=>{});refreshBadges();if(role==="admin"){checkPrev();phRun()}setTimeout(hisSend,5000)}
