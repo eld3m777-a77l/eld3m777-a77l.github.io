@@ -1,5 +1,8 @@
 import{initializeApp,getAuth,onAuthStateChanged,signInWithEmailAndPassword,createUserWithEmailAndPassword,signOut,updatePassword,getFirestore,doc,getDoc,setDoc as setDoc0,getDocs,collection,query,where,documentId,writeBatch as writeBatch0,deleteDoc as deleteDoc0,serverTimestamp,addDoc as addDoc0,deleteField,Timestamp,onSnapshot,limit}from"./vendor/firebase-10.14.1.js";
-const VER="agc-v57";/* the same text stands in sw.js and index.html */
+const VER="agc-v58";/* the same text stands in sw.js and index.html */
+/* a phone in the middle of an update can get the new app.js with the old page: load both again instead of stopping half way */
+{const h=(document.querySelector("meta[name=ver]")||{}).content;let n=0;try{n=+sessionStorage.getItem("mixv")||0;if(h===VER)sessionStorage.removeItem("mixv")}catch(e){n=9}
+if(h!==VER&&n<3&&navigator.onLine!==false){sessionStorage.setItem("mixv",n+1);location.reload();throw new Error("mixed version")}}
 if(window.top!==window.self){document.documentElement.textContent="";throw new Error("framed")}
 const cfg={apiKey:"AIzaSyDFtNddi41dTONZEGkQ3vay_Cw99L0C9Cw",authDomain:"attendance-3130a.firebaseapp.com",projectId:"attendance-3130a",storageBucket:"attendance-3130a.firebasestorage.app",messagingSenderId:"891129022782",appId:"1:891129022782:web:3adafee5113e99adc7046f"};
 const ADMIN="qOKkgoPUvUhTW9oFGPTWpfWGj7B2",LAT=26.243417,LNG=49.994978,RADIUS=2000,SHIFT_H=12,EARLY_TOL=10,OFFMIN=30;
@@ -364,6 +367,7 @@ offl:["لا يوجد إنترنت: يمكنك البصم وستُرفع بصمت
 synced:["تم رفع البصمات المحفوظة ✓", "Saved punches uploaded ✓", "محفوظ شدہ اندراجات اپلوڈ ہو گئے ✓", "সংরক্ষিত হাজিরা আপলোড হয়েছে ✓", "सहेजी गई हाज़िरी अपलोड हो गई ✓", "सुरक्षित गरिएका हाजिरी अपलोड भए ✓", "Сохранённые отметки загружены ✓"],
 badn:["تعذر رفع {n} بصمة (انتهت مهلة 48 ساعة أو رُفضت). راجع الإدارة. اضغط هنا للإخفاء", "{n} punch(es) could not be uploaded (48-hour limit passed or rejected). Contact management. Tap to dismiss", "{n} اندراج اپلوڈ نہ ہو سکا (48 گھنٹے کی مہلت ختم یا مسترد)۔ انتظامیہ سے رابطہ کریں۔ ہٹانے کے لیے دبائیں", "{n}টি হাজিরা আপলোড করা যায়নি (৪৮ ঘণ্টার সময় শেষ বা প্রত্যাখ্যাত)। ম্যানেজমেন্টের সাথে যোগাযোগ করুন। সরাতে চাপুন", "{n} हाज़िरी अपलोड नहीं हो सकी (48 घंटे की सीमा खत्म या अस्वीकृत)। प्रबंधन से संपर्क करें। हटाने के लिए दबाएं", "{n} हाजिरी अपलोड हुन सकेन (४८ घण्टाको सीमा सकियो वा अस्वीकृत)। व्यवस्थापनसँग सम्पर्क गर्नुहोस्। हटाउन थिच्नुहोस्", "Не удалось загрузить отметок: {n} (прошло 48 часов или отклонено). Обратитесь к администрации. Нажмите, чтобы скрыть"],
 qfull:["مساحة التخزين على الجهاز ممتلئة، تعذر حفظ البصمة", "Phone storage is full, the punch could not be saved", "فون کی اسٹوریج بھر گئی ہے، اندراج محفوظ نہ ہو سکا", "ফোনের স্টোরেজ ভরে গেছে, হাজিরা সংরক্ষণ করা যায়নি", "फ़ोन की स्टोरेज भर गई है, हाज़िरी सहेजी नहीं जा सकी", "फोनको भण्डारण भरिएको छ, हाजिरी सुरक्षित गर्न सकिएन", "Память телефона заполнена, отметку не удалось сохранить"],
+clk:["ساعة هذا الهاتف غير صحيحة. افتح إعدادات الهاتف ← التاريخ والوقت، وشغّل الوقت التلقائي", "This phone's clock is wrong. Open phone Settings → Date and time, and turn on automatic time", "اس فون کی گھڑی غلط ہے۔ فون کی سیٹنگز ← تاریخ اور وقت کھولیں اور خودکار وقت آن کریں", "এই ফোনের ঘড়ি ভুল। ফোনের সেটিংস → তারিখ ও সময় খুলে স্বয়ংক্রিয় সময় চালু করুন", "इस फ़ोन की घड़ी ग़लत है। फ़ोन की सेटिंग → तारीख और समय खोलकर ऑटोमैटिक समय चालू करें", "यो फोनको घडी गलत छ। फोनको सेटिङ → मिति र समय खोलेर स्वचालित समय खोल्नुहोस्", "Часы телефона неверны. Откройте Настройки → Дата и время и включите автоматическое время"],
 ffile:["ملفات بصمة الوجه لم تنزل على هذا الهاتف بعد. اتصل بالإنترنت وافتح التطبيق دقيقة، ثم أعد البصمة", "The face files are not on this phone yet. Connect to the internet, keep the app open for a minute, then punch again", "چہرے کی فائلیں ابھی اس فون پر نہیں آئیں۔ انٹرنیٹ سے جڑیں، ایک منٹ ایپ کھلی رکھیں، پھر دوبارہ حاضری لگائیں", "মুখ চেনার ফাইল এখনো এই ফোনে আসেনি। ইন্টারনেটে যুক্ত হয়ে এক মিনিট অ্যাপ খোলা রাখুন, তারপর আবার হাজিরা দিন", "चेहरे की फ़ाइलें अभी इस फ़ोन पर नहीं आईं। इंटरनेट से जुड़ें, एक मिनट ऐप खुला रखें, फिर दोबारा हाज़िरी लगाएँ", "अनुहारका फाइल अझै यो फोनमा आएका छैनन्। इन्टरनेट जोडेर एक मिनेट एप खुला राख्नुहोस्, अनि फेरि हाजिरी लगाउनुहोस्", "Файлы распознавания лица ещё не загружены на этот телефон. Подключитесь к интернету, подождите минуту в приложении и отметьтесь снова"],
 fget:["جارٍ تنزيل ملفات بصمة الوجه، لا تغلق التطبيق", "Downloading the face files, keep the app open", "چہرے کی فائلیں آ رہی ہیں، ایپ بند نہ کریں", "মুখ চেনার ফাইল নামছে, অ্যাপ বন্ধ করবেন না", "चेहरे की फ़ाइलें डाउनलोड हो रही हैं, ऐप बंद न करें", "अनुहारका फाइल डाउनलोड हुँदैछ, एप बन्द नगर्नुहोस्", "Загружаются файлы распознавания лица, не закрывайте приложение"],
 nnet:["لا يوجد إنترنت أو الشبكة ضعيفة. تأكد من الإنترنت ثم أعد المحاولة", "No internet or a weak network. Check the connection and try again", "انٹرنیٹ نہیں ہے یا نیٹ ورک کمزور ہے۔ انٹرنیٹ چیک کر کے دوبارہ کوشش کریں", "ইন্টারনেট নেই বা নেটওয়ার্ক দুর্বল। সংযোগ দেখে আবার চেষ্টা করুন", "इंटरनेट नहीं है या नेटवर्क कमज़ोर है। कनेक्शन देखकर फिर कोशिश करें", "इन्टरनेट छैन वा नेटवर्क कमजोर छ। जडान हेरेर फेरि प्रयास गर्नुहोस्", "Нет интернета или слабая сеть. Проверьте соединение и повторите"],
@@ -496,7 +500,7 @@ document.body.classList.toggle("w",!staff());document.documentElement.toggleAttr
 $("#login").hidden=true;$("#app").hidden=false;$("#nv").hidden=false;
 $("#who").textContent=whoTxt();
 document.body.classList.toggle("sp",role==="sup");issBadge();if(role!=="worker"&&role!=="sup")loadMsgs().catch(()=>{});if(role==="sup"){document.body.classList.add("w");supBoot();pnBoot();return}
-go(staff()?"home":"cam");pnBoot();setTimeout(faceKeep,300);setTimeout(eflush,4000);if(staff())officeBoot();else{pendUI();flush(true)}}
+go(staff()?"home":"cam");pnBoot();setTimeout(faceKeep,300);if(role==="worker")clockChk().then(()=>ckOff&&status());setTimeout(eflush,4000);if(staff())officeBoot();else{pendUI();flush(true)}}
 
 /* ---------- tabs ---------- */
 async function cuPdf(rows){await lib(PJS,"jspdf");const pdf=new window.jspdf.jsPDF({unit:"px",format:[1240,1754],hotfixes:["px_scaling"]}),all=[["الاسم","ID","النوع","الكمية","التاريخ","ملاحظة"],...rows],W=[260,170,130,110,160,340],N=32;
@@ -567,7 +571,7 @@ const hasTorch=t=>{try{return!!(t&&t.readyState==="live"&&t.getCapabilities&&t.g
 /* some phones know their light only a moment after the camera opened */
 function torchBtn(st,b,live){if(!b)return;b.setAttribute("aria-pressed","false");const f=()=>{if(live())b.hidden=!hasTorch(st.getVideoTracks()[0])};b.hidden=true;f();setTimeout(f,700)}
 async function torch(st,b){const t=st&&st.getVideoTracks()[0];if(!hasTorch(t)||b.disabled)return;const on=b.getAttribute("aria-pressed")!=="true";b.disabled=true;try{await t.applyConstraints({advanced:[{torch:on}]});b.setAttribute("aria-pressed",String(on))}catch(e){elog(e,"الفلاش")}finally{b.disabled=false}}
-$("#ctf").onclick=()=>torch(stream,$("#ctf"));
+if($("#ctf"))$("#ctf").onclick=()=>torch(stream,$("#ctf"));
 $("#csw").onclick=async()=>{if(camP||lv)return;swapSide();stopCam();await startCam()};
 function startCam(){load().catch(()=>{});if(camP)return camP;
 const p=(async()=>{try{if(stream&&stream.active&&$("#vid").srcObject===stream)return;stopCam();
@@ -589,6 +593,14 @@ const qget=()=>lsg(QK(),[]),qset=a=>lss(QK(),a);
 const myRec=mo=>mo+"_"+wid()+(me&&me.pm&&me.pm[mo]?"_"+me.pm[mo]:"");
 const hv=mo=>mo<NEWMO?"11":String(+(lsg("site_"+((me&&me.company)||"apyat"),null)||{}).hrs||11);
 function slim(d){const o={};for(const k in d){if(/^[dlv]\d+$/.test(k))o[k]=d[k];else if(/^[io]\d+$/.test(k)){const x=tms(d[k]);if(x!==null)o[k]=x}}return o}
+/* some phones have a wrong clock (12 hours behind, for example). The true time comes from the server just before a punch; without internet the phone's time is used and corrected when the punch is uploaded */
+let ckOff=0;const NOW=()=>new Date(Date.now()+ckOff);
+async function clockChk(){const u=auth.currentUser;if(!u||!u.getIdTokenResult||navigator.onLine===false)return;
+try{const a=Date.now(),r=await net(()=>u.getIdTokenResult(true),5000),o=Date.parse(r.issuedAtTime)-(a+Date.now())/2;if(!isFinite(o))return;const was=ckOff;ckOff=Math.abs(o)>18e4?Math.round(o):0;if(ckOff&&!was)elog("ساعة الهاتف غير صحيحة: الفرق "+Math.round(ckOff/6e4)+" دقيقة");pendUI()}catch(e){}}
+const lateMin=n=>Math.max(0,n.getHours()*60+n.getMinutes()-((me&&me.shift)==="Night"?18:6)*60);
+function ckFix(){if(!ckOff)return;const q=qget(),M={};let c=0;for(const p of q){if(p.off)continue;const o=p.mo+"/"+p.k;p.ts+=ckOff;p.off=ckOff;c++;
+if(p.mode==="in"){const n=new Date(p.ts),m0=p.mo;p.mo=ym(n);p.k=String(n.getDate());if(p.mo!==m0)p.h=hv(p.mo);const l=lateMin(n);if(l>0)p.late=l;else delete p.late;M[o]=[p.mo,p.k]}else if(M[o])[p.mo,p.k]=M[o]}
+if(c)qset(q)}
 /* month record of this worker: server copy when reachable (and cached), otherwise the cached copy; pending punches are laid on top */
 async function getRec(mo){let d;
 try{const s=await net(()=>getDoc(doc(db,"att",myRec(mo))),6000);d=s.exists()?s.data():{};lss(RK(mo),slim(d))}
@@ -605,7 +617,8 @@ await net(()=>wb.commit(),20000)}
 async function landed(p){const s=await net(()=>getDoc(doc(db,"att",myRec(p.mo))),8000);return s.exists()&&tms(s.data()[(p.mode==="in"?"i":"o")+p.k])===p.ts}
 let flushing=false;
 async function flush(quiet){const out={sent:0,bad:[]};if(flushing||isAdmin||!auth.currentUser)return out;flushing=true;
-try{for(;;){const p=qget()[0];if(!p)break;let ok=false;
+try{if(qget().some(p=>!p.off)){await clockChk();ckFix()}
+for(;;){const p=qget()[0];if(!p)break;let ok=false;
 try{await sendPunch(p);ok=true}
 catch(e){if(isNetErr(e))break;
 try{ok=await landed(p)}catch(e2){break}
@@ -615,13 +628,13 @@ finally{flushing=false}
 pendUI();if(quiet){if(out.sent)toast(T("synced"));if(out.bad.length)toast(TF("badn",{n:out.bad.length}),6000)}
 return out}
 function pendUI(){const el=$("#qs");if(!el)return;if(isAdmin||!auth.currentUser){el.textContent="";return}
-const n=qget().length,b=lsg(BK(),[]).length;el.textContent=b?TF("badn",{n:b}):n?TF("pend",{n}):(faceOk===false&&!faceIn?T(navigator.onLine===false?"ffile":"fget"):navigator.onLine===false?T("offl"):"")}
+const n=qget().length,b=lsg(BK(),[]).length;el.textContent=b?TF("badn",{n:b}):n?TF("pend",{n}):ckOff?T("clk"):(faceOk===false&&!faceIn?T(navigator.onLine===false?"ffile":"fget"):navigator.onLine===false?T("offl"):"")}
 $("#qs").onclick=()=>{if(auth.currentUser&&lsg(BK(),[]).length){lss(BK(),[]);pendUI()}};
 window.addEventListener("online",()=>{pendUI();flush(true);faceKeep()});window.addEventListener("offline",pendUI);
 document.addEventListener("visibilitychange",()=>{if(document.hidden)geoOff();else if($("#cam").classList.contains("on"))geoOn();if(!document.hidden){pendUI();flush(true)}});
 setInterval(()=>{if(auth.currentUser&&!isAdmin&&qget().length)flush(true)},45000);
 /* decides whether the next punch is a check-in or a check-out; a night worker leaves the morning after the check-in day */
-async function plan(){const n=new Date(),tk=String(n.getDate()),mo=ym(n),dt=await getRec(mo),r=doc(db,"att",myRec(mo)),dv=dt["d"+tk];
+async function plan(){const n=NOW(),tk=String(n.getDate()),mo=ym(n),dt=await getRec(mo),r=doc(db,"att",myRec(mo)),dv=dt["d"+tk];
 if(dv&&dv!=="A"){if(dt["o"+tk])return{mode:"done"};return{mode:"out",r,tk,mo,rec:dt}}
 const y=new Date(n.getFullYear(),n.getMonth(),n.getDate()-1),yk=String(y.getDate()),ymo=ym(y);let yd=dt;
 if(ymo!==mo)yd=await getRec(ymo);
@@ -657,25 +670,25 @@ async function epPunch(){const b=$("#ep"),say=t=>$("#cs").textContent=t;b.disabl
 try{const p=await faceStep(say);if(!p)return;const r=epRef(),o=await getDoc(r),wb=writeBatch(db);wb.set(r,o.exists()?{out:serverTimestamp()}:{by:me.id,name:me.name,in:serverTimestamp()},{merge:true});wb.set(doc(db,"eimg",r.id),o.exists()?{out:p.img}:{in:p.img},{merge:true});await wb.commit();await setDoc(doc(db,"eloc",r.id),o.exists()?{out:p.at}:{in:p.at},{merge:true});remMark(o.exists()?"out":"in",Date.now());say("تم تسجيل البصمة")}catch(e){say(fail(e))}finally{b.disabled=false;epCam()}}
 $("#shot").onclick=()=>{
 if(role!=="worker")return toast(T("admn"));
-$("#cs").textContent=T("locating");
+$("#cs").textContent=T("locating");const ckP=clockChk();
 const noGps=()=>$("#cs").textContent=T("gps"),punch=async(p,early0)=>{
 const g=await siteOf(),m=dist(p.coords.latitude,p.coords.longitude,g.lat,g.lng);
 /* "far" is never decided on the early fix: ask the phone again first */
 if(m>g.radius&&early0)return navigator.geolocation.getCurrentPosition(x=>punch(x),noGps,GEO);
 if(m>g.radius)return $("#cs").textContent=T("far")+" ("+(m/1000).toFixed(1)+" km)";
-try{const pl=await plan();
+try{await ckP;const pl=await plan();
 if(pl.mode==="done")return $("#cs").textContent=T("alrout");
 if(!me||!me.desc)return $("#cs").textContent=T("noface0");
-if(pl.mode==="out"){const ti=tsd(pl.rec["i"+pl.tk]);if(ti&&Date.now()-ti<36e5)return $("#cs").textContent=T("outsoon")}
+if(pl.mode==="out"){const ti=tsd(pl.rec["i"+pl.tk]);if(ti&&NOW()-ti<36e5)return $("#cs").textContent=T("outsoon")}
 let bd;try{bd=await bind()}catch(e){return $("#cs").textContent=isNetErr(e)?T("neednet"):fail(e)}
 if(!bd)return $("#cs").textContent=T("dev");
 const v=$("#vid");if(!v.videoWidth)return $("#cs").textContent=T("camnr");
 const cv=await live(v);if(typeof cv==="string")return $("#cs").textContent=cv;
 const dd=await getDesc(cv);if(!dd)return $("#cs").textContent=T("noface");
 const sc=dst(dd,me.desc);if(sc>=THRESH)return $("#cs").textContent=T("nomatch");
-const n=new Date(),ts=n.getTime(),th=document.createElement("canvas");th.width=200;th.height=Math.round(cv.height*200/cv.width);th.getContext("2d").drawImage(cv,0,0,th.width,th.height);
-const k=pl.tk,pu={mode:pl.mode,mo:pl.mo,k,ts,m:Math.round(m),score:+sc.toFixed(3),img:th.toDataURL("image/jpeg",.55)};
-let late=0;if(pl.mode==="in"){pu.h=hv(pl.mo);const start=(me.shift==="Night"?18:6)*60;late=Math.max(0,n.getHours()*60+n.getMinutes()-start);if(late>0)pu.late=late}
+const n=NOW(),ts=n.getTime(),th=document.createElement("canvas");th.width=200;th.height=Math.round(cv.height*200/cv.width);th.getContext("2d").drawImage(cv,0,0,th.width,th.height);
+const k=pl.tk,pu={...(ckOff?{off:ckOff}:{}),mode:pl.mode,mo:pl.mo,k,ts,m:Math.round(m),score:+sc.toFixed(3),img:th.toDataURL("image/jpeg",.55)};
+let late=0;if(pl.mode==="in"){pu.h=hv(pl.mo);late=lateMin(n);if(late>0)pu.late=late}
 const ti=pl.mode==="out"?tsd(pl.rec["i"+k]):null,wm=ti?Math.round((ts-ti)/6e4):null,early=pl.mode==="out"?earlyMin(me.shift,pl.mo,k,ts,spanH(pl.mo)):0;
 /* the punch is saved on the phone first, then uploaded right away when there is internet */
 const q=qget();q.push(pu);if(!qset(q))return $("#cs").textContent=T("qfull");
