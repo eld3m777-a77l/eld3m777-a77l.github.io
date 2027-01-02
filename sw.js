@@ -8,7 +8,8 @@ VEND=["vendor/firebase-10.14.1.js","vendor/face-api.js","vendor/model/tiny_face_
 const PATHS=new Set(SHELL.map(u=>new URL(u,self.location).pathname));
 self.addEventListener("install",e=>{e.waitUntil((async()=>{const c=await caches.open(V);
 await Promise.all(SHELL.map(async u=>{const r=await fetch(new Request(u,{cache:"reload"}));if(!r.ok)throw new Error(u);if(/^(\.\/|index\.html|app\.js)$/.test(u)&&!(await r.clone().text()).includes('"'+V+'"'))throw new Error("old "+u);await c.put(u,r)}));
-const v=await caches.open(VC);await Promise.all(VEND.map(async u=>{if(!(await v.match(u)))await v.add(u).catch(()=>{})}));
+/* what this phone already has is copied from the older version, never downloaded again. Without the Firebase bundle the app cannot open: then the old version stays */
+const v=await caches.open(VC);await Promise.all(VEND.map(async u=>{if(await v.match(u))return;const o=await caches.match(new URL(u,self.location).href,{ignoreSearch:true});if(o)return v.put(u,o);await v.add(u).catch(e=>{if(/firebase/.test(u))throw e})}));
 await self.skipWaiting()})())});
 self.addEventListener("activate",e=>{e.waitUntil((async()=>{for(const k of await caches.keys())if(k!==V&&k!==VC)await caches.delete(k);const v=await caches.open(VC),ok=new Set(VEND.map(u=>new URL(u,self.location).href));for(const r of await v.keys())if(/\/firebase/.test(r.url)&&!ok.has(r.url))await v.delete(r);await self.clients.claim()})())});
 const net=(r,c)=>fetch(r).then(res=>{if(res&&res.ok&&c){const cp=res.clone();caches.open(c).then(x=>x.put(r,cp))}return res});
