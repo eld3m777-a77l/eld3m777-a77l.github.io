@@ -13,7 +13,14 @@ const safeUrl=u=>String(u??"").startsWith("data:")?String(u):"#";
 const mail=v=>{v=v.trim().toLowerCase();return v.includes("@")?v:v+"@attendance.app"};
 let role="",emp=null,COS=[],EMPS=[],curCo="apyat";let me=null,isAdmin=false,isMgr=false,suppress=false,photo="",desc=null,stream=null,regOld=null;
 const MU=new URL("vendor/model/",location.href).href,THRESH=0.5;let mods=null;
-const load=()=>mods||(mods=lib("vendor/face-api.js","faceapi").then(()=>Promise.all([faceapi.nets.tinyFaceDetector.loadFromUri(MU),faceapi.nets.faceLandmark68TinyNet.loadFromUri(MU),faceapi.nets.faceRecognitionNet.loadFromUri(MU)])).catch(e=>{mods=null;throw e}));
+const load=()=>mods||(mods=lib("vendor/face-api.js","faceapi").then(()=>Promise.all([faceapi.nets.tinyFaceDetector.loadFromUri(MU),faceapi.nets.faceLandmark68TinyNet.loadFromUri(MU),faceapi.nets.faceRecognitionNet.loadFromUri(MU)])).then(r=>{faceIn=true;return r}).catch(e=>{mods=null;throw Object.assign(new Error("face files: "+(e&&e.message||e)),{code:"face-files"})}));
+/* the files that know the face are kept on the phone as soon as its owner signs in, not only when he first punches: without them he cannot punch offline */
+let faceIn=false,faceOk=null,faceBusy=false;
+const FACEF=["vendor/face-api.js",...["tiny_face_detector_model","face_landmark_68_tiny_model","face_recognition_model"].flatMap(x=>["vendor/model/"+x+"-weights_manifest.json","vendor/model/"+x+".bin"])];
+async function faceKeep(){if(faceOk||faceBusy||!window.caches||!punches())return;faceBusy=true;let left=0;try{const c=await caches.open("agc-vendor");
+for(const f of FACEF){const u=new URL(f,location.href).href;if(await caches.match(u,{ignoreSearch:true}))continue;left++;if(navigator.onLine===false)continue;if(faceOk===null){faceOk=false;pendUI()}
+try{const r=await fetch(u);if(r.ok){await c.put(u,r);left--}}catch(e){}}
+faceOk=!left}catch(e){}finally{faceBusy=false;pendUI()}if(left&&navigator.onLine!==false)setTimeout(faceKeep,3e4)}
 async function getDesc(src){await load();const r=await faceapi.detectSingleFace(src,new faceapi.TinyFaceDetectorOptions({inputSize:416,scoreThreshold:.5})).withFaceLandmarks(true).withFaceDescriptor();return r?Array.from(r.descriptor,x=>+x.toFixed(4)):null}
 const dst=(a,b)=>Math.sqrt(a.reduce((s,x,i)=>s+(x-b[i])**2,0));
 let did="";try{did=localStorage.getItem("did")||"";if(!did){did=crypto.randomUUID();localStorage.setItem("did",did)}}catch(e){did="x"+Math.random().toString(36).slice(2)}
@@ -357,6 +364,9 @@ offl:["لا يوجد إنترنت: يمكنك البصم وستُرفع بصمت
 synced:["تم رفع البصمات المحفوظة ✓", "Saved punches uploaded ✓", "محفوظ شدہ اندراجات اپلوڈ ہو گئے ✓", "সংরক্ষিত হাজিরা আপলোড হয়েছে ✓", "सहेजी गई हाज़िरी अपलोड हो गई ✓", "सुरक्षित गरिएका हाजिरी अपलोड भए ✓", "Сохранённые отметки загружены ✓"],
 badn:["تعذر رفع {n} بصمة (انتهت مهلة 48 ساعة أو رُفضت). راجع الإدارة. اضغط هنا للإخفاء", "{n} punch(es) could not be uploaded (48-hour limit passed or rejected). Contact management. Tap to dismiss", "{n} اندراج اپلوڈ نہ ہو سکا (48 گھنٹے کی مہلت ختم یا مسترد)۔ انتظامیہ سے رابطہ کریں۔ ہٹانے کے لیے دبائیں", "{n}টি হাজিরা আপলোড করা যায়নি (৪৮ ঘণ্টার সময় শেষ বা প্রত্যাখ্যাত)। ম্যানেজমেন্টের সাথে যোগাযোগ করুন। সরাতে চাপুন", "{n} हाज़िरी अपलोड नहीं हो सकी (48 घंटे की सीमा खत्म या अस्वीकृत)। प्रबंधन से संपर्क करें। हटाने के लिए दबाएं", "{n} हाजिरी अपलोड हुन सकेन (४८ घण्टाको सीमा सकियो वा अस्वीकृत)। व्यवस्थापनसँग सम्पर्क गर्नुहोस्। हटाउन थिच्नुहोस्", "Не удалось загрузить отметок: {n} (прошло 48 часов или отклонено). Обратитесь к администрации. Нажмите, чтобы скрыть"],
 qfull:["مساحة التخزين على الجهاز ممتلئة، تعذر حفظ البصمة", "Phone storage is full, the punch could not be saved", "فون کی اسٹوریج بھر گئی ہے، اندراج محفوظ نہ ہو سکا", "ফোনের স্টোরেজ ভরে গেছে, হাজিরা সংরক্ষণ করা যায়নি", "फ़ोन की स्टोरेज भर गई है, हाज़िरी सहेजी नहीं जा सकी", "फोनको भण्डारण भरिएको छ, हाजिरी सुरक्षित गर्न सकिएन", "Память телефона заполнена, отметку не удалось сохранить"],
+ffile:["ملفات بصمة الوجه لم تنزل على هذا الهاتف بعد. اتصل بالإنترنت وافتح التطبيق دقيقة، ثم أعد البصمة", "The face files are not on this phone yet. Connect to the internet, keep the app open for a minute, then punch again", "چہرے کی فائلیں ابھی اس فون پر نہیں آئیں۔ انٹرنیٹ سے جڑیں، ایک منٹ ایپ کھلی رکھیں، پھر دوبارہ حاضری لگائیں", "মুখ চেনার ফাইল এখনো এই ফোনে আসেনি। ইন্টারনেটে যুক্ত হয়ে এক মিনিট অ্যাপ খোলা রাখুন, তারপর আবার হাজিরা দিন", "चेहरे की फ़ाइलें अभी इस फ़ोन पर नहीं आईं। इंटरनेट से जुड़ें, एक मिनट ऐप खुला रखें, फिर दोबारा हाज़िरी लगाएँ", "अनुहारका फाइल अझै यो फोनमा आएका छैनन्। इन्टरनेट जोडेर एक मिनेट एप खुला राख्नुहोस्, अनि फेरि हाजिरी लगाउनुहोस्", "Файлы распознавания лица ещё не загружены на этот телефон. Подключитесь к интернету, подождите минуту в приложении и отметьтесь снова"],
+fget:["جارٍ تنزيل ملفات بصمة الوجه، لا تغلق التطبيق", "Downloading the face files, keep the app open", "چہرے کی فائلیں آ رہی ہیں، ایپ بند نہ کریں", "মুখ চেনার ফাইল নামছে, অ্যাপ বন্ধ করবেন না", "चेहरे की फ़ाइलें डाउनलोड हो रही हैं, ऐप बंद न करें", "अनुहारका फाइल डाउनलोड हुँदैछ, एप बन्द नगर्नुहोस्", "Загружаются файлы распознавания лица, не закрывайте приложение"],
+nnet:["لا يوجد إنترنت أو الشبكة ضعيفة. تأكد من الإنترنت ثم أعد المحاولة", "No internet or a weak network. Check the connection and try again", "انٹرنیٹ نہیں ہے یا نیٹ ورک کمزور ہے۔ انٹرنیٹ چیک کر کے دوبارہ کوشش کریں", "ইন্টারনেট নেই বা নেটওয়ার্ক দুর্বল। সংযোগ দেখে আবার চেষ্টা করুন", "इंटरनेट नहीं है या नेटवर्क कमज़ोर है। कनेक्शन देखकर फिर कोशिश करें", "इन्टरनेट छैन वा नेटवर्क कमजोर छ। जडान हेरेर फेरि प्रयास गर्नुहोस्", "Нет интернета или слабая сеть. Проверьте соединение и повторите"],
 neednet:["أول مرة على هذا الجهاز تحتاج إنترنت لربطه، اتصل بالإنترنت ثم أعد المحاولة", "The first time on this phone needs internet to link it. Connect and try again", "اس فون پر پہلی بار منسلک کرنے کے لیے انٹرنیٹ چاہیے۔ انٹرنیٹ سے جڑ کر دوبارہ کوشش کریں", "এই ফোনে প্রথমবার যুক্ত করতে ইন্টারনেট লাগবে। ইন্টারনেটে যুক্ত হয়ে আবার চেষ্টা করুন", "इस फ़ोन को पहली बार जोड़ने के लिए इंटरनेट चाहिए। इंटरनेट से जुड़कर फिर कोशिश करें", "यो फोन पहिलो पटक जोड्न इन्टरनेट चाहिन्छ। इन्टरनेट जोडेर फेरि प्रयास गर्नुहोस्", "Для первой привязки этого телефона нужен интернет. Подключитесь и повторите"],
 sof:["متأخرة الرفع", "Late upload", "دیر سے اپلوڈ", "দেরিতে আপলোড", "देर से अपलोड", "ढिलो अपलोड", "Поздняя загрузка"],
 offrow:["يوم {d} · {k} بساعة جهاز العامل {t} · رُفعت بعد {g}", "Day {d} · {k} at the worker's phone time {t} · uploaded {g} later", "دن {d} · {k} ورکر کے فون کے وقت {t} پر · {g} بعد اپلوڈ ہوا", "দিন {d} · {k} কর্মীর ফোনের সময় {t} · {g} পরে আপলোড হয়েছে", "दिन {d} · {k} कर्मचारी के फ़ोन के समय {t} · {g} बाद अपलोड हुआ", "दिन {d} · {k} कामदारको फोनको समय {t} · {g} पछि अपलोड भयो", "День {d} · {k} по времени телефона работника {t} · загружено через {g}"],
@@ -388,8 +398,8 @@ $$("[data-eye]").forEach(b=>b.setAttribute("aria-label",T(b.classList.contains("
 $("#lt").textContent=T("lt1");$("#lb").textContent=T("b1");$("#lk").textContent=T("k1");$("#lg").value=lang;$("#lg2").value=lang;relang();trNode(document.body);pnUi()}
 function setLang(v){if(LI[v]===undefined)return;lang=v;try{localStorage.setItem("lang",v)}catch(e){}applyLang()}
 $("#lg").onchange=e=>setLang(e.target.value);$("#lg2").onchange=e=>setLang(e.target.value);
-const errs={"auth/invalid-credential":"e1","auth/wrong-password":"e1","auth/user-not-found":"e1","auth/email-already-in-use":"e2","auth/weak-password":"e3","auth/invalid-email":"e1","auth/too-many-requests":"e4","permission-denied":"e5"};
-const fail=e=>{elog(e);return fail0(e)},fail0=e=>errs[e.code]?T(errs[e.code]):T("eg")+": "+(e.code||e.message);
+const errs={"face-files":"ffile","auth/invalid-credential":"e1","auth/wrong-password":"e1","auth/user-not-found":"e1","auth/email-already-in-use":"e2","auth/weak-password":"e3","auth/invalid-email":"e1","auth/too-many-requests":"e4","permission-denied":"e5"};
+const fail=e=>{elog(e);return fail0(e)},fail0=e=>errs[e.code]?T(errs[e.code]):isNetErr(e)?T("nnet"):T("eg")+": "+(e.code||e.message);
 
 /* ---------- password eye ---------- */
 document.addEventListener("click",e=>{const b=e.target.closest("[data-eye]");if(!b)return;const i=$("#"+b.dataset.eye),on=i.type==="password";i.type=on?"text":"password";b.classList.toggle("on",on);b.setAttribute("aria-label",T(on?"hidep":"showp"))});
@@ -486,7 +496,7 @@ document.body.classList.toggle("w",!staff());document.documentElement.toggleAttr
 $("#login").hidden=true;$("#app").hidden=false;$("#nv").hidden=false;
 $("#who").textContent=whoTxt();
 document.body.classList.toggle("sp",role==="sup");issBadge();if(role!=="worker"&&role!=="sup")loadMsgs().catch(()=>{});if(role==="sup"){document.body.classList.add("w");supBoot();pnBoot();return}
-go(staff()?"home":"cam");pnBoot();setTimeout(eflush,4000);if(staff())officeBoot();else{pendUI();flush(true)}}
+go(staff()?"home":"cam");pnBoot();setTimeout(faceKeep,300);setTimeout(eflush,4000);if(staff())officeBoot();else{pendUI();flush(true)}}
 
 /* ---------- tabs ---------- */
 async function cuPdf(rows){await lib(PJS,"jspdf");const pdf=new window.jspdf.jsPDF({unit:"px",format:[1240,1754],hotfixes:["px_scaling"]}),all=[["الاسم","ID","النوع","الكمية","التاريخ","ملاحظة"],...rows],W=[260,170,130,110,160,340],N=32;
@@ -605,9 +615,9 @@ finally{flushing=false}
 pendUI();if(quiet){if(out.sent)toast(T("synced"));if(out.bad.length)toast(TF("badn",{n:out.bad.length}),6000)}
 return out}
 function pendUI(){const el=$("#qs");if(!el)return;if(isAdmin||!auth.currentUser){el.textContent="";return}
-const n=qget().length,b=lsg(BK(),[]).length;el.textContent=b?TF("badn",{n:b}):n?TF("pend",{n}):(typeof navigator!=="undefined"&&navigator.onLine===false?T("offl"):"")}
+const n=qget().length,b=lsg(BK(),[]).length;el.textContent=b?TF("badn",{n:b}):n?TF("pend",{n}):(faceOk===false&&!faceIn?T(navigator.onLine===false?"ffile":"fget"):navigator.onLine===false?T("offl"):"")}
 $("#qs").onclick=()=>{if(auth.currentUser&&lsg(BK(),[]).length){lss(BK(),[]);pendUI()}};
-window.addEventListener("online",()=>{pendUI();flush(true)});window.addEventListener("offline",pendUI);
+window.addEventListener("online",()=>{pendUI();flush(true);faceKeep()});window.addEventListener("offline",pendUI);
 document.addEventListener("visibilitychange",()=>{if(document.hidden)geoOff();else if($("#cam").classList.contains("on"))geoOn();if(!document.hidden){pendUI();flush(true)}});
 setInterval(()=>{if(auth.currentUser&&!isAdmin&&qget().length)flush(true)},45000);
 /* decides whether the next punch is a check-in or a check-out; a night worker leaves the morning after the check-in day */
