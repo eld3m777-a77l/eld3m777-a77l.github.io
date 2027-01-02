@@ -1,5 +1,5 @@
 import{initializeApp,getAuth,onAuthStateChanged,signInWithEmailAndPassword,createUserWithEmailAndPassword,signOut,updatePassword,getFirestore,doc,getDoc,setDoc as setDoc0,getDocs,collection,query,where,documentId,writeBatch as writeBatch0,deleteDoc as deleteDoc0,serverTimestamp,addDoc as addDoc0,deleteField,Timestamp,onSnapshot,limit}from"./vendor/firebase-10.14.1.js";
-const VER="agc-v56";/* the same text stands in sw.js and index.html */
+const VER="agc-v57";/* the same text stands in sw.js and index.html */
 if(window.top!==window.self){document.documentElement.textContent="";throw new Error("framed")}
 const cfg={apiKey:"AIzaSyDFtNddi41dTONZEGkQ3vay_Cw99L0C9Cw",authDomain:"attendance-3130a.firebaseapp.com",projectId:"attendance-3130a",storageBucket:"attendance-3130a.firebasestorage.app",messagingSenderId:"891129022782",appId:"1:891129022782:web:3adafee5113e99adc7046f"};
 const ADMIN="qOKkgoPUvUhTW9oFGPTWpfWGj7B2",LAT=26.243417,LNG=49.994978,RADIUS=2000,SHIFT_H=12,EARLY_TOL=10,OFFMIN=30;
@@ -135,6 +135,7 @@ ulkp:["يفك ربط حسابك بالجهاز أو المتصفح القديم�
 ulke:["هذا الزر يوقف إشعاراتك على الأجهزة القديمة ويبقيها على هذا الجهاز فقط إن كانت مفعّلة. لو ضاع منك جهاز، اطلب كود دخول جديد فيتوقف حسابك عليه", "Stops your notifications on old devices and keeps them on this one if they are on. If you lost a device, ask for a new login code: your account stops on it", "پرانے ڈیوائسز پر آپ کی اطلاعات بند ہو جائیں گی۔ ڈیوائس گم ہو جائے تو نیا لاگ اِن کوڈ لیں", "পুরোনো ডিভাইসে আপনার নোটিফিকেশন বন্ধ হবে। ডিভাইস হারালে নতুন লগইন কোড নিন", "पुराने डिवाइस पर आपकी सूचनाएं बंद होंगी। डिवाइस खो जाए तो नया लॉगिन कोड लें", "पुराना डिभाइसमा तपाईंका सूचना बन्द हुनेछन्। डिभाइस हरायो भने नयाँ लगइन कोड लिनुहोस्", "Отключает уведомления на старых устройствах. Если устройство потеряно, попросите новый код входа"],
 ulkq:["اضغط مرة أخرى للتأكيد", "Tap again to confirm", "تصدیق کے لیے دوبارہ دبائیں", "নিশ্চিত করতে আবার চাপুন", "पुष्टि के लिए फिर दबाएं", "पुष्टि गर्न फेरि थिच्नुहोस्", "Нажмите ещё раз для подтверждения"],
 ulkw:["توجد بصمات لم تُرسل بعد. اتصل بالإنترنت أولاً حتى لا تضيع", "Some check-ins are not uploaded yet. Connect to the internet first so they are not lost", "کچھ حاضریاں ابھی اپ لوڈ نہیں ہوئیں۔ پہلے انٹرنیٹ سے جڑیں", "কিছু হাজিরা এখনও আপলোড হয়নি। আগে ইন্টারনেটে সংযোগ করুন", "कुछ हाज़िरियाँ अभी अपलोड नहीं हुईं। पहले इंटरनेट से जुड़ें", "केही हाजिरी अझै अपलोड भएका छैनन्। पहिले इन्टरनेट जोड्नुहोस्", "Некоторые отметки ещё не отправлены. Сначала подключитесь к интернету"],
+flash:["الفلاش", "Flash", "فلیش", "ফ্ল্যাশ", "फ़्लैश", "फ्ल्यास", "Вспышка"],
 cswap:["تبديل الكاميرا", "Switch camera", "کیمرہ بدلیں", "ক্যামেরা বদলান", "कैमरा बदलें", "क्यामेरा बदल्नुहोस्", "Сменить камеру"],
 lhrs:["ساعات عمل العامل في اليوم حسب الاتفاق معه (للراتب فقط)", "Worker's agreed daily hours (salary only)", "ورکر کے طے شدہ روزانہ گھنٹے (صرف تنخواہ کے لیے)", "কর্মীর চুক্তির দৈনিক ঘণ্টা (শুধু বেতনের জন্য)", "कर्मचारी के तय दैनिक घंटे (केवल वेतन के लिए)", "कामदारको सहमत दैनिक घण्टा (तलबका लागि मात्र)", "Согласованные часы работника в день (только для зарплаты)"],
 rem:["تمت إزالتك من النظام، تواصل مع الإدارة","You have been removed from the system, contact management","آپ کو سسٹم سے ہٹا دیا گیا ہے، انتظامیہ سے رابطہ کریں","আপনাকে সিস্টেম থেকে সরিয়ে দেওয়া হয়েছে, ম্যানেজমেন্টের সাথে যোগাযোগ করুন","आपको सिस्टम से हटा दिया गया है, प्रबंधन से संपर्क करें","तपाईंलाई प्रणालीबाट हटाइएको छ, व्यवस्थापनसँग सम्पर्क गर्नुहोस्","Вы удалены из системы, обратитесь к администрации"],
@@ -551,15 +552,21 @@ let camP=null;
 /* front or back camera: the choice is remembered on this phone */
 const camSide=()=>{const v=lsg("side",null);return v==="user"||v==="environment"?v:"user"};
 const swapSide=()=>lss("side",camSide()==="user"?"environment":"user");
+/* the light of the phone: the button is there only when the open camera has one (the back camera) */
+const hasTorch=t=>{try{return!!(t&&t.readyState==="live"&&t.getCapabilities&&t.getCapabilities().torch)}catch(e){return false}};
+/* some phones know their light only a moment after the camera opened */
+function torchBtn(st,b,live){if(!b)return;b.setAttribute("aria-pressed","false");const f=()=>{if(live())b.hidden=!hasTorch(st.getVideoTracks()[0])};b.hidden=true;f();setTimeout(f,700)}
+async function torch(st,b){const t=st&&st.getVideoTracks()[0];if(!hasTorch(t)||b.disabled)return;const on=b.getAttribute("aria-pressed")!=="true";b.disabled=true;try{await t.applyConstraints({advanced:[{torch:on}]});b.setAttribute("aria-pressed",String(on))}catch(e){elog(e,"الفلاش")}finally{b.disabled=false}}
+$("#ctf").onclick=()=>torch(stream,$("#ctf"));
 $("#csw").onclick=async()=>{if(camP||lv)return;swapSide();stopCam();await startCam()};
 function startCam(){load().catch(()=>{});if(camP)return camP;
 const p=(async()=>{try{if(stream&&stream.active&&$("#vid").srcObject===stream)return;stopCam();
 let st;try{st=await navigator.mediaDevices.getUserMedia({video:{facingMode:camSide()}})}catch(e){if(e.name==="NotAllowedError"||e.name==="NotReadableError")throw e;st=await navigator.mediaDevices.getUserMedia({video:true})}
 stream=st;st.getVideoTracks()[0].onended=()=>{if(stream===st){stream=null;$("#cs").textContent=T("camend")}};
-const v=$("#vid");v.srcObject=st;$("#cam .cam").classList.toggle("mir",(st.getVideoTracks()[0].getSettings().facingMode||camSide())!=="environment");v.play().catch(()=>{});$("#cs").textContent=""}
+const v=$("#vid");v.srcObject=st;$("#cam .cam").classList.toggle("mir",(st.getVideoTracks()[0].getSettings().facingMode||camSide())!=="environment");v.play().catch(()=>{});torchBtn(st,$("#ctf"),()=>stream===st);$("#cs").textContent=""}
 catch(e){elog(e,"الكاميرا");$("#cs").textContent=T("camerr")+" ("+(e.name||e.message)+")"}})();
 camP=p.finally(()=>{camP=null});return camP}
-function stopCam(){stream&&stream.getTracks().forEach(t=>t.stop());stream=null;const v=$("#vid");if(v)v.srcObject=null}
+function stopCam(){stream&&stream.getTracks().forEach(t=>t.stop());stream=null;$("#ctf").hidden=true;const v=$("#vid");if(v)v.srcObject=null}
 const key=()=>"d"+new Date().getDate(),docId=()=>ym()+"_"+wid(),tsd=v=>{const x=tms(v);return x===null?null:new Date(x)},HM=m=>Math.floor(m/60)+":"+pad(m%60);
 /* how long the shift lasts: the agreed hours hold the break (10: 06:00 to 16:00). 11 hours are the old 11 + 1 */
 const spanOf=H=>H>=11?12:H;
@@ -1148,8 +1155,9 @@ async save(){const n=$("#rn").value.trim(),i=$("#ri").value.trim().toLowerCase()
 try{const old=await getDoc(doc(db,"workers",i)),has=old.exists(),oldDesc=has&&old.data().desc;if(!desc&&!oldDesc&&$("#rr").value!=="sup")return $("#rm").textContent=T("needph");
 const d={name:n,id:i,shift:$("#rs").value,role:"worker",kind:$("#rr").value};const hh=$("#rhr").value;if(hh===""?!has&&$("#rr").value!=="sup":!(+hh>=1&&+hh<=24))return $("#rm").textContent=T("lhrs")+": 1 - 24";if(hh!=="")d.hrs=Number(hh);else if(has)d.hrs=deleteField();const sal=$("#rsal").value;if(sal!==""&&has)d.salary=deleteField();const src=$("#rsrc").value;if(src)d.src=src;else if(!has&&$("#rr").value!=="sup")return $("#rm").textContent="اختر العامل تابع لـ";if($("#rd").value)d.iqama=$("#rd").value;if(desc){d.photo=photo;d.desc=desc}const rmo=$("#sv").hidden?ym():vm,sc=src&&$("#rr").value!=="sup"&&(!has||old.data().src!==src),od=has?old.data():null,wk=$("#rr").value!=="sup";if(!has){d.created=Date.now();d.company=curCo;if(wk)d.from=rmo}else if(wk&&homeAt(od,rmo)!==curCo)d.pl={[curCo]:1}
 await setDoc(doc(db,"workers",i),d,{merge:true});if(wk)await rosPut(curCo,rmo,{[i]:{name:n,...(sc?{bc:TYC[src]}:{}),...(has&&homeAt(od,rmo)!==curCo?{mv:1}:{})}});if(wk&&sc&&(await getDoc(doc(db,"tpl",curCo+"_"+rmo))).exists())await setDoc(doc(db,"att",(await coMonth(curCo,rmo)).key(i)),{cn:TYC[src]},{merge:true});if(wk&&od&&od.end)await moveHome(i,od,curCo,rmo);if(sal!=="")await setDoc(doc(db,"wsal",i),{salary:Number(sal),co:has?wco(od):curCo});hide();toast(T("wsaved"));await refresh()}catch(e){$("#rm").textContent=fail(e)}},
+rtorch(b){return torch(rs,b)},
 async rswap(){swapSide();await A.rcam()},
-async rcam(){try{stopRs();const sd=camSide();rs=await navigator.mediaDevices.getUserMedia({video:{facingMode:sd}});$("#rm").textContent="";$("#rv").innerHTML='<video id="rvid" autoplay playsinline muted style="width:100%;border-radius:16px'+(sd==="user"?";transform:scaleX(-1)":"")+'"></video><button class="btn g" data-a="rswap">'+T("cswap")+'</button><button class="btn" style="width:100%;margin:10px 0" data-a="rsnap">'+T("rsnap")+'</button>';$("#rvid").srcObject=rs}catch(e){elog(e,"تسجيل عامل: الكاميرا");$("#rm").textContent=T("allowcam")}},
+async rcam(){try{stopRs();const sd=camSide();rs=await navigator.mediaDevices.getUserMedia({video:{facingMode:sd}});$("#rm").textContent="";$("#rv").innerHTML='<video id="rvid" autoplay playsinline muted style="width:100%;border-radius:16px'+(sd==="user"?";transform:scaleX(-1)":"")+'"></video><button class="btn g" data-a="rswap">'+T("cswap")+'</button> <button class="btn g" id="rtf" data-a="rtorch" aria-pressed="false" hidden>⚡ '+T("flash")+'</button><button class="btn" style="width:100%;margin:10px 0" data-a="rsnap">'+T("rsnap")+'</button>';$("#rvid").srcObject=rs;const s0=rs;torchBtn(s0,$("#rtf"),()=>rs===s0)}catch(e){elog(e,"تسجيل عامل: الكاميرا");$("#rm").textContent=T("allowcam")}},
 rsnap(){const v=$("#rvid");if(!v||!v.videoWidth)return;const c=document.createElement("canvas");c.width=v.videoWidth;c.height=v.videoHeight;c.getContext("2d").drawImage(v,0,0);stopRs();useImg(c)},
 rfile(){stopRs();$("#rp").click()},
 async close(){try{const co=curCo,s0=await getDoc(doc(db,"companies",co)),c={...(s0.exists()?s0.data():{}),id:co},W=openWeeks(c);
