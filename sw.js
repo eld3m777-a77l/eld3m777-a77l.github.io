@@ -3,7 +3,7 @@
      together and checked, and only then replace the old ones. The next version is fetched in the background while the app is in use.
    - vendor/ (Firebase bundle, face-api, face models) is kept between versions, so an update downloads only what changed.
    - Cross-origin requests (Firebase servers, Excel libraries) are never touched. */
-const V="agc-v58",VC="agc-vendor",SHELL=["./","index.html","app.js","backup.js","manifest.webmanifest","icons/icon-192.png","icons/icon-512.png"],
+const V="agc-v59",VC="agc-vendor",SHELL=["./","index.html","app.js","backup.js","manifest.webmanifest","icons/icon-192.png","icons/icon-512.png"],
 VEND=["vendor/firebase-10.14.1.js","vendor/face-api.js","vendor/model/tiny_face_detector_model-weights_manifest.json","vendor/model/tiny_face_detector_model.bin","vendor/model/face_landmark_68_tiny_model-weights_manifest.json","vendor/model/face_landmark_68_tiny_model.bin","vendor/model/face_recognition_model-weights_manifest.json","vendor/model/face_recognition_model.bin"];
 const PATHS=new Set(SHELL.map(u=>new URL(u,self.location).pathname));
 self.addEventListener("install",e=>{e.waitUntil((async()=>{const c=await caches.open(V);

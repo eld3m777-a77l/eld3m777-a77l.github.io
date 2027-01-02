@@ -26,7 +26,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="AGC">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="ver" content="agc-v58">
+<meta name="ver" content="agc-v59">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>
 :root{--bg:#eef1f6;--sf:#fff;--tx:#141922;--mu:#667085;--ln:#dde2ea;--c1:#c4541c;--ok:#1c8250;--c2:#e08a0b;--c3:#33302b;--rd:#ef3e55;--nav:#fff;--on:#fff}
@@ -278,6 +278,35 @@ body.rp .cam::after{display:none}
 :root[data-theme="dark"][data-bar] nav button.on:not([data-t=cam]){background:#c4541c}:root[data-theme="dark"][data-bar] nav button.on:not([data-t=cam]) svg{color:#fff}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"])[data-bar] nav button.on:not([data-t=cam]){background:#c4541c}:root:not([data-theme="light"])[data-bar] nav button.on:not([data-t=cam]) svg{color:#fff}}
 @media (prefers-reduced-motion:reduce){[data-bar] nav *,[data-bar] .seg *{transition:none!important}}
+/* ---------- laptop and desktop: wide pages in columns. The phone keeps its own look ---------- */
+@media (min-width:1000px){
+/* wide versions of the same pictures; until they are loaded, or offline, the phone pictures underneath are shown */
+#bgl::before{content:"";position:absolute;inset:0;background-size:cover;background-position:center;background-repeat:no-repeat}
+body[data-sec="home"] #bgl::before{background-image:linear-gradient(rgba(0,0,0,.34),rgba(0,0,0,.34)),url(bg/home-wide.jpg)}
+body[data-sec="notes"] #bgl::before,body[data-sec="pad"] #bgl::before{background-image:linear-gradient(rgba(6,10,24,.38),rgba(6,10,24,.38)),url(bg/tower-wide.jpg)}
+body[data-sec="set"] #bgl::before{background-image:linear-gradient(rgba(10,6,8,.42),rgba(10,6,8,.42)),url(bg/eagle-wide.jpg)}
+main{max-width:1240px;padding:30px 32px 130px}
+h1{font-size:32px}
+#hm .gr,#pgc>.gr{display:flex;flex-wrap:wrap;gap:18px;perspective:none;padding:0}
+#hm .hc,#pgc>.gr>.hc{flex:1 1 255px;min-height:176px;padding:20px;flex-direction:column;align-items:stretch;justify-content:space-between;gap:14px;translate:none;rotate:none;animation-name:none}
+#hm .hc.in,#pgc .hc.in{animation:unfold .5s cubic-bezier(.2,.9,.25,1) calc(var(--i,0)*50ms) both}
+#hm .hc .ic,#pgc>.gr>.hc .ic{width:68px!important;height:68px!important}
+#hm .hc b,#pgc>.gr>.hc b{font-size:19px!important}#hm .hc small,#pgc>.gr>.hc small{font-size:13.5px!important}
+.cg{display:grid;grid-template-columns:repeat(auto-fill,minmax(350px,1fr));gap:14px;align-items:start;margin-bottom:14px}.cg>.card{margin:0}.cg>.card:has(table),.cg>.card:only-child.empty{grid-column:1/-1}
+#notes.on{display:grid;grid-template-columns:minmax(240px,1fr) 2fr;column-gap:14px;align-items:start}#notes>*{grid-column:1/-1}#notes>#nco:not([hidden]){grid-column:1;margin:0 0 14px!important}#notes>#nco:not([hidden])+#nq{grid-column:2}
+#set.on{columns:2;column-gap:18px}#set>h1,#set>.sub{column-span:all}#set>.card{break-inside:avoid}
+#cam.on,#sup.on{max-width:620px;margin-inline:auto}
+#pgc{max-width:1240px;padding:22px 32px 40px}#pgc>input,#pgc>select{max-width:420px}
+.pgh{padding:12px 32px}.pgh b{font-size:19px}
+.ov{align-items:center}.sheet{max-width:640px;border-radius:24px;padding:26px}.sheet.wide{max-width:min(96vw,1500px)}
+/* the bar has room for every name */
+[data-bar] nav{max-width:920px;padding:9px;bottom:16px}
+[data-bar] nav button,[data-bar] nav button.on:not([data-t=cam]){flex:1 1 0!important;max-width:none;justify-content:center;font-size:14px;height:48px;gap:8px}
+[data-bar] nav button>span:not(.cm){opacity:1}[data-bar] nav .bd{top:-5px;inset-inline-end:10px}
+[data-bar] .seg button,[data-bar] .seg button.on{flex:1 1 0!important;max-width:none;justify-content:center;gap:8px;font-size:14px}[data-bar] .seg button:only-child,[data-bar] .seg#pseg button{max-width:300px}[data-bar] .seg{justify-content:flex-start}
+.card.rowb:hover{border-color:var(--c1)}
+}
+@media (min-width:1000px) and (max-width:1199px){[data-bar] .seg button,[data-bar] .seg button.on{flex:1 1 auto!important;font-size:12.500px;gap:5px;padding:0 6px}}
 </style>
 </head>
 <body class="w">

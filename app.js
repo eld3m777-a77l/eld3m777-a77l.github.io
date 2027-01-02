@@ -1,5 +1,5 @@
 import{initializeApp,getAuth,onAuthStateChanged,signInWithEmailAndPassword,createUserWithEmailAndPassword,signOut,updatePassword,getFirestore,doc,getDoc,setDoc as setDoc0,getDocs,collection,query,where,documentId,writeBatch as writeBatch0,deleteDoc as deleteDoc0,serverTimestamp,addDoc as addDoc0,deleteField,Timestamp,onSnapshot,limit}from"./vendor/firebase-10.14.1.js";
-const VER="agc-v58";/* the same text stands in sw.js and index.html */
+const VER="agc-v59";/* the same text stands in sw.js and index.html */
 /* a phone in the middle of an update can get the new app.js with the old page: load both again instead of stopping half way */
 {const h=(document.querySelector("meta[name=ver]")||{}).content;let n=0;try{n=+sessionStorage.getItem("mixv")||0;if(h===VER)sessionStorage.removeItem("mixv")}catch(e){n=9}
 if(h!==VER&&n<3&&navigator.onLine!==false){sessionStorage.setItem("mixv",n+1);location.reload();throw new Error("mixed version")}}
@@ -1317,6 +1317,10 @@ hide();sel=null;$("#edb").hidden=true;toast(T("wdel"));await refresh()}catch(e){
 hide};
 document.addEventListener("click",e=>{const b=e.target.closest("[data-a]");if(b&&A[b.dataset.a])A[b.dataset.a](b)});
 
+/* ---------- laptop: cards that follow each other stand in columns. On a phone the wrapper does nothing ---------- */
+const wideQ=matchMedia("(min-width:1000px)");
+function cardCols(box){if(!wideQ.matches)return;const K=[...box.children];for(let i=0;i<K.length;i++){if(!K[i].classList.contains("card"))continue;const w=document.createElement("div");w.className="cg";K[i].before(w);for(;i<K.length&&K[i].classList.contains("card");i++)w.append(K[i])}}
+for(const id of["nl","ntl","pl","cul","pgc"]){const b=$("#"+id);if(b)new MutationObserver(()=>cardCols(b)).observe(b,{childList:true})}
 /* ---------- notes tab ---------- */
 /* weekly closing: its own tab in the notes, before the late uploads */
 /* a company whose sheet of that month has no workers is not reminded: one or two small reads for each company, not the whole sheet */
